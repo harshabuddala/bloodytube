@@ -1,0 +1,107 @@
+namespace core
+
+priv fn station() -> State {
+    let s = State {}
+    let idx = s.lib.intern(Track { id: "start", title: "Start" })
+    on(mut s, .PlayRadio(idx))
+    s
+}
+
+test "song radio deduplicates suggestions and honors a manual queue" {
+    let s = station()
+    let hand = s.lib.intern(Track { id: "hand" })
+    s.queue.enqueue(hand)
+    on(mut s, .RadioLoaded { video_id: "start", tracks: [Track { id: "start" }, Track { id: "hand" }, Track { id: "first" }, Track { id: "first" }, Track { id: "last" }] })
+    assert s.queue.upcoming(8) == [1u32, 2u32, 3u32]
+    on(mut s, .Next)
+    assert s.now_id() == "hand"
+    on(mut s, .Next)
+    assert s.now_id() == "first"
+}
+
+test "song radio asks for a refill near the end and ignores a late answer" {
+    let s = station()
+    on(mut s, .RadioLoaded { video_id: "start", tracks: [Track { id: "a" }, Track { id: "b" }, Track { id: "c" }, Track { id: "d" }] })
+    s.asks = []
+    on(mut s, .Next)
+    assert !s.asks.contains(.FetchRadio { video_id: "a" })
+    on(mut s, .Next)
+    assert s.asks.contains(.FetchRadio { video_id: "b" })
+    on(mut s, .Next)
+    assert !s.asks.contains(.FetchRadio { video_id: "c" })
+    on(mut s, .RadioLoaded { video_id: "start", tracks: [Track { id: "late" }] })
+    assert !s.lib.by_id.contains("late")
+    on(mut s, .RadioLoaded { video_id: "b", tracks: [Track { id: "d" }, Track { id: "new" }] })
+    assert s.queue.upcoming(8) == [4u32, 5u32]
+}
+
+test "song radio continues after a quick skip or a natural end before suggestions arrive" {
+    for skip in [true, false] {
+        let s = station()
+        if skip { on(mut s, .Next) } else { on(mut s, .AudioTick { take: s.play.take, status: .Ended, pos_ms: 100, dur_ms: 100 }) }
+        assert s.play.status == .Stopped
+        on(mut s, .RadioLoaded { video_id: "start", tracks: [Track { id: "first" }] })
+        assert s.now_id() == "first" && s.play.status == .Loading
+    }
+}
+
+test "song radio cannot replace a new list even with the same song playing" {
+    let s = station()
+    let other = s.lib.intern(Track { id: "album" })
+    on(mut s, .PlayListAt { tracks: [0u32, other], at: 0 })
+    on(mut s, .RadioLoaded { video_id: "start", tracks: [Track { id: "late" }] })
+    assert s.queue.upcoming(4) == [other] && s.queue.station == .Off
+    assert !s.lib.by_id.contains("late")
+}
+
+test "song radio respects repeat and does not replay an empty response" {
+    let s = station()
+    s.queue.repeat = .One
+    on(mut s, .RadioLoaded { video_id: "start", tracks: [Track { id: "similar" }] })
+    on(mut s, .AudioTick { take: s.play.take, status: .Ended, pos_ms: 100, dur_ms: 100 })
+    assert s.now_id() == "start"
+    let empty = station()
+    on(mut empty, .RadioLoaded { video_id: "start", tracks: [Track { id: "start" }] })
+    assert empty.play.status == .Loading && empty.queue.upcoming(2).is_empty()
+    empty.asks = []
+    on(mut empty, .Next)
+    assert empty.play.status == .Stopped && empty.asks.contains(.FetchRadio { video_id: "start" })
+    empty.asks = []
+    on(mut empty, .RadioLoaded { video_id: "start", tracks: [] })
+    assert empty.asks.is_empty() && empty.play.status == .Stopped
+}
+
+test "song radio keeps its seed while a hand picked song plays before the first answer" {
+    let s = station()
+    let hand = s.lib.intern(Track { id: "manual" })
+    s.queue.enqueue(hand)
+    on(mut s, .Next)
+    assert s.now_id() == "manual" && !s.asks.contains(.FetchRadio { video_id: "manual" })
+    on(mut s, .RadioLoaded { video_id: "start", tracks: [Track { id: "related" }] })
+    on(mut s, .Next)
+    assert s.now_id() == "related"
+}
+
+test "song radio retries an empty first answer once on natural end" {
+    let s = station()
+    on(mut s, .RadioLoaded { video_id: "start", tracks: [] })
+    s.asks = []
+    on(mut s, .AudioTick { take: s.play.take, status: .Ended, pos_ms: 500, dur_ms: 500 })
+    assert s.asks.contains(.FetchRadio { video_id: "start" })
+    on(mut s, .RadioLoaded { video_id: "start", tracks: [Track { id: "back" }] })
+    assert s.now_id() == "back"
+}
+
+test "song radio refills when turning shuffle off places the current song last" {
+    let s = station()
+    on(mut s, .RadioLoaded { video_id: "start", tracks: [Track { id: "a" }, Track { id: "b" }, Track { id: "c" }, Track { id: "d" }] })
+    s.queue.shuffle = true
+    s.queue.order = [0, 4, 1, 2, 3]
+    on(mut s, .Next)
+    assert s.now_id() == "d" && s.queue.station == .Active
+    on(mut s, .ToggleShuffle)
+    on(mut s, .Next)
+    assert s.asks.contains(.FetchRadio { video_id: "d" })
+    on(mut s, .RadioLoaded { video_id: "d", tracks: [Track { id: "e" }] })
+    assert s.now_id() == "e"
+}

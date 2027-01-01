@@ -32,6 +32,7 @@ pub enum Play {
     Nothing,
     Toggle,
     Card(core.Card),
+    Radio(u32),
     From { key: str, tracks: Vec<u32>, at: u64 },
 }
 

@@ -143,6 +143,11 @@ priv fn start(mut s: State, play: Play) {
     match play {
         .Toggle => tell_core(mut s, .TogglePlay)
         .Card(card) => play_card(mut s, card)
+        .Radio(idx) => {
+            s.pending = ""
+            s.from = ""
+            tell_core(mut s, .PlayRadio(idx))
+        }
         .From { key, tracks, at } => play_from(mut s, key, tracks.clone(), at)
         .Nothing => {}
     }

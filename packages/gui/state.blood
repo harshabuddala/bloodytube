@@ -207,12 +207,26 @@ priv fn songs_before(shelf: core.Shelf, at: u64) -> u64 {
     n
 }
 
+priv fn listen_again(title: str) -> bool {
+    let name = std.text.lower(title.trim().replace("İ", "i"))
+    for label in ["listen again", "tekrar dinle", "tekrar dinleyin", "yeniden dinle", "yeniden dinleyin"] {
+        if name == label { return true }
+    }
+    false
+}
+
+priv fn State.song_lit(s: State, idx: u32, play: Play) -> bool {
+    if s.core.play.track != .Some(idx) { return false }
+    if play is .Radio(_) && s.core.queue.station == .Off { return s.sounding() }
+    true
+}
+
 priv fn State.song_thing(s: State, i: u64, at: u64, idx: u32) -> Thing {
-    let shelf = s.core.lib.shelves[i]
+    let shelf = s.shelf(i)
     let .Some(t) = s.track(idx) else { return Thing {} }
-    let play = Play.From { key: "shelf:$i:${shelf.title}", tracks: shelf.songs(), at: songs_before(shelf, at) }
+    let play = if s.core.page == .Home && listen_again(shelf.title) { Play.Radio(idx) } else { Play.From { key: "shelf:$i:${shelf.title}", tracks: shelf.songs(), at: songs_before(shelf, at) } }
     let note = if shelf.shape == .Songs && !t.album.is_empty() { "${t.artist} • ${t.album}" } else { t.artist.clone() }
-    Thing { title: t.title.clone(), note, cover: t.cover_url.clone(), key: "track:${t.id}", lit: s.core.play.track == .Some(idx), play }
+    Thing { title: t.title.clone(), note, cover: t.cover_url.clone(), key: "track:${t.id}", lit: s.song_lit(idx, play), play }
 }
 
 pub fn State.shelf_thing(s: State, i: u64, at: u64) -> Thing {

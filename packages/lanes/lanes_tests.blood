@@ -194,3 +194,38 @@ test "a new speed is told at once and once more when it is heard" {
         assert inbox.len() == 2
     }
 }
+
+test "song radio asks for a mix based on the chosen video and ordinary next stays unchanged" {
+    provide { std.sys.Host, Unseen, http.Client.Stub(.empty()) } {
+        let sample = std.sys.Fs.read_text("fixtures/next.json")?
+        http.ClientStubCtrl.on_post("/youtubei/v1/next", 200, sample)
+        let l = Lanes.open()
+        defer l.release()
+        l.take(.Core(.FetchRadio { video_id: "seed" }))
+        l.take(.Core(.FetchNext { video_id: "seed" }))
+        l.close()
+        library_worker("", l)
+        let news: Vec<core.Msg> = []
+        let _ = l.inbox.drain(mut news)
+        assert news.len() == 2
+        assert news[0] is .RadioLoaded { video_id, tracks } && video_id == "seed" && !tracks.is_empty()
+        assert news[1] is .NextLoaded { .. }
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 2
+        let radio = if sent[0].body is .Json { data } { data.clone() } else { "" }
+        let plain = if sent[1].body is .Json { data } { data.clone() } else { "" }
+        assert radio.contains("\"videoId\":\"seed\"") && radio.contains("\"playlistId\":\"RDAMVMseed\"")
+        assert !plain.contains("playlistId")
+    }
+}
+
+test "a broken song radio response clears the pending request and explains the change" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        let l = Lanes.open()
+        defer l.release()
+        answer("next", "broken_queue")
+        let news = run_radio("seed", l.lyric_ids)
+        assert news[0] is .RadioLoaded { tracks, .. } && tracks.is_empty()
+        assert news.len() == 2 && warns_of(news[1], "up next")
+    }
+}

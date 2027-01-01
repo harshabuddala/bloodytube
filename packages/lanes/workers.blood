@@ -79,6 +79,18 @@ priv fn run_next(id: str, lyric_ids: std.sync.Shared<std.sync.Mutex<Map<str, str
     }
 }
 
+priv fn run_radio(id: str, lyric_ids: std.sync.Shared<std.sync.Mutex<Map<str, str>>>) -> Vec<core.Msg> needs { http.Client } {
+    let empty = core.Msg.RadioLoaded { video_id: id.clone(), tracks: [] }
+    match try innertube.fetch_radio(id) {
+        .Ok(next) => {
+            store_lyric_id(lyric_ids, id, next.lyrics_browse_id)
+            if next.queue_broken { return with_warning(move empty, innertube.change_in(innertube.NEXT_PART)) }
+            [.RadioLoaded { video_id: id.clone(), tracks: next.tracks }]
+        }
+        .Err(e) => with_warning(move empty, e)
+    }
+}
+
 pub fn stream_worker(lock: innertube.Lock, lane: innertube.StreamQueue, greet: bool, inbox: std.sync.Channel<core.Msg>) needs { http.Client, std.sys.Clock, std.sys.Fs, std.sys.Process, std.tasks.Tasks, innertube.JscUnlock, innertube.SixLine, Front } {
     let desk = innertube.Desk { lock: lock.clone() }
     if greet { lane.greet(mut desk) }
@@ -190,6 +202,7 @@ priv fn Shelfman.take(mut k: Shelfman, call: Call, lyric_ids: std.sync.Shared<st
     match call {
         .Core(.LoadHome { mood }) => k.home.open(mood)
         .Core(.FetchNext { video_id }) => run_next(video_id, lyric_ids)
+        .Core(.FetchRadio { video_id }) => run_radio(video_id, lyric_ids)
         .Session(account) => k.seat(account)
         _ => []
     }
