@@ -1,0 +1,133 @@
+name: Mac x64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BLOOD_VERSION: 0.0.29
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Blood
+        run: |
+          curl -fsSL "https://github.com/anomalyco/blood/raw/v$BLOOD_VERSION/tools/install/install.sh" | sh -s -- --version "$BLOOD_VERSION"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - run: blood pkg fetch
+
+      - name: Build FFmpeg for x86_64
+        run: |
+          set -euo pipefail
+          PREFIX="$PWD/out/ffmpeg"
+          work="$RUNNER_TEMP/ffmpeg"
+          mkdir -p "$work"
+          curl -fsSL --retry 5 -o "$work/ffmpeg.tar.xz" "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz"
+          echo "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433  $work/ffmpeg.tar.xz" | shasum -a 256 -c -
+          tar -xf "$work/ffmpeg.tar.xz" -C "$work"
+          cd "$work/ffmpeg-9.1"
+          ./configure --prefix="$PREFIX" \
+            --enable-cross-compile --arch=x86_64 --target-os=darwin \
+            --cc=clang --host-cc=clang \
+            --extra-cflags="-arch x86_64 -mmacosx-version-min=15.0" \
+            --extra-ldflags="-arch x86_64 -mmacosx-version-min=15.0" \
+            --enable-shared --disable-static --disable-x86asm \
+            --disable-autodetect --disable-everything --disable-programs --disable-doc --disable-debug \
+            --disable-avdevice --disable-avfilter --disable-swscale \
+            --enable-protocol=file,http,https,tcp,tls \
+            --enable-demuxer=mov,matroska,ogg,aac,mp3,wav,flac \
+            --enable-decoder=aac,opus,vorbis,mp3,flac,pcm_s16le \
+            --enable-parser=aac,opus,vorbis,mpegaudio,flac \
+            --enable-securetransport
+          make -j"$(sysctl -n hw.ncpu)" install
+          cp COPYING.LGPLv2.1 "$PREFIX/FFmpeg-LGPL.txt"
+          mkdir -p /opt/homebrew/include /opt/homebrew/lib
+          ln -sfn "$PREFIX"/include/* /opt/homebrew/include/
+          ln -sfn "$PREFIX"/lib/lib* /opt/homebrew/lib/
+
+      - name: Build BloodyTube for x86_64
+        run: |
+          set -euo pipefail
+          blood build gui.main --target macos-x64 --opt 3 -o out/bloodytube-gui
+          file out/bloodytube-gui
+
+      - name: Package app
+        run: |
+          set -euo pipefail
+          STAGE=out/dmg
+          APP="$STAGE/BloodyTube.app"
+          BIN="$APP/Contents/MacOS"
+          RES="$APP/Contents/Resources"
+          ICONS=out/bloodytube.iconset
+          FFMPEG="$PWD/out/ffmpeg"
+          rm -rf "$STAGE" "$ICONS"
+          mkdir -p "$BIN" "$RES" "$ICONS"
+          cp out/bloodytube-gui "$BIN/bloodytube-gui"
+          # Intel Macs draw no glyphs or images with the bundled Metal shader
+          # library (anomalyco/blood#13371). Invalidate its source digest so the
+          # runtime compiles the shaders from source instead.
+          python3 - "$BIN/bloodytube-gui" <<'PY'
+          import sys
+          p = sys.argv[1]
+          b = bytearray(open(p, "rb").read())
+          d = bytes.fromhex("442de0c3c754d506d5dd080eeb72a48e62af2861fe4ab2ef9df0b72413aac756")
+          i = b.find(d)
+          assert i != -1 and b.find(d, i + 1) == -1, "shader digest not unique"
+          b[i] ^= 0x01
+          open(p, "wb").write(b)
+          PY
+          clang -arch x86_64 -mmacosx-version-min=15.0 -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter \
+            -framework Cocoa -framework WebKit -framework Security macos/signin.m -o "$BIN/bloodytube-signin"
+          clang -arch x86_64 -mmacosx-version-min=15.0 -fobjc-arc -O2 -Wall -Wextra \
+            -framework Foundation -framework JavaScriptCore macos/unlock.m -o "$BIN/bloodytube-unlock"
+          cp -R assets/fonts "$RES/fonts"
+          cp -R assets/solver "$RES/solver"
+          cp -R assets/licenses "$RES/licenses"
+          cp LICENSE THIRD-PARTY.md "$RES/"
+          cp "$FFMPEG/FFmpeg-LGPL.txt" "$RES/"
+          cp macos/Info.plist "$APP/Contents/Info.plist"
+
+          if swift macos/icon.swift out/icon.png; then
+            for size in 16 32 128 256 512; do
+              sips -z "$size" "$size" out/icon.png --out "$ICONS/icon_${size}x${size}.png" >/dev/null
+              sips -z $((size * 2)) $((size * 2)) out/icon.png --out "$ICONS/icon_${size}x${size}@2x.png" >/dev/null
+            done
+            iconutil -c icns "$ICONS" -o "$RES/bloodytube.icns"
+          else
+            echo "icon generation failed, continuing without icon"
+          fi
+          rm -rf "$ICONS" out/icon.png
+
+          oldest="$(python3 macos/bundle_libs.py "$BIN/bloodytube-gui" "$APP/Contents/Frameworks" "$FFMPEG/lib")"
+          echo "oldest macOS from libs: $oldest"
+          plutil -replace LSMinimumSystemVersion -string "$oldest" "$APP/Contents/Info.plist"
+
+          codesign --force --sign - "$APP"/Contents/Frameworks/*.dylib
+          codesign --force --sign - --identifier local.bloodytube.signin "$BIN/bloodytube-signin"
+          codesign --force --sign - --identifier local.bloodytube.unlock --entitlements macos/jit.entitlements "$BIN/bloodytube-unlock"
+          codesign --force --sign - --entitlements macos/jit.entitlements "$APP"
+          codesign --verify --deep --strict "$APP"
+
+          ln -s /Applications "$STAGE/Applications"
+          ditto -c -k --keepParent "$APP" out/BloodyTube-x64.zip
+          rm -f out/BloodyTube-x64.dmg
+          hdiutil create -quiet -volname BloodyTube -srcfolder "$STAGE" -fs HFS+ -format UDZO out/BloodyTube-x64.dmg
+          shasum -a 256 out/BloodyTube-x64.dmg out/BloodyTube-x64.zip > out/SHA256SUMS.txt
+          cat out/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: BloodyTube-x64
+          path: |
+            out/BloodyTube-x64.dmg
+            out/BloodyTube-x64.zip
+            out/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
