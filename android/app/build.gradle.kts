@@ -15,6 +15,7 @@ android {
         targetSdk = 36
         versionCode = setting("app.code").toInt()
         versionName = setting("app.name")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Where new versions are announced. A test may point it at this computer, without encryption.
         buildConfigField("String", "FEED", "\"${setting("app.feed")}\"")
         manifestPlaceholders["plain"] = setting("app.feed").startsWith("http://")
@@ -57,4 +58,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.10.2")
     implementation("io.coil-kt.coil3:coil-compose:3.6.2")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.media:media:1.7.0")
 }
