@@ -2,9 +2,10 @@ namespace gui
 
 fn draw_home_head(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.col("h", ui.Box { h: .Fill, pad: pad(MARGIN, PAGE_TOP, MARGIN, 0.0) }) { v =>
-        v.text_box("hello", "Fresh blood", .Fill, px(64.0), v.style(type_of(60.0, TITLES, 0xffffff)))
+        let title_h: f32 = if s.core.language == .Turkish { 74.0 } else { 64.0 }
+        v.text_box("hello", s.label("Fresh blood"), .Fill, px(title_h), v.style(type_of(60.0, TITLES, 0xffffff)))
         v.describe_heading()
-        v.spacer("s", .Fill, px(16.0))
+        v.spacer("s", .Fill, px(80.0 - title_h))
         if !s.core.lib.moods.is_empty() { draw_moods(mut v, look, s) }
         if s.core.lib.shelves.is_empty() { draw_home_wait(mut v, look, s) }
     }
@@ -14,8 +15,8 @@ priv fn draw_home_wait(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.col("wait", ui.Box { h: px(260.0), gap: 16.0, align: .Center, justify: .Center }) { v =>
         if s.core.home_loading { return spinner(mut v, "s", 48.0, BLOOD) }
         sign(mut v, look, "i", "note", 64.0, 50.0, 0x6a5f61)
-        v.text("t", "YouTube Music did not answer", v.style(ui.Style { color: .Some(ink(DIM)), font: ui.Font.aligned(15.5, REGULAR, .Center) }))
-        pill(mut v, "again", "Try again", .Reload)
+        v.text("t", s.label("YouTube Music did not answer"), v.style(ui.Style { color: .Some(ink(DIM)), font: ui.Font.aligned(15.5, REGULAR, .Center) }))
+        pill(mut v, "again", s.label("Try again"), .Reload)
     }
 }
 
@@ -55,7 +56,7 @@ priv fn draw_moods(mut v: ui.View<Msg>, look: Covers, s: State) {
         for i in first..end { draw_mood(mut v, s, i) }
         if whole { return }
         v.space()
-        turner(mut v, look, "back", "left", "Back", first > 0, .Turn { key: MOODS, to: 0.0 })
-        turner(mut v, look, "on", "right", "More", end < count, .Turn { key: MOODS, to: end.to_f32() })
+        turner(mut v, look, "back", "left", s.label("Back"), first > 0, .Turn { key: MOODS, to: 0.0 })
+        turner(mut v, look, "on", "right", s.label("More"), end < count, .Turn { key: MOODS, to: end.to_f32() })
     }
 }

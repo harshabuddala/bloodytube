@@ -19,13 +19,13 @@ priv fn draw_sift_row(mut v: ui.View<Msg>, look: Covers, key: str, label: str, o
 priv fn draw_sift_group(mut v: ui.View<Msg>, look: Covers, s: State, g: u64) {
     let f = s.tube.here.sift
     let picks = sift_picks()
-    line(mut v, "name$g", if g == 4 { "Sort by" } else { SIFT_GROUPS[g] }, .Fill, type_of(13.5, HALF, GREY))
+    line(mut v, "name$g", if g == 4 { s.label("Sort by") } else { s.label(SIFT_GROUPS[g]) }, .Fill, type_of(13.5, HALF, GREY))
     v.spacer("under$g", px(1.0), px(6.0))
     if g == 4 {
-        draw_sift_row(mut v, look, "rel", "Relevance", !f.popular, true, .Tube(.Sift(.Popular(false))))
-        draw_sift_row(mut v, look, "pop", "Popularity", f.popular, true, .Tube(.Sift(.Popular(true))))
+        draw_sift_row(mut v, look, "rel", s.label("Relevance"), !f.popular, true, .Tube(.Sift(.Popular(false))))
+        draw_sift_row(mut v, look, "pop", s.label("Popularity"), f.popular, true, .Tube(.Sift(.Popular(true))))
     }
-    for i in 0..picks.len() { if picks[i].group == g { draw_sift_row(mut v, look, "p$i", picks[i].label, f.on.contains(i), f.allows(i), .Tube(.Sift(.Press(i)))) } }
+    for i in 0..picks.len() { if picks[i].group == g { draw_sift_row(mut v, look, "p$i", s.label(picks[i].label), f.on.contains(i), f.allows(i), .Tube(.Sift(.Press(i)))) } }
     v.spacer("after$g", px(1.0), px(12.0))
 }
 
@@ -43,10 +43,10 @@ fn draw_found_head(mut v: ui.View<Msg>, look: Covers, s: State) {
     let f = s.tube.here.sift
     let picks = sift_picks()
     v.row("bar", ui.Box { h: px(SIFT_BAR), gap: 10.0, align: .Center, style: v.style(ui.Style { clip_children: true }) }) { v =>
-        draw_big_choice(mut v, look, "filters", "sift", "Filters", f.open, .Tube(.Sift(.Open)))
-        for i in f.on { draw_chip(mut v, "on$i", "${picks[i].label}  ×", false, 34.0, .Tube(.Sift(.Press(i)))) }
-        if f.popular { draw_chip(mut v, "popular", "Popularity  ×", false, 34.0, .Tube(.Sift(.Popular(false)))) }
-        if !f.is_plain() { draw_chip(mut v, "clear", "Reset", false, 34.0, .Tube(.Sift(.Clear))) }
+        draw_big_choice(mut v, look, "filters", "sift", s.label("Filters"), f.open, .Tube(.Sift(.Open)))
+        for i in f.on { draw_chip(mut v, "on$i", "${s.label(picks[i].label)}  ×", false, 34.0, .Tube(.Sift(.Press(i)))) }
+        if f.popular { draw_chip(mut v, "popular", s.label("Popularity  ×"), false, 34.0, .Tube(.Sift(.Popular(false)))) }
+        if !f.is_plain() { draw_chip(mut v, "clear", s.label("Reset"), false, 34.0, .Tube(.Sift(.Clear))) }
     }
     if f.open { draw_sift_panel(mut v, look, s) }
 }

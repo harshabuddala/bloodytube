@@ -20,8 +20,8 @@ priv fn with_warning(move msg: core.Msg, e: innertube.Error) -> Vec<core.Msg> {
     news
 }
 
-priv fn run_search(query: str) -> Vec<core.Msg> needs { http.Client } {
-    match try innertube.search_songs(query) {
+priv fn run_search(query: str, lang: core.Language = .English) -> Vec<core.Msg> needs { http.Client } {
+    match try innertube.search_songs(query, lang) {
         .Ok(tracks) => [.SearchLoaded { query: query.clone(), tracks }]
         .Err(e) => with_warning(.SearchFailed(query.clone()), e)
     }
@@ -119,7 +119,7 @@ priv fn pick_fast(mut mixes: MixDesk, move waiting: Vec<Call>) -> Vec<Call> {
 
 priv fn run_fast(mut mixes: MixDesk, call: Call, inbox: std.sync.Channel<core.Msg>) needs { http.Client, std.sys.Clock, std.sys.Fs, Front } {
     match call {
-        .Core(.Search { query }) => tell_all(run_search(query), inbox)
+        .Core(.Search { query }) => tell_all(run_search(query, mixes.account.language), inbox)
         .Core(.FindClip { track }) => tell(inbox, run_clip(track))
         .Mix { id } => {
             for msg in mixes.open(id) { tell(inbox, msg.clone()) }
@@ -135,7 +135,7 @@ priv fn flush_fast(mut mixes: MixDesk, first: Call, l: Lanes) needs { http.Clien
 }
 
 pub fn fast_worker(dir: str, l: Lanes) needs { http.Client, std.sys.Clock, std.sys.Fs, Front } {
-    let mixes = MixDesk { dir: dir.clone() }
+    let mixes = MixDesk { dir: dir.clone(), account: innertube.Account { language: l.language } }
     while true {
         match next_call(l.fast, mixes.resting()) {
             .Ok(first) => flush_fast(mut mixes, first, l)
@@ -222,7 +222,7 @@ priv fn step_library(mut man: Shelfman, call: Call, l: Lanes) needs { http.Clien
 }
 
 pub fn library_worker(dir: str, l: Lanes) needs { http.Client, std.sys.Clock, std.sys.Fs, Front } {
-    let man = Shelfman { home: HomeDesk { dir: dir.clone() } }
+    let man = Shelfman { home: HomeDesk { dir: dir.clone(), account: innertube.Account { language: l.language } } }
     while true {
         match next_call(l.library, man.resting()) {
             .Ok(call) => step_library(mut man, call, l)

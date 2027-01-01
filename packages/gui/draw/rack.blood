@@ -2,12 +2,12 @@ namespace gui
 
 priv fn draw_rack_head(mut v: ui.View<Msg>, look: Covers, key: str, shelf: core.Shelf, r: Reel, off: f32) {
     v.row("title", ui.Box { h: px(RACK_HEAD), gap: 8.0, align: .End, pad: pad(0.0, 0.0, 0.0, 14.0) }) { v =>
-        word(mut v, "t", shelf.title, type_of(23.0, HALF, TEXT))
+        word(mut v, "t", if key.starts_with(FOUND) { look.label(shelf.title) } else { shelf.title.clone() }, type_of(23.0, HALF, TEXT))
         v.describe_heading()
         v.col("n", ui.Box { pad: pad(0.0, 0.0, 0.0, 3.0) }) { v => line(mut v, "n", shelf.note, .Fill, type_of(14.5, REGULAR, FAINT)) }
         if r.most() <= 0.0 { return }
-        turner(mut v, look, "back", "left", "Back", off > 0.01, .Turn { key: key.clone(), to: r.back_from(off) })
-        turner(mut v, look, "on", "right", "More", off < r.most() - 0.01, .Turn { key: key.clone(), to: r.on_from(off) })
+        turner(mut v, look, "back", "left", look.label("Back"), off > 0.01, .Turn { key: key.clone(), to: r.back_from(off) })
+        turner(mut v, look, "on", "right", look.label("More"), off < r.most() - 0.01, .Turn { key: key.clone(), to: r.on_from(off) })
     }
 }
 

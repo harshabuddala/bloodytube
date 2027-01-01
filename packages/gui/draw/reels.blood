@@ -14,9 +14,9 @@ priv fn draw_round(mut v: ui.View<Msg>, look: Covers, key: str, name: str, label
 
 priv fn draw_reel_votes(mut v: ui.View<Msg>, look: Covers, s: State) {
     let liked = s.likes_video(s.tube.playing)
-    draw_round(mut v, look, "like", if liked { "thumbed" } else { "thumb" }, if liked { "Remove the like" } else { "Like this Short" }, s.tube.watch.likes, .Tube(.Like))
-    draw_round(mut v, look, "talk", "chat", "Description and comments", "", .Tube(.Beside))
-    draw_round(mut v, look, "share", "share", "Copy the link", "", .Tube(.Player(.Share)))
+    draw_round(mut v, look, "like", if liked { "thumbed" } else { "thumb" }, if liked { s.label("Remove the like") } else { s.label("Like this Short") }, s.tube.watch.likes, .Tube(.Like))
+    draw_round(mut v, look, "talk", "chat", s.label("Description and comments"), "", .Tube(.Beside))
+    draw_round(mut v, look, "share", "share", s.label("Copy the link"), "", .Tube(.Player(.Share)))
     let m = s.save_mark(.Videos, s.tube.playing, .Save(.Video(s.shown_video())))
     draw_round(mut v, look, "save", m.sign, m.label, "", m.msg.clone())
 }
@@ -24,17 +24,17 @@ priv fn draw_reel_votes(mut v: ui.View<Msg>, look: Covers, s: State) {
 priv fn draw_reel_buttons(mut v: ui.View<Msg>, look: Covers, s: State, h: f32) {
     v.col("side", ui.Box { w: px(REEL_BUTTONS), h: px(h), gap: 14.0, align: .End, justify: .End }) { v =>
         if !s.reel_beside() { draw_reel_votes(mut v, look, s) }
-        if s.tube.here.at > 0 { draw_round(mut v, look, "up", "up", "Previous Short", "", .Tube(.Reel(-1))) }
-        draw_round(mut v, look, "down", "down", "Next Short", "", .Tube(.Reel(1)))
+        if s.tube.here.at > 0 { draw_round(mut v, look, "up", "up", s.label("Previous Short"), "", .Tube(.Reel(-1))) }
+        draw_round(mut v, look, "down", "down", s.label("Next Short"), "", .Tube(.Reel(1)))
     }
 }
 
 priv fn draw_reel_wait(mut v: ui.View<Msg>, s: State) {
     v.col("wait", ui.Box { h: .Fill, gap: 14.0, align: .Center, justify: .Center }) { v =>
         if s.tube.here.loading { return spinner(mut v, "w", 48.0, GREY) }
-        let bad = s.tube.here.trouble
-        word(mut v, "n", if bad.is_empty() { "There are no Shorts to show here" } else { bad }, type_of(16.0, MEDIUM, GREY))
-        draw_chip(mut v, "again", "Try again", false, 36.0, .Tube(.Retry))
+        let bad = s.label(s.tube.here.trouble)
+        word(mut v, "n", if bad.is_empty() { s.label("There are no Shorts to show here") } else { bad }, type_of(16.0, MEDIUM, GREY))
+        draw_chip(mut v, "again", s.label("Try again"), false, 36.0, .Tube(.Retry))
     }
 }
 

@@ -4,6 +4,7 @@ pub const ORIGIN: str = "https://music.youtube.com"
 
 @derive(Eq)
 pub struct Account {
+    pub language: core.Language = .English
     pub cookie: str = ""
     pub key: str = ""
     pub page_id: str = ""

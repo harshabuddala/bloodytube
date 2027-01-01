@@ -26,7 +26,7 @@ priv fn draw_vein(mut v: ui.View<Msg>, s: State) {
     let over = hot(mut v, "vein") || s.held is .Some(_)
     let (x, skip) = (s.done() * s.w, s.prefs.skip_seconds.to_i64())
     v.stack("vein", ui.Box { w: px(s.w), h: px(16.0) }) { v =>
-        unseen(mut v, "b", "Place in the song", bare(), .Nothing)
+        unseen(mut v, "b", s.label("Place in the song"), bare(), .Nothing)
         v.describe(0, core.format_clock(s.core.play.pos_ms))
         v.on_drag { e => vein_drag(e) }
         v.on_key(.Left, ui.Mods {}, .Core(.SeekBy(0 - skip)))
@@ -79,7 +79,7 @@ priv fn draw_bar_cover(mut v: ui.View<Msg>, look: Covers, s: State, t: core.Trac
     let over = hot(mut v, "photo")
     v.stack("photo", ui.Box { w: px(56.0), h: px(56.0) }) { v =>
         cover(mut v, look, "c", t.cover_url, t.album, 56.0, 6.0)
-        unseen(mut v, "b", if s.staged() { "Close the big view" } else { "Open the big view" }, ui.Style { radius: 6.0, ..bare() }, .Stage)
+        unseen(mut v, "b", if s.staged() { s.label("Close the big view") } else { s.label("Open the big view") }, ui.Style { radius: 6.0, ..bare() }, .Stage)
         if !over { return }
         v.rect("dim", ui.Box { h: .Fill, style: v.style(ui.Style { radius: 6.0, bg: .Some(ink_a(0x000000, 0.5)) }) })
         v.decorative()
@@ -91,11 +91,11 @@ priv fn draw_bar_cover(mut v: ui.View<Msg>, look: Covers, s: State, t: core.Trac
 priv fn draw_playing(mut v: ui.View<Msg>, look: Covers, s: State, side: f32) {
     v.row("now", ui.Box { w: px(side), gap: 14.0, align: .Center, pad: pad(16.0, 0.0, 12.0, 0.0) }) { v =>
         let .Some(t) = s.core.current_track() else {
-            line(mut v, "none", "Nothing plays yet", .Fill, type_of(14.5, REGULAR, FAINT))
+            line(mut v, "none", s.label("Nothing plays yet"), .Fill, type_of(14.5, REGULAR, FAINT))
             return
         }
         let bad = s.core.play.status == .Failed
-        let under = if bad { s.core.play.trouble.clone() } else { t.artist.clone() }
+        let under = if bad { s.label(s.core.play.trouble) } else { t.artist.clone() }
         let most = std.f32.max(side - 194.0, 60.0)
         let title = type_of(16.0, MEDIUM, TEXT)
         let note = type_of(14.0, REGULAR, if bad { BRIGHT } else { DIM })
@@ -114,7 +114,7 @@ priv fn draw_big_play(mut v: ui.View<Msg>, look: Covers, s: State) {
     let live = s.core.play.status == .Playing
     let st = ui.Style { corners: .Circle, bg: .Some(ink(TEXT)), hover_bg: .Some(ink(0xffffff)), pressed_bg: .Some(ink(0xd8cfd0)) }
     v.stack("play", ui.Box { w: px(42.0), h: px(42.0), style: v.style(st) }) { v =>
-        unseen(mut v, "b", if live { "Pause" } else { "Play" }, ui.Style { corners: .Circle, ..bare() }, .Core(.TogglePlay))
+        unseen(mut v, "b", if live { s.label("Pause") } else { s.label("Play") }, ui.Style { corners: .Circle, ..bare() }, .Core(.TogglePlay))
         if s.core.play.status == .Loading { return spinner(mut v, "wait", 42.0, BACK) }
         sign(mut v, look, "i", if live { "pause" } else { "play" }, 42.0, 20.0, BACK)
     }
@@ -123,12 +123,12 @@ priv fn draw_big_play(mut v: ui.View<Msg>, look: Covers, s: State) {
 priv fn draw_transport(mut v: ui.View<Msg>, look: Covers, s: State) {
     let mode = s.core.queue.repeat
     v.row("transport", ui.Box { w: .Hug, gap: 10.0, align: .Center }) { v =>
-        if !s.slim() { switch(mut v, look, "mix", "shuffle", "Shuffle", s.core.queue.shuffle, .Core(.ToggleShuffle)) }
-        icon(mut v, look, "back", "prev", "Previous", Glyph { box: 40.0, size: 24.0, rgb: TEXT }, .Core(.Prev))
+        if !s.slim() { switch(mut v, look, "mix", "shuffle", s.label("Shuffle"), s.core.queue.shuffle, .Core(.ToggleShuffle)) }
+        icon(mut v, look, "back", "prev", s.label("Previous"), Glyph { box: 40.0, size: 24.0, rgb: TEXT }, .Core(.Prev))
         draw_big_play(mut v, look, s)
-        icon(mut v, look, "next", "next", "Next", Glyph { box: 40.0, size: 24.0, rgb: TEXT }, .Core(.Next))
+        icon(mut v, look, "next", "next", s.label("Next"), Glyph { box: 40.0, size: 24.0, rgb: TEXT }, .Core(.Next))
         if s.slim() { return }
-        switch(mut v, look, "again", if mode == .One { "repeat-one" } else { "repeat" }, "Repeat", mode != .Off, .Core(.CycleRepeat))
+        switch(mut v, look, "again", if mode == .One { "repeat-one" } else { "repeat" }, s.label("Repeat"), mode != .Off, .Core(.CycleRepeat))
     }
 }
 
@@ -151,8 +151,8 @@ fn State.list_press(s: State) -> Msg { if s.stage_wide() { .StageList(true) } el
 priv fn draw_more(mut v: ui.View<Msg>, look: Covers, s: State, side: f32) {
     v.row("more", ui.Box { w: px(side), gap: 2.0, align: .Center, justify: .End, pad: pad(0.0, 0.0, 18.0, 0.0) }) { v =>
         draw_time(mut v, s)
-        switch(mut v, look, "words", "lyrics", "Lyrics", s.shows_words(), s.words_press())
-        switch(mut v, look, "line", "queue", "Queue", s.shows_list(), s.list_press())
+        switch(mut v, look, "words", "lyrics", s.label("Lyrics"), s.shows_words(), s.words_press())
+        switch(mut v, look, "line", "queue", s.label("Queue"), s.shows_list(), s.list_press())
         if !s.slim() { draw_loudness(mut v, look, s) }
     }
 }
@@ -166,17 +166,17 @@ priv fn draw_time(mut v: ui.View<Msg>, s: State) {
 
 priv fn draw_loudness(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.spacer("s2", px(6.0), px(1.0))
-    icon(mut v, look, "mute", loud_sign(s), "Mute", Glyph { box: 32.0, size: 21.0 }, .Core(.ToggleMute))
-    draw_volume(mut v, if s.core.play.muted { 0.0 } else { s.core.play.volume.to_f32() / 100.0 }, if s.w < 1200.0 { 60.0 } else { 92.0 })
+    icon(mut v, look, "mute", loud_sign(s), s.label("Mute"), Glyph { box: 32.0, size: 21.0 }, .Core(.ToggleMute))
+    draw_volume(mut v, s, if s.core.play.muted { 0.0 } else { s.core.play.volume.to_f32() / 100.0 }, if s.w < 1200.0 { 60.0 } else { 92.0 })
 }
 
 priv fn volume_msg(x: f32) -> Msg { .Core(.SetVolume(std.f32.round(std.f32.clamp(x, 0.0, 1.0) * 100.0).to_u8())) }
 
-fn draw_volume(mut v: ui.View<Msg>, at: f32, w: f32) {
+fn draw_volume(mut v: ui.View<Msg>, s: State, at: f32, w: f32) {
     let over = hot(mut v, "volume")
     let x = at * w
     v.stack("volume", ui.Box { w: px(w), h: px(20.0) }) { v =>
-        unseen(mut v, "b", "Volume", bare(), .Nothing)
+        unseen(mut v, "b", s.label("Volume"), bare(), .Nothing)
         v.describe_u64(0, (at * 100.0).to_u64())
         v.on_drag { e => if e.kind is .Cancel { .None } else { .Some(volume_msg(e.ratio_x())) } }
         v.row("t", ui.Box { h: .Fill, align: .Center }) { v =>

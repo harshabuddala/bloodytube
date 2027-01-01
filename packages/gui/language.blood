@@ -1,0 +1,22 @@
+namespace gui
+
+fn State.label(s: State, key: str) -> str { s.core.language.text(key) }
+
+fn Covers.label(look: Covers, key: str) -> str { look.language.text(key) }
+
+fn State.set_language(mut s: State, lang: core.Language) {
+    s.core.language = lang
+    s.tube.kept.caption_lang = lang.code()
+}
+
+fn desktop_language() -> core.Language needs { Glass } {
+    if Glass.turkish() != 0 { .Turkish } else { .English }
+}
+
+fn State.no_results(s: State, query: str) -> str {
+    if s.core.language == .Turkish { "“$query” için sonuç bulunamadı" } else { "Nothing found for “$query”" }
+}
+
+fn State.downloading(s: State, title: str) -> str {
+    if s.core.language == .Turkish { "“$title” indiriliyor" } else { "Downloading “$title”" }
+}

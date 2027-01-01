@@ -36,5 +36,5 @@ pub fn State.can_switch(s: State) -> bool { s.account == .In && s.channels.len()
 
 fn State.channel_hits(s: State) -> Vec<Hit> {
     if !s.can_switch() { return [] }
-    [Hit { label: "Switch to ${c.who.name}", note: c.who.handle.clone(), msg: .SwitchChannel(c.clone()) } for c in s.channels if c.page_id != s.channel]
+    [Hit { label: if s.language == .Turkish { "${c.who.name} kanalına geç" } else { "Switch to ${c.who.name}" }, note: c.who.handle.clone(), msg: .SwitchChannel(c.clone()) } for c in s.channels if c.page_id != s.channel]
 }

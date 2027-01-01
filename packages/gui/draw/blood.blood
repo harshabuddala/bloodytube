@@ -229,7 +229,7 @@ fn draw_grip(mut v: ui.View<Msg>, look: Covers, s: State) {
     look.over_edge.set(over)
     v.row("grip", ui.Box { h: px(s.main_h()), pad: pad(s.side_w() - 5.0, TOP_H, 0.0, 0.0) }) { v =>
         v.stack("g", ui.Box { w: px(10.0), h: .Fill }) { v =>
-            unseen(mut v, "b", "Sidebar width", bare(), .Nothing)
+            unseen(mut v, "b", s.label("Sidebar width"), bare(), .Nothing)
             v.on_drag { e => grip_msg(e) }
             if !over { return }
             v.col("l", ui.Box { h: .Fill, align: .Center }) { v =>

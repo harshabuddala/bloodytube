@@ -26,7 +26,7 @@ fn ask_field() -> ui.Id { ui.key("window").child("head").child("ask").child("fie
 fn tube_field() -> ui.Id { ui.key("window").child("head").child("ask").child("field").child("tube") }
 
 priv fn draw_ask_tail(mut v: ui.View<Msg>, look: Covers, text: str) {
-    if !text.is_empty() { return icon(mut v, look, "x", "close", "Clear", Glyph { box: 28.0, size: 14.0, rgb: DIM }, .ClearAsk) }
+    if !text.is_empty() { return icon(mut v, look, "x", "close", look.label("Clear"), Glyph { box: 28.0, size: 14.0, rgb: DIM }, .ClearAsk) }
     word(mut v, "k", chord("L"), type_of(13.0, MEDIUM, 0xa3989a))
     v.spacer("e", px(8.0), px(1.0))
 }
@@ -40,7 +40,7 @@ priv fn State.shows_found(s: State) -> bool { if s.tube.on { s.tube.here.spot.ki
 priv fn draw_ask(mut v: ui.View<Msg>, look: Covers, s: State) {
     let rim: f32 = if s.shows_found() { 0.34 } else if hot(mut v, "field") { 0.36 } else { 0.28 }
     let st = ui.Style { corners: .Capsule, bg: .Some(ink_a(0x000000, 0.42)), border_w: 1.0, border: .Some(white(rim)) }
-    let (key, hint, text) = if s.tube.on { ("tube", "Search YouTube", s.tube.ask.clone()) } else { ("q", "Search music", s.ask.clone()) }
+    let (key, hint, text) = if s.tube.on { ("tube", s.label("Search YouTube"), s.tube.ask.clone()) } else { ("q", s.label("Search music"), s.ask.clone()) }
     v.row("field", ui.Box { h: .Fill, gap: 4.0, align: .Center, pad: pad(14.0, 0.0, 6.0, 0.0), style: v.style(st) }) { v =>
         if s.is_asking() { spinner(mut v, "i", 20.0, BLOOD) } else { sign(mut v, look, "i", "search", 20.0, 18.0, DIM) }
         v.field(key, hint, text, ui.FieldSpec { h: px(34.0), style: v.style(field_style(15.5, 34.0, MEDIUM)) }) { move t => .Ask(t) }
@@ -57,8 +57,8 @@ priv fn arrow_ink(none: bool) -> u32 { if none { 0x6a5f61 } else { TEXT } }
 priv fn draw_arrows(mut v: ui.View<Msg>, look: Covers, s: State) {
     let (last, first) = if s.tube.on { (s.tube.back.is_empty(), s.tube.ahead.is_empty()) } else { (s.back.is_empty(), s.ahead.is_empty()) }
     v.row("arrows", ui.Box { h: .Fill, gap: 4.0, align: .Center }) { v =>
-        icon(mut v, look, "back", "left", "Back", Glyph { box: 32.0, size: 18.0, rgb: arrow_ink(last) }, .Back)
-        icon(mut v, look, "on", "right", "Forward", Glyph { box: 32.0, size: 18.0, rgb: arrow_ink(first) }, .Ahead)
+        icon(mut v, look, "back", "left", s.label("Back"), Glyph { box: 32.0, size: 18.0, rgb: arrow_ink(last) }, .Back)
+        icon(mut v, look, "on", "right", s.label("Forward"), Glyph { box: 32.0, size: 18.0, rgb: arrow_ink(first) }, .Ahead)
     }
 }
 
@@ -66,7 +66,7 @@ priv fn draw_brand_name(mut v: ui.View<Msg>, s: State, open: f32, wide: f32) {
     let top = strip_h()
     let (x, y) = (between(ICON_MID - MARK_W * 0.5, 66.0, open), between(top + BRAND_H + 1.0, top + 13.0, open))
     let words_w = std.f32.max(wide - 124.0, 0.0)
-    let home = if s.tube.on { "YouTube home" } else { "Music home" }
+    let home = if s.tube.on { s.label("YouTube home") } else { s.label("Music home") }
     put(mut v, "home", x - 7.0, y - 6.0, MARK_W + 14.0 + (words_w + 5.0) * open, 36.0) { v =>
         unseen(mut v, "b", home, ui.Style { radius: 10.0, hover_bg: .Some(white(0.24)), ..bare() }, .Home)
     }
@@ -93,7 +93,7 @@ priv fn draw_logo(mut v: ui.View<Msg>, s: State) {
 
 fn draw_brand(mut v: ui.View<Msg>, look: Covers, s: State, open: f32, wide: f32) {
     put(mut v, "fold", ICON_MID - 18.0, strip_h() + 7.0, 36.0, 36.0) { v =>
-        icon(mut v, look, "b", "menu", if open > 0.5 { "Fold the sidebar" } else { "Open the sidebar" }, Glyph { box: 36.0, size: 20.0, rgb: TEXT }, .Fold)
+        icon(mut v, look, "b", "menu", if open > 0.5 { s.label("Fold the sidebar") } else { s.label("Open the sidebar") }, Glyph { box: 36.0, size: 20.0, rgb: TEXT }, .Fold)
     }
     draw_brand_name(mut v, s, open, wide)
 }
@@ -105,7 +105,7 @@ fn draw_shared_head(mut v: ui.View<Msg>, look: Covers, s: State) {
         draw_brand(mut v, look, s, s.column_open(), s.column_w())
         put(mut v, "ways", s.column_w() + 18.0, 0.0, 70.0, TOP_H) { v => draw_arrows(mut v, look, s) }
         put(mut v, "ask", at.ask_x, low, at.ask_w, SWITCH_TALL) { v => draw_ask(mut v, look, s) }
-        if !s.tube.on { put(mut v, "tool", at.tool_x, (TOP_H - TOOL) * 0.5, TOOL, TOOL) { v => icon(mut v, look, "cmd", "command", "Commands", Glyph { box: TOOL, size: 18.0 }, .OpenPalette) } }
+        if !s.tube.on { put(mut v, "tool", at.tool_x, (TOP_H - TOOL) * 0.5, TOOL, TOOL) { v => icon(mut v, look, "cmd", "command", s.label("Commands"), Glyph { box: TOOL, size: 18.0 }, .OpenPalette) } }
         put(mut v, "switch", at.switch_x, low, s.switch_w(), SWITCH_TALL + 28.0) { v => draw_switch(mut v, s) }
     }
 }

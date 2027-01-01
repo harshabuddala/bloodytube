@@ -1,0 +1,71 @@
+namespace gui
+
+test "Turkish labels and captions default to the selected language" {
+    let s = State {}
+    assert s.label("Home") == "Home" && s.tube.kept.caption_lang == "en"
+    s.set_language(.Turkish)
+    assert s.label("Home") == "Ana sayfa" && s.tube.kept.caption_lang == "tr"
+    assert s.liked_thing().title == "Beğenilen şarkılar"
+    assert s.guide_rows().contains(.Head("Keşfet"))
+    assert s.no_results("Home") == "“Home” için sonuç bulunamadı"
+    assert s.label("Unrecognized label") == "Unrecognized label"
+    s.core.page = .Saved
+    assert s.core.page_title() == "İndirilenler"
+    s.set_language(.English)
+    assert s.core.page_title() == "Downloads"
+}
+
+test "Turkish counts durations and download progress stay readable" {
+    assert count_songs(2, .Turkish) == "2 şarkı"
+    assert count_videos(1, .Turkish) == "1 video"
+    assert length(3_720_000, .Turkish) == "1 sa 2 dk"
+    assert length(120_000, .Turkish) == "2 dk"
+    let x = Saved { step: .Loading, got: 5_000_000, size: 10_000_000 }
+    assert x.note(.Turkish) == "10 MB  •  %50"
+    assert x.note() == "50% of 10 MB"
+}
+
+test "Turkish commands never rename songs or playlists with the same title" {
+    let s = State {}
+    s.set_language(.Turkish)
+    let idx = s.core.lib.intern(core.Track { id: "sample", title: "Home" })
+    s.core.lib.playlists.push(core.Playlist { name: "Home", tracks: [idx] })
+    let hits = core.build_palette(s.core, "Home").found
+    assert hits.len() == 3
+    assert s.hit_label(hits[0]) == "Home" && s.hit_label(hits[1]) == "Home"
+    assert s.hit_label(hits[2]) == "YouTube Music’te “Home” ara"
+    assert s.hit_label(core.Hit { label: "Home", msg: .Go(.Home) }) == "Ana sayfa"
+    assert s.playlist_thing(0).title == "Home"
+}
+
+test "Turkish topic searches leave freely entered searches untouched" {
+    let s = State {}
+    s.set_language(.Turkish)
+    s.tube.here.spot = Spot { kind: .Topic, name: "News" }
+    s.load_spot()
+    assert s.tube.asks[0].want is .Load(.Look { query, .. }) && query == "Haberler"
+    s.tube.asks = []
+    s.tube.here.spot = Spot { kind: .Found, id: "News" }
+    s.load_spot()
+    assert s.tube.asks[0].want is .Load(.Look { query, .. }) && query == "News"
+}
+
+test "Turkish captions prefer even automatic Turkish before falling back to English" {
+    let tracks: Vec<innertube.CaptionTrack> = [innertube.CaptionTrack { lang: "de" }, innertube.CaptionTrack { lang: "en" }]
+    assert best_track(tracks, "tr") == 1
+    tracks.push(innertube.CaptionTrack { lang: "tr", made: true })
+    assert best_track(tracks, "tr") == 2
+    tracks.push(innertube.CaptionTrack { lang: "tr-TR" })
+    assert best_track(tracks, "tr") == 3 && best_track(tracks, "de") == 0
+}
+
+test "Turkish player messages use the right service name" {
+    let s = State {}
+    s.set_language(.Turkish)
+    s.core.play.status = .Failed
+    s.core.play.trouble = innertube.Error.Offline { detail: "" }.message()
+    assert s.player_note().starts_with("YouTube’a bağlanılamadı")
+    assert s.label(s.core.play.trouble).starts_with("YouTube Music’e bağlanılamadı")
+    s.core.play.trouble = innertube.change_in("this video").message()
+    assert s.player_note().contains("YouTube’un yanıt biçimi")
+}

@@ -14,7 +14,7 @@ pub fn State.save_rows(s: State) -> Vec<SaveRow> {
     let out: Vec<SaveRow> = []
     for i in 0..s.saves.packs.len() { s.saves.pack_rows(i, side, mut out) }
     let own = s.saves.own_rows(side)
-    if !out.is_empty() && !own.is_empty() { out.push(.Title(if side == .Songs { "Songs" } else { "Videos" })) }
+    if !out.is_empty() && !own.is_empty() { out.push(.Title(if side == .Songs { s.label("Songs") } else { s.label("Videos") })) }
     for r in own { out.push(r.clone()) }
     out
 }
@@ -54,22 +54,27 @@ pub fn size_words(bytes: u64) -> str {
     "$mb.${bytes % 1_000_000 / 100_000} MB"
 }
 
-pub fn saves_facts(list: Vec<Saved>, side: SaveSide) -> str {
+pub fn saves_facts(list: Vec<Saved>, side: SaveSide, lang: core.Language = .English) -> str {
     let (ms, bytes, done) = (0u64, 0u64, 0u64)
     for x in list {
         ms += x.ms
         if x.step == .Done { bytes += x.size; done += 1 }
     }
-    let n = if side == .Songs { count_songs(list.len()) } else { count_videos(list.len()) }
-    let here = if done < list.len() { "  •  $done downloaded" } else { "" }
-    "$n${if ms > 0 { "  •  ${length(ms)}" } else { "" }}${if bytes > 0 { "  •  ${size_words(bytes)}" } else { "" }}$here"
+    let n = if side == .Songs { count_songs(list.len(), lang) } else { count_videos(list.len(), lang) }
+    let here = if done < list.len() { if lang == .Turkish { "  •  $done indirildi" } else { "  •  $done downloaded" } } else { "" }
+    "$n${if ms > 0 { "  •  ${length(ms, lang)}" } else { "" }}${if bytes > 0 { "  •  ${size_words(bytes)}" } else { "" }}$here"
 }
 
-pub fn Saved.note(x: Saved) -> str {
+priv fn Saved.progress(x: Saved, lang: core.Language) -> str {
+    if x.size == 0 { return lang.text("Starting") }
+    if lang == .Turkish { "${size_words(x.size)}  •  %${x.percent()}" } else { "${x.percent()}% of ${size_words(x.size)}" }
+}
+
+pub fn Saved.note(x: Saved, lang: core.Language = .English) -> str {
     match x.step {
-        .Waiting => "Waiting"
-        .Loading => if x.size == 0 { "Starting" } else { "${x.percent()}% of ${size_words(x.size)}" }
-        .Failed => x.trouble.clone()
+        .Waiting => lang.text("Waiting")
+        .Loading => x.progress(lang)
+        .Failed => lang.text(x.trouble)
         .Done => "${size_words(x.size)}${if x.high > 0 { "  •  ${std.num.min(x.wide, x.high)}p" } else { "" }}"
     }
 }

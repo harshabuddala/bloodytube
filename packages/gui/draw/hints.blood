@@ -15,7 +15,7 @@ fn draw_hints(mut v: ui.View<Msg>, look: Covers, s: State) {
     if !s.hints_shown() { return }
     let at = s.spread()
     let n = s.hints.list.len()
-    put(mut v, "off-hints", 0.0, TOP_H, s.w, s.h - TOP_H) { v => unseen(mut v, "b", "Close the suggestions", bare(), .Hint(.Shut)) }
+    put(mut v, "off-hints", 0.0, TOP_H, s.w, s.h - TOP_H) { v => unseen(mut v, "b", s.label("Close the suggestions"), bare(), .Hint(.Shut)) }
     let st = ui.Style { radius: 14.0, clip_children: true, bg: .Some(ink(0x211b1d)), border_w: 1.0, border: .Some(white(0.14)), shadow_blur: 40.0, shadow_dy: 14.0, shadow_alpha: 0.6 }
     put(mut v, "hints", at.ask_x, TOP_H - 4.0, at.ask_w, n.to_f32() * HINT_ROW + 16.0) { v =>
         v.col("list", ui.Box { h: .Fill, gap: 0.0, pad: ui.Insets.xy(0.0, 8.0), style: v.style(st) }) { v =>

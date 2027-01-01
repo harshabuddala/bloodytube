@@ -1,7 +1,7 @@
 namespace gui
 
 fn State.player_note(s: State) -> str {
-    if s.core.play.status == .Failed { return if s.core.play.trouble.is_empty() { "This video would not play" } else { s.core.play.trouble.replace("YouTube Music", "YouTube") } }
+    if s.core.play.status == .Failed { return if s.core.play.trouble.is_empty() { s.label("This video would not play") } else { s.label(s.core.play.trouble.replace("YouTube Music", "YouTube")) } }
     s.film_note()
 }
 
@@ -94,7 +94,7 @@ priv fn draw_progress(mut v: ui.View<Msg>, s: State, w: f32) {
     let over = s.tube.player.aim is .Some(_) || s.held is .Some(_)
     let x = s.done() * w
     v.stack("line", ui.Box { w: px(w), h: px(16.0) }) { v =>
-        unseen(mut v, "b", "Place in the video", bare(), .Nothing)
+        unseen(mut v, "b", s.label("Place in the video"), bare(), .Nothing)
         v.describe(0, s.clock())
         v.on_drag { e => vein_drag(e) }
         draw_pieces(mut v, s, w, x, if over { 5.0 } else { 3.0 })
@@ -114,7 +114,7 @@ priv fn draw_air_button(mut v: ui.View<Msg>, s: State) {
     let over = hot(mut v, "air")
     v.stack("air", ui.Box { w: px(wide(mut v, text, st) + 32.0), h: px(30.0) }) { v =>
         let bg = white(if over { 0.16 } else { 0.0 })
-        unseen(mut v, "b", if late { "Go to live" } else { "Live" }, ui.Style { corners: .Capsule, bg: .Some(bg), ..bare() }, to_player(.GoLive))
+        unseen(mut v, "b", if late { s.label("Go to live") } else { s.label("Live") }, ui.Style { corners: .Capsule, bg: .Some(bg), ..bare() }, to_player(.GoLive))
         v.row("in", ui.Box { h: .Fill, gap: 6.0, align: .Center, pad: pad(9.0, 0.0, 9.0, 0.0) }) { v =>
             v.decorative()
             v.rect("dot", ui.Box { w: px(8.0), h: px(8.0), style: v.style(ui.Style { corners: .Circle, bg: .Some(ink(if late { 0xbdbdbd } else { RED })) }) })
@@ -126,10 +126,10 @@ priv fn draw_air_button(mut v: ui.View<Msg>, s: State) {
 priv fn draw_buttons(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
     let live = s.sounding()
     v.row("buttons", ui.Box { h: px(44.0), gap: 4.0, align: .Center }) { v =>
-        icon(mut v, look, "play", if live { "pause" } else { "play" }, if live { "Pause video" } else { "Play video" }, Glyph { box: 40.0, size: 22.0, rgb: 0xffffff }, .Tube(.Press))
-        icon(mut v, look, "next", "next", "Next video", Glyph { box: 40.0, size: 20.0, rgb: 0xffffff }, .Core(.Next))
-        icon(mut v, look, "mute", loud_sign(s), "Mute", Glyph { box: 40.0, size: 21.0, rgb: 0xffffff }, .Core(.ToggleMute))
-        if w >= 620.0 { draw_volume(mut v, s.loudness(), 70.0) }
+        icon(mut v, look, "play", if live { "pause" } else { "play" }, if live { s.label("Pause video") } else { s.label("Play video") }, Glyph { box: 40.0, size: 22.0, rgb: 0xffffff }, .Tube(.Press))
+        icon(mut v, look, "next", "next", s.label("Next video"), Glyph { box: 40.0, size: 20.0, rgb: 0xffffff }, .Core(.Next))
+        icon(mut v, look, "mute", loud_sign(s), s.label("Mute"), Glyph { box: 40.0, size: 21.0, rgb: 0xffffff }, .Core(.ToggleMute))
+        if w >= 620.0 { draw_volume(mut v, s, s.loudness(), 70.0) }
         v.spacer("g", px(6.0), px(1.0))
         if s.core.on_air() { draw_air_button(mut v, s) } else { word(mut v, "time", s.clock(), digits(14.0, 0xffffff, .Left)) }
         draw_chapter_name(mut v, s, w)
@@ -158,7 +158,7 @@ priv fn draw_auto_knob(mut v: ui.View<Msg>, look: Covers, on: bool) {
 
 priv fn draw_autoplay(mut v: ui.View<Msg>, look: Covers, on: bool) {
     v.stack("auto", ui.Box { w: px(48.0), h: px(40.0) }) { v =>
-        unseen(mut v, "b", if on { "Autoplay is on" } else { "Autoplay is off" }, bare(), .Tube(.Autoplay))
+        unseen(mut v, "b", if on { look.label("Autoplay is on") } else { look.label("Autoplay is off") }, bare(), .Tube(.Autoplay))
         v.row("in", ui.Box { h: .Fill, align: .Center, justify: .Center }) { v =>
             v.decorative()
             draw_auto_knob(mut v, look, on)
@@ -168,7 +168,7 @@ priv fn draw_autoplay(mut v: ui.View<Msg>, look: Covers, on: bool) {
 
 priv fn draw_captions_button(mut v: ui.View<Msg>, look: Covers, on: bool) {
     v.stack("cc", ui.Box { w: px(40.0), h: px(40.0) }) { v =>
-        icon(mut v, look, "b", "captions", if on { "Turn captions off" } else { "Turn captions on" }, Glyph { box: 40.0, size: 23.0, rgb: 0xffffff }, to_player(.Captions))
+        icon(mut v, look, "b", "captions", if on { look.label("Turn captions off") } else { look.label("Turn captions on") }, Glyph { box: 40.0, size: 23.0, rgb: 0xffffff }, to_player(.Captions))
         if !on { return }
         v.col("u", ui.Box { h: .Fill, align: .Center, justify: .End, pad: pad(0.0, 0.0, 0.0, 4.0) }) { v =>
             v.decorative()
@@ -181,7 +181,7 @@ priv fn draw_choices(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
     if w >= 560.0 { draw_autoplay(mut v, look, s.tube.kept.autoplay) }
     draw_captions_button(mut v, look, s.tube.kept.captions)
     v.stack("set", ui.Box { w: px(40.0), h: px(40.0) }) { v =>
-        icon(mut v, look, "b", "gear", "Settings", Glyph { box: 40.0, size: 22.0, rgb: 0xffffff }, to_player(.Menu(.Main)))
+        icon(mut v, look, "b", "gear", s.label("Settings"), Glyph { box: 40.0, size: 22.0, rgb: 0xffffff }, to_player(.Menu(.Main)))
         let mark = height_mark(s.film.height())
         if mark.is_empty() { return }
         v.row("m", ui.Box { h: px(17.0), justify: .End, pad: pad(0.0, 4.0, 0.0, 0.0) }) { v =>
@@ -189,15 +189,15 @@ priv fn draw_choices(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
             v.col("t", ui.Box { w: px(17.0), h: px(12.0), justify: .Center, style: v.style(ui.Style { radius: 3.0, bg: .Some(ink(RED)) }) }) { v => v.text_box("n", mark, .Fill, px(11.0), v.style(ui.Style { color: .Some(ink(0xffffff)), font: ui.Font.aligned(8.5, BOLD, .Center) })) }
         }
     }
-    if w >= 560.0 { icon(mut v, look, "pip", "pip", "Picture in picture", Glyph { box: 40.0, size: 22.0, rgb: 0xffffff }, .Tube(.Pip)) }
+    if w >= 560.0 { icon(mut v, look, "pip", "pip", s.label("Picture in picture"), Glyph { box: 40.0, size: 22.0, rgb: 0xffffff }, .Tube(.Pip)) }
 }
 
 priv fn State.loudness(s: State) -> f32 { if s.core.play.muted { 0.0 } else { s.core.play.volume.to_f32() / 100.0 } }
 
 priv fn draw_size_buttons(mut v: ui.View<Msg>, look: Covers, s: State) {
-    let (shape, tip) = if s.film.broad { ("shrink", "Default view") } else { ("wide", "Theatre mode") }
+    let (shape, tip) = if s.film.broad { ("shrink", s.label("Default view")) } else { ("wide", s.label("Theatre mode")) }
     icon(mut v, look, "broad", shape, tip, Glyph { box: 40.0, size: 20.0, rgb: 0xffffff }, .Broad)
-    icon(mut v, look, "full", "expand", if s.tube.full { "Leave full screen" } else { "Full screen" }, Glyph { box: 40.0, size: 18.0, rgb: 0xffffff }, .FullScreen)
+    icon(mut v, look, "full", "expand", if s.tube.full { s.label("Leave full screen") } else { s.label("Full screen") }, Glyph { box: 40.0, size: 18.0, rgb: 0xffffff }, .FullScreen)
 }
 
 priv fn draw_controls(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {

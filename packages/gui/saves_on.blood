@@ -59,7 +59,7 @@ priv fn save_page(mut s: State) {
     s.saves.grows = p.key()
     let n = s.saves.add_pack(p, list)
     let more = s.tube.on && s.page_grows()
-    s.core.toast = if more { "Downloading. Stay on this page until the whole list has loaded" } else if n == 0 { "Everything in here is downloaded or on its way" } else { "Downloading “${p.title}”" }
+    s.core.toast = if more { "Downloading. Stay on this page until the whole list has loaded" } else if n == 0 { "Everything in here is downloaded or on its way" } else { s.downloading(p.title) }
 }
 
 priv fn State.page_count(s: State) -> u64 { if s.tube.on { playable(s.tube.here.items).len() } else { s.rows().len() } }
@@ -79,7 +79,7 @@ priv fn State.page_grows_on(s: State) -> bool { if s.tube.on { s.tube.here.plays
 
 priv fn save_one(mut s: State, x: Saved) {
     let n = s.saves.add([x.clone()])
-    s.core.toast = if n > 0 { "Downloading “${x.title}”" } else { "This is already in Downloads" }
+    s.core.toast = if n > 0 { s.downloading(x.title) } else { "This is already in Downloads" }
 }
 
 priv fn save_video(mut s: State, x: core.Video) {
@@ -164,12 +164,12 @@ pub fn State.hear_saves(mut s: State, news: SaveNews) {
 pub struct SaveMark { pub sign: str, pub label: str, pub msg: Msg, pub on: bool }
 
 pub fn State.save_mark(s: State, side: SaveSide, id: str, move ask: Msg) -> SaveMark {
-    let .Some(x) = s.saves.find(save_key(side, id)) else { return SaveMark { sign: "save", label: "Download", msg: ask, on: false } }
+    let .Some(x) = s.saves.find(save_key(side, id)) else { return SaveMark { sign: "save", label: s.label("Download"), msg: ask, on: false } }
     match x.step {
-        .Done => SaveMark { sign: "saved", label: "Downloaded", msg: .Save(.Show), on: true }
-        .Failed => SaveMark { sign: "save", label: "Try the download again", msg: .Save(.Again(x.key())), on: false }
-        .Loading => SaveMark { sign: "saving", label: "Downloading ${x.percent()}%", msg: .Save(.Show), on: true }
-        .Waiting => SaveMark { sign: "saving", label: "Waiting to download", msg: .Save(.Show), on: true }
+        .Done => SaveMark { sign: "saved", label: s.label("Downloaded"), msg: .Save(.Show), on: true }
+        .Failed => SaveMark { sign: "save", label: s.label("Try the download again"), msg: .Save(.Again(x.key())), on: false }
+        .Loading => SaveMark { sign: "saving", label: if s.core.language == .Turkish { "İndiriliyor • %${x.percent()}" } else { "Downloading ${x.percent()}%" }, msg: .Save(.Show), on: true }
+        .Waiting => SaveMark { sign: "saving", label: s.label("Waiting to download"), msg: .Save(.Show), on: true }
     }
 }
 
@@ -177,9 +177,9 @@ pub fn Saved.percent(x: Saved) -> u64 { if x.size == 0 { 0 } else { std.num.min(
 
 pub fn State.pack_mark(s: State) -> SaveMark {
     let p = s.page_pack()
-    let .Some(i) = s.saves.pack_at(p.key()) else { return SaveMark { sign: "save", label: "Download all", msg: .Save(.Page), on: false } }
+    let .Some(i) = s.saves.pack_at(p.key()) else { return SaveMark { sign: "save", label: s.label("Download all"), msg: .Save(.Page), on: false } }
     let all = s.saves.members(s.saves.packs[i])
     let done = [x.id.clone() for x in all if x.step == .Done].len()
-    if done == all.len() { return SaveMark { sign: "saved", label: "Downloaded", msg: .Save(.Show), on: true } }
-    SaveMark { sign: "saving", label: "$done of ${all.len()} downloaded", msg: .Save(.Show), on: true }
+    if done == all.len() { return SaveMark { sign: "saved", label: s.label("Downloaded"), msg: .Save(.Show), on: true } }
+    SaveMark { sign: "saving", label: if s.core.language == .Turkish { "$done/${all.len()} indirildi" } else { "$done of ${all.len()} downloaded" }, msg: .Save(.Show), on: true }
 }

@@ -19,14 +19,14 @@ pub fn draw(mut v: ui.View<Msg>, look: Covers, s: State) {
     }
 }
 
-priv fn draw_shield(mut v: ui.View<Msg>) { unseen(mut v, "shield", "Switching sides", bare(), .Nothing) }
+priv fn draw_shield(mut v: ui.View<Msg>, s: State) { unseen(mut v, "shield", s.label("Switching sides"), bare(), .Nothing) }
 
 priv fn draw_tube_pages(mut v: ui.View<Msg>, look: Covers, s: State) {
     look.over_edge.set(false)
     if s.music_shown() > 0.0 {
         draw_room(mut v, look, s)
         draw_low(mut v, look, s)
-        draw_shield(mut v)
+        draw_shield(mut v, s)
     }
     draw_tube(mut v, look, s)
     draw_shared_head(mut v, look, s)
@@ -39,7 +39,7 @@ priv fn draw_tube_pages(mut v: ui.View<Msg>, look: Covers, s: State) {
 priv fn draw_music_pages(mut v: ui.View<Msg>, look: Covers, s: State, risen: f32) {
     if s.tube_shown() > 0.0 {
         draw_tube(mut v, look, s)
-        draw_shield(mut v)
+        draw_shield(mut v, s)
     }
     if risen < 1.0 {
         draw_room(mut v, look, s)

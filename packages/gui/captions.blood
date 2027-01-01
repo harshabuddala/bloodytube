@@ -18,10 +18,16 @@ priv fn track_score(x: innertube.CaptionTrack, lang: str) -> u64 {
     if x.lang == lang { 3 } else { 2 }
 }
 
+priv fn preferred_score(x: innertube.CaptionTrack, lang: str) -> u64 {
+    let score = track_score(x, lang)
+    if score == 0 && lang.split("-")[0] == "tr" { return track_score(x, "en") }
+    score * 4
+}
+
 pub fn best_track(tracks: Vec<innertube.CaptionTrack>, lang: str) -> u64 {
     let (best, rank): (u64, u64) = (0, 0)
     for i in 0..tracks.len() {
-        let score = track_score(tracks[i], lang)
+        let score = preferred_score(tracks[i], lang)
         if score > rank { best = i; rank = score }
     }
     best
@@ -118,16 +124,16 @@ fn on_captions(mut s: State, told: PlayerMsg) {
 
 pub fn State.captions_note(s: State) -> str {
     match s.tube.player.captions.state {
-        .Missing => "No captions"
-        .Failed => "Would not load"
-        .Asking => "Loading"
-        _ => if s.tube.kept.captions { s.track_name() } else { "Off" }
+        .Missing => s.label("No captions")
+        .Failed => s.label("Would not load")
+        .Asking => s.label("Loading")
+        _ => if s.tube.kept.captions { s.track_name() } else { s.label("Off") }
     }
 }
 
 priv fn State.track_name(s: State) -> str {
     let c = s.tube.player.captions
-    if c.at < c.tracks.len() { c.tracks[c.at].name.clone() } else { "On" }
+    if c.at < c.tracks.len() { c.tracks[c.at].name.clone() } else { s.label("On") }
 }
 
 pub fn State.caption(s: State) -> str {

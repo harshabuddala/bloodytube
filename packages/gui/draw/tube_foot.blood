@@ -3,16 +3,16 @@ namespace gui
 priv const FOOT_FACE: f32 = 40.0
 
 fn State.foot_standing(s: State) -> Standing {
-    if s.core.account == .Out { return Standing { title: "Sign in", note: "Use your Google account" } }
+    if s.core.account == .Out { return Standing { title: s.label("Sign in"), note: s.label("Use your Google account") } }
     let now = standing(s)
-    if s.core.account == .In && s.core.profile.handle.is_empty() { now.note = "Google account" }
+    if s.core.account == .In && s.core.profile.handle.is_empty() { now.note = s.label("Google account") }
     now
 }
 
-priv fn draw_foot_leave(mut v: ui.View<Msg>) {
+priv fn draw_foot_leave(mut v: ui.View<Msg>, s: State) {
     v.row("leaving", ui.Box { h: px(36.0), gap: 8.0, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { v =>
-        draw_press(mut v, "stay", "Stay", quiet(), .AccountKept)
-        draw_press(mut v, "leave", "Sign out", strong(), .Account)
+        draw_press(mut v, "stay", s.label("Stay"), quiet(), .AccountKept)
+        draw_press(mut v, "leave", s.label("Sign out"), strong(), .Account)
     }
 }
 
@@ -37,13 +37,13 @@ priv fn draw_foot_member(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.row("me", ui.Box { h: .Fill, gap: 10.0, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { v =>
         draw_foot_words(mut v, look, s)
         if s.core.account != .In { return }
-        if s.core.can_switch() { icon(mut v, look, "switch", "person", "Switch channel", Glyph { box: 32.0, size: 17.0 }, .OpenChannels) }
-        icon(mut v, look, "exit", "exit", "Sign out", Glyph { box: 32.0, size: 17.0 }, .Account)
+        if s.core.can_switch() { icon(mut v, look, "switch", "person", s.label("Switch channel"), Glyph { box: 32.0, size: 17.0 }, .OpenChannels) }
+        icon(mut v, look, "exit", "exit", s.label("Sign out"), Glyph { box: 32.0, size: 17.0 }, .Account)
     }
 }
 
 priv fn draw_foot_guest(mut v: ui.View<Msg>, look: Covers, s: State) {
-    press_box(mut v, "enter", ui.Box { h: .Fill }, "Sign in", ui.Style { radius: 12.0, bg: .Some(ink(BLOOD)), hover_bg: .Some(ink(0xc80f29)), pressed_bg: .Some(ink(0xa80c22)) }, .Account) { v =>
+    press_box(mut v, "enter", ui.Box { h: .Fill }, s.label("Sign in"), ui.Style { radius: 12.0, bg: .Some(ink(BLOOD)), hover_bg: .Some(ink(0xc80f29)), pressed_bg: .Some(ink(0xa80c22)) }, .Account) { v =>
         v.row("r", ui.Box { h: .Fill, gap: 10.0, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { v => draw_foot_words(mut v, look, s) }
     }
 }
@@ -53,7 +53,7 @@ fn draw_tube_foot(mut v: ui.View<Msg>, look: Covers, s: State, small: bool) {
     if small { return v.row("foot", ui.Box { h: px(s.foot_h()), align: .Center, justify: .Center }) { v => draw_folded(mut v, look, s) } }
     v.col("foot", ui.Box { h: px(s.foot_h()), pad: pad(0.0, 8.0, 0.0, 10.0) }) { v =>
         v.row("r", ui.Box { h: .Fill, align: .Center, style: v.style(ui.Style { radius: 12.0, bg: .Some(white(0.09)), clip_children: true }) }) { v =>
-            if s.leaving { return draw_foot_leave(mut v) }
+            if s.leaving { return draw_foot_leave(mut v, s) }
             if s.core.account == .Out { draw_foot_guest(mut v, look, s) } else { draw_foot_member(mut v, look, s) }
         }
     }

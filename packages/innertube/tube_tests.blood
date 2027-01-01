@@ -156,3 +156,33 @@ test "an answer without anything more ends a list, an error does not" {
     assert end.items.is_empty() && end.next.is_empty()
     assert parse_tube_more(std.bytes.of_str(r#"{"responseContext":{},"error":{"code":400}}"#).view_of()) is .None
 }
+
+test "Turkish channel tabs retain the same navigation and creator name" {
+    provide { std.sys.Host } {
+        let raw = std.sys.Fs.read_text("fixtures/tube/channel.json")?
+        let tr = raw.replace("Videos", "Videolar").replace("Live", "Canlı").replace("Playlists", "Oynatma Listeleri")
+        let head = parse_tube_head(std.bytes.of_str(tr).view_of(), "UCx")
+        assert head.name == "Harbor Films"
+        assert [t.name.clone() for t in head.tabs] == ["Videolar", "Shorts", "Canlı", "Oynatma Listeleri"]
+    }
+}
+
+test "Turkish browse and search requests ask for tr and keep the original query" {
+    provide { std.sys.Host, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_post("/youtubei/v1/search", 200, "{}")
+        http.ClientStubCtrl.on_post("/youtubei/v1/browse", 200, "{}")
+        let tr = Account { language: .Turkish }
+        let _ = try tube_search(tr, "Home", "")
+        let _ = try fetch_home(tr, "")
+        let _ = try search_songs("Home", .Turkish)
+        let _ = try tube_search(Account {}, "Home", "")
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 4
+        for i in 0..sent.len() {
+            let body = if sent[i].body is .Json { data } { data.clone() } else { "" }
+            assert body.contains(if i < 3 { "\"hl\":\"tr\"" } else { "\"hl\":\"en\"" })
+            if i != 1 { assert body.contains("\"query\":\"Home\"") }
+        }
+        assert hint_url("Home", .Turkish).ends_with("&hl=tr")
+    }
+}

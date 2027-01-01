@@ -14,13 +14,13 @@ priv fn fault_words(faults: Vec<innertube.Error>) -> str {
     if faults.is_empty() { "" } else { faults[0].explain("Some artists, albums or playlists would not load") }
 }
 
-priv fn run_catalog(query: str) -> core.Msg needs { http.Client, std.tasks.Tasks } {
+priv fn run_catalog(query: str, lang: core.Language = .English) -> core.Msg needs { http.Client, std.tasks.Tasks } {
     let faults: Vec<innertube.Error> = []
     let shelves: Vec<core.Feed> = []
     scope {
-        let artists = fork { try innertube.search_cards(query, .Artists) }
-        let albums = fork { try innertube.search_cards(query, .Albums) }
-        let playlists = fork { try innertube.search_cards(query, .Playlists) }
+        let artists = fork { try innertube.search_cards(query, .Artists, lang) }
+        let albums = fork { try innertube.search_cards(query, .Albums, lang) }
+        let playlists = fork { try innertube.search_cards(query, .Playlists, lang) }
         let a = told(artists.join_ok(), mut faults)
         let b = told(albums.join_ok(), mut faults)
         let c = told(playlists.join_ok(), mut faults)
@@ -29,10 +29,10 @@ priv fn run_catalog(query: str) -> core.Msg needs { http.Client, std.tasks.Tasks
     .SearchFound { query: query.clone(), shelves, fault: fault_words(faults) }
 }
 
-pub fn catalog_worker(queries: std.sync.Channel<str>, inbox: std.sync.Channel<core.Msg>) needs { http.Client, std.tasks.Tasks, Front } {
+pub fn catalog_worker(queries: std.sync.Channel<str>, inbox: std.sync.Channel<core.Msg>, lang: core.Language = .English) needs { http.Client, std.tasks.Tasks, Front } {
     while (try queries.recv()).ok() is .Some(first) {
         let waiting: Vec<str> = [move first]
         let _ = queries.drain(mut waiting)
-        tell_all([run_catalog(waiting[waiting.len() - 1])], inbox)
+        tell_all([run_catalog(waiting[waiting.len() - 1], lang)], inbox)
     }
 }

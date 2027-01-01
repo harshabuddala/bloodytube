@@ -7,8 +7,8 @@ fn draw_titles(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.col("t", ui.Box { h: .Fill, pad: ui.Insets.xy(20.0, 0.0) }) { v =>
         v.row("r", ui.Box { h: px(26.0), gap: 14.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
             v.text_box("n", "#", px(30.0), px(19.0), v.style(digits(13.0, FAINT, .Center)))
-            line(mut v, "t", "Title", .Fill, st)
-            if s.album_w() > 0.0 { line(mut v, "a", "Album", px(s.album_w()), st) }
+            line(mut v, "t", s.label("Title"), .Fill, st)
+            if s.album_w() > 0.0 { line(mut v, "a", s.label("Album"), px(s.album_w()), st) }
             v.spacer("s", px(if s.main_w() < 620.0 { 48.0 } else { 130.0 }), px(1.0))
             v.row("c", ui.Box { w: px(56.0), justify: .End }) { v => sign(mut v, look, "i", "clock", 18.0, 16.0, FAINT) }
         }
@@ -39,7 +39,7 @@ priv fn draw_name(mut v: ui.View<Msg>, look: Covers, s: State, t: core.Track, pl
 
 priv fn draw_enqueue(mut v: ui.View<Msg>, look: Covers, idx: u32, over: bool, w: f32) {
     if !over || w == 0.0 { return v.spacer("add", px(w), px(1.0)) }
-    icon(mut v, look, "add", "enqueue", "Add to queue", Glyph { box: w, size: 19.0 }, .Enqueue(idx))
+    icon(mut v, look, "add", "enqueue", look.label("Add to queue"), Glyph { box: w, size: 19.0 }, .Enqueue(idx))
 }
 
 priv fn draw_song_save(mut v: ui.View<Msg>, look: Covers, s: State, idx: u32, t: core.Track, over: bool) {

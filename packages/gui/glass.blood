@@ -1,6 +1,7 @@
 namespace gui
 
 pub shareable extern service Glass {
+    fn turkish() -> i32 = "bym_glass_turkish"
     fn settle() = "bym_glass_settle"
     fn keep_title_bar() = "bym_glass_keep_title_bar"
     fn seen() -> i32 = "bym_glass_seen"

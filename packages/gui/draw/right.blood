@@ -11,7 +11,7 @@ fn draw_right(mut v: ui.View<Msg>, look: Covers, s: State) {
 priv fn draw_right_head(mut v: ui.View<Msg>, look: Covers, title: str, d: core.Drawer) {
     v.row("head", ui.Box { h: px(56.0), align: .Center, pad: pad(20.0, 0.0, 12.0, 0.0) }) { v =>
         line(mut v, "t", title, .Fill, type_of(16.0, HALF, TEXT))
-        icon(mut v, look, "x", "close", "Close the panel", Glyph { box: 32.0, size: 15.0 }, .Core(.ToggleDrawer(d)))
+        icon(mut v, look, "x", "close", look.label("Close the panel"), Glyph { box: 32.0, size: 15.0 }, .Core(.ToggleDrawer(d)))
     }
 }
 
@@ -59,10 +59,10 @@ priv fn draw_queue_now(mut v: ui.View<Msg>, look: Covers, s: State) {
 
 fn draw_queue(mut v: ui.View<Msg>, look: Covers, s: State) {
     let next = s.core.queue.upcoming(500)
-    draw_right_head(mut v, look, "Queue", .Queue)
+    draw_right_head(mut v, look, s.label("Queue"), .Queue)
     draw_queue_now(mut v, look, s)
     v.row("next", ui.Box { h: px(QUEUE_TOP - TOP_H - 136.0), align: .End, pad: pad(20.0, 0.0, 20.0, 12.0) }) { v =>
-        line(mut v, "t", if next.is_empty() { "Nothing after this" } else { "Up next" }, .Fill, type_of(15.5, HALF, TEXT))
+        line(mut v, "t", if next.is_empty() { s.label("Nothing after this") } else { s.label("Up next") }, .Fill, type_of(15.5, HALF, TEXT))
     }
     draw_queue_rows(mut v, look, s, next)
 }
@@ -79,10 +79,10 @@ fn draw_queue_rows(mut v: ui.View<Msg>, look: Covers, s: State, next: Vec<u32>) 
 }
 
 fn draw_lyrics(mut v: ui.View<Msg>, look: Covers, s: State) {
-    draw_right_head(mut v, look, "Lyrics", .Lyrics)
+    draw_right_head(mut v, look, s.label("Lyrics"), .Lyrics)
     if s.core.lyrics_loading { return draw_quiet(mut v, "") }
-    if s.core.play.track is .None { return draw_quiet(mut v, "Play a song to see its words") }
-    if s.core.lyrics.text.is_empty() { return draw_quiet(mut v, "No words for this song") }
+    if s.core.play.track is .None { return draw_quiet(mut v, s.label("Play a song to see its words")) }
+    if s.core.lyrics.text.is_empty() { return draw_quiet(mut v, s.label("No words for this song")) }
     if s.sings() { return draw_song_words(mut v, s, ink(BAR), ink(BAR)) }
     v.stack("sung", ui.Box { h: .Fill }) { v =>
         draw_verses(mut v, s)
@@ -95,7 +95,7 @@ fn draw_verses(mut v: ui.View<Msg>, s: State) {
         let rows = s.core.lyrics.text.split("\n")
         for i in 0..rows.len() { draw_verse(mut v, i, rows[i].trim()) }
         v.spacer("g", .Fill, px(20.0))
-        line(mut v, "src", "Words from YouTube Music", .Fill, type_of(13.0, REGULAR, FAINT))
+        line(mut v, "src", s.label("Words from YouTube Music"), .Fill, type_of(13.0, REGULAR, FAINT))
     }
 }
 

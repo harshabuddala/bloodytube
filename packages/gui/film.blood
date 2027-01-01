@@ -75,8 +75,8 @@ pub fn Film.height(f: Film) -> u64 {
 pub fn State.has_picture(s: State) -> bool { s.films() && s.film.wide > 0 }
 
 pub fn State.film_note(s: State) -> str {
-    if s.core.has_no_clip() { return "No video for this song" }
-    if s.film.lost { "The picture did not arrive. Pause and play to try again" } else { "" }
+    if s.core.has_no_clip() { return s.label("No video for this song") }
+    if s.film.lost { s.label("The picture did not arrive. Pause and play to try again") } else { "" }
 }
 
 pub struct Projector {

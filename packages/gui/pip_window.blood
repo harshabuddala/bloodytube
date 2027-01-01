@@ -23,7 +23,7 @@ priv fn declare_float(mut sh: ui.app.Shell<Pane, Msg>, s: State) {
     if !s.tube.pip || !s.floating.ready { return }
     let f = s.floating.frame
     let kind = ui.app.WindowKind.FloatingPanel { size: ui.Size.new(f.w, f.h), origin: .Some(ui.app.Point.new(f.x, f.y)), focus: ui.PanelFocus.NoKey }
-    sh.window_with(Pane.Float, "Picture in picture", ui.app.WindowSpec { kind, capacity: 256 })
+    sh.window_with(Pane.Float, s.label("Picture in picture"), ui.app.WindowSpec { kind, capacity: 256 })
     sh.on_change { i => .Pip(.Sized { w: i.w, h: i.h, scale: i.scale }) }
 }
 

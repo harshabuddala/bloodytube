@@ -139,6 +139,7 @@ priv fn read_short(c: std.json.Cursor) -> core.Video {
 priv fn read_part(part: std.json.Cursor) -> str {
     let text = text_in(part, "text", "content").replace("\u{a0}", " ").trim()
     let spoken = read_str(part, "accessibilityLabel")
+    if spoken.ends_with(" görüntüleme") && !text.contains("görüntüleme") { return "$text görüntüleme" }
     if spoken.ends_with(" views") && !text.contains("view") { "$text views" } else { text }
 }
 
@@ -148,7 +149,7 @@ priv fn read_line(row: std.json.Cursor) -> Vec<str> {
     let cur = parts
     while ((try cur.next_elem()).ok() ?? .None) is .Some(part) {
         let text = read_part(part)
-        if !text.is_empty() && text != "View full playlist" { out.push(text) }
+        if !text.is_empty() && text != "View full playlist" && text != "Oynatma listesinin tamamını görüntüle" { out.push(text) }
     }
     out
 }
@@ -312,12 +313,22 @@ pub fn parse_tube_guide(raw: [u8]) -> Option<TubeFeed> {
     .Some(feed_in(root))
 }
 
+priv fn channel_tab(name: str, params: str) -> bool {
+    if name.is_empty() { return false }
+    for prefix in ["EgZ2aWRlb3", "EgZzaG9ydH", "EgdzdHJlYW1z", "EglwbGF5bGlzdH"] {
+        if params.starts_with(prefix) { return true }
+    }
+    for title in ["Videos", "Shorts", "Live", "Playlists", "Videolar", "Canlı", "Canlı yayınlar", "Oynatma listeleri"] {
+        if title == name { return true }
+    }
+    false
+}
+
 priv fn read_tab(el: std.json.Cursor) -> Option<TubeTab> {
     let .Some(tab) = opt_obj(el, "tabRenderer") else { return .None }
     let name = read_str(tab, "title")
-    let wanted: [str; 4] = ["Videos", "Shorts", "Live", "Playlists"]
-    for x in wanted { if x == name { return .Some(TubeTab { name, params: text_in(tab, "endpoint.browseEndpoint", "params") }) } }
-    .None
+    let params = text_in(tab, "endpoint.browseEndpoint", "params")
+    if channel_tab(name, params) { .Some(TubeTab { name, params }) } else { .None }
 }
 
 priv fn read_tabs(root: std.json.Cursor) -> Vec<TubeTab> {
@@ -358,7 +369,7 @@ priv fn read_partners(owner: std.json.Cursor, mut w: TubeWatch) {
     let .Some(first) = seek(owner, "listItemViewModel") else { w.video.by = seek_str(owner, "attributedTitle", "content"); return }
     w.video.by = text_in(first, "title", "content")
     for part in text_in(first, "subtitle", "content").split(" • ") {
-        if part.contains("subscriber") { w.fans = part.replace("\u{2068}", "").replace("\u{2069}", "") }
+        if part.contains("subscriber") || part.contains("abone") { w.fans = part.replace("\u{2068}", "").replace("\u{2069}", "") }
     }
 }
 

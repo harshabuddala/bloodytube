@@ -149,7 +149,7 @@ pub fn State.first_cover(s: State, tracks: Vec<u32>) -> str {
     ""
 }
 
-pub fn count_songs(n: u64) -> str { if n == 1 { "1 song" } else { "$n songs" } }
+pub fn count_songs(n: u64, lang: core.Language = .English) -> str { if lang == .Turkish { "$n şarkı" } else if n == 1 { "1 song" } else { "$n songs" } }
 
 pub fn State.total_ms(s: State, tracks: Vec<u32>) -> u64 {
     let sum: u64 = 0
@@ -157,15 +157,16 @@ pub fn State.total_ms(s: State, tracks: Vec<u32>) -> u64 {
     sum
 }
 
-pub fn length(ms: u64) -> str {
+pub fn length(ms: u64, lang: core.Language = .English) -> str {
     let mins = ms / 60_000
+    if lang == .Turkish { return if mins >= 60 { "${mins / 60} sa ${mins % 60} dk" } else { "$mins dk" } }
     if mins >= 60 { "${mins / 60} h ${mins % 60} min" } else { "$mins min" }
 }
 
 priv fn State.list_thing(s: State, title: str, key: str, cover: str, page: core.Page, tracks: Vec<u32>) -> Thing {
     Thing {
         title: title.clone()
-        note: count_songs(tracks.len())
+        note: count_songs(tracks.len(), s.core.language)
         cover: cover.clone()
         key: key.clone()
         lit: s.from == key
@@ -174,7 +175,7 @@ priv fn State.list_thing(s: State, title: str, key: str, cover: str, page: core.
     }
 }
 
-pub fn State.liked_thing(s: State) -> Thing { s.list_thing("Liked Songs", LIKED, LIKED, .Liked, s.core.lib.liked) }
+pub fn State.liked_thing(s: State) -> Thing { s.list_thing(s.label("Liked Songs"), LIKED, LIKED, .Liked, s.core.lib.liked) }
 
 pub fn State.playlist_thing(s: State, i: u64) -> Thing {
     let list = s.core.lib.playlists[i]
@@ -240,10 +241,10 @@ pub fn State.library_things(s: State) -> Vec<Thing> {
 
 pub fn State.likes_note(s: State) -> str {
     match s.core.lib.likes {
-        .Local => "Hearts kept on this computer. Sign in to see your YouTube Music likes"
-        .Loading => "Loading your likes from YouTube Music"
-        .Synced => "Your likes on YouTube Music"
-        .Failed => "Your likes would not load. Open this page again to retry"
+        .Local => s.label("Hearts kept on this computer. Sign in to see your YouTube Music likes")
+        .Loading => s.label("Loading your likes from YouTube Music")
+        .Synced => s.label("Your likes on YouTube Music")
+        .Failed => s.label("Your likes would not load. Open this page again to retry")
     }
 }
 
@@ -255,7 +256,7 @@ pub struct Hero {
 }
 
 priv fn State.search_hero(s: State, tracks: Vec<u32>) -> Hero {
-    let title = if s.core.searching { "Looking for “${s.core.query}”" } else { "Results for “${s.core.query}”" }
+    let title = if s.core.searching { if s.core.language == .Turkish { "“${s.core.query}” aranıyor" } else { "Looking for “${s.core.query}”" } } else { if s.core.language == .Turkish { "“${s.core.query}” sonuçları" } else { "Results for “${s.core.query}”" } }
     Hero { title, cover: s.first_cover(tracks) }
 }
 
@@ -267,18 +268,18 @@ priv fn kind_of(card: core.Card) -> str {
 pub fn State.hero(s: State, tracks: Vec<u32>) -> Hero {
     match s.core.page {
         .Search => s.search_hero(tracks)
-        .Liked => Hero { kind: "Playlist", title: "Liked Songs", about: s.likes_note(), cover: LIKED }
-        .Mix => Hero { kind: kind_of(s.core.lib.mix.card), title: s.core.lib.mix.card.title.clone(), about: s.core.lib.mix.card.by.clone(), cover: s.core.lib.mix.card.cover_url.clone() }
-        _ => Hero { kind: "Playlist", title: s.core.page_title(), about: "In your library", cover: s.first_cover(tracks) }
+        .Liked => Hero { kind: s.label("Playlist"), title: s.label("Liked Songs"), about: s.likes_note(), cover: LIKED }
+        .Mix => Hero { kind: s.label(kind_of(s.core.lib.mix.card)), title: s.core.lib.mix.card.title.clone(), about: s.core.lib.mix.card.by.clone(), cover: s.core.lib.mix.card.cover_url.clone() }
+        _ => Hero { kind: s.label("Playlist"), title: s.core.page_title(), about: s.label("In your library"), cover: s.first_cover(tracks) }
     }
 }
 
 pub fn State.badge(s: State) -> str {
     let .Some(t) = s.core.current_track() else { return "" }
-    if s.core.files.contains(s.core.sound_of(t.id)) { return "Downloaded" }
+    if s.core.files.contains(s.core.sound_of(t.id)) { return s.label("Downloaded") }
     let .Some(entry) = s.core.stream_cache.get_view(s.core.sound_of(t.id)) else { return "YouTube Music" }
     let info = entry.info
-    let sort = if info.mime.contains("opus") { "Opus" } else if info.mime.contains("mp4a") { "AAC" } else { "Audio" }
+    let sort = if info.mime.contains("opus") { "Opus" } else if info.mime.contains("mp4a") { "AAC" } else { s.label("Audio") }
     let rate = if info.bitrate > 0 { " ${info.bitrate / 1000} kbps" } else { "" }
     "$sort$rate${if info.from_fallback { " via yt-dlp" } else { "" }}"
 }

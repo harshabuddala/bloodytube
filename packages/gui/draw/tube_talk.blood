@@ -2,9 +2,11 @@ namespace gui
 
 priv fn State.talk_title(s: State) -> str {
     if s.tube.watch_loading { return "" }
-    if s.tube.talk_state == .Failed { return "Comments would not load" }
-    if s.tube.watch.talk.is_empty() { return "Comments are turned off" }
-    if s.tube.talk.count.is_empty() { "Comments" } else { s.tube.talk.count.clone() }
+    if s.tube.talk_state == .Failed { return s.label("Comments would not load") }
+    if s.tube.watch.talk.is_empty() { return s.label("Comments are turned off") }
+    let count = s.tube.talk.count
+    if count.is_empty() { return s.label("Comments") }
+    if s.core.language == .Turkish { count.replace(" Comments", " yorum").replace(" Comment", " yorum") } else { count.clone() }
 }
 
 priv fn draw_talk_head(mut v: ui.View<Msg>, s: State) {
@@ -12,7 +14,7 @@ priv fn draw_talk_head(mut v: ui.View<Msg>, s: State) {
         word(mut v, "t", s.talk_title(), type_of(20.0, BOLD, PALE))
         v.spacer("g", px(8.0), px(1.0))
         let orders = s.tube.talk.orders
-        for i in 0..orders.len() { draw_chip(mut v, "order$i", orders[i].name, orders[i].on, 32.0, to_player(.Order(i))) }
+        for i in 0..orders.len() { draw_chip(mut v, "order$i", s.label(orders[i].name), orders[i].on, 32.0, to_player(.Order(i))) }
         if s.tube.talk_state == .Loading { spinner(mut v, "w", 30.0, GREY) }
     }
 }
@@ -36,7 +38,7 @@ priv fn draw_remark_likes(mut v: ui.View<Msg>, look: Covers, x: innertube.Remark
         if !x.loved { return }
         v.spacer("g", px(6.0), px(1.0))
         sign(mut v, look, "h", "heart", 16.0, 14.0, RED)
-        word(mut v, "l", "Loved by the channel", type_of(12.5, REGULAR, GREY))
+        word(mut v, "l", look.label("Loved by the channel"), type_of(12.5, REGULAR, GREY))
     }
 }
 
@@ -85,15 +87,15 @@ priv fn draw_blue_press(mut v: ui.View<Msg>, look: Covers, key: str, name: str, 
 
 priv fn draw_branch(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) {
     let open = s.is_open_branch(i)
-    draw_blue_press(mut v, look, "branch$i", reply_words(s.tube.talk.remarks[i]), if open { "up" } else { "down" }, to_player(.Replies(i)))
+    draw_blue_press(mut v, look, "branch$i", reply_words(s.tube.talk.remarks[i], s.core.language), if open { "up" } else { "down" }, to_player(.Replies(i)))
 }
 
 priv fn draw_branch_end(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) {
     let .Some(b) = s.branch(s.tube.talk.remarks[i].id) else { return }
     match b.state {
         .Loading => v.row("wait$i", ui.Box { h: px(BRANCH_H), pad: pad(56.0, 0.0, 0.0, 0.0) }) { v => spinner(mut v, "w", 30.0, GREY) }
-        .Failed => v.row("bad$i", ui.Box { h: px(BRANCH_H), align: .Center, pad: pad(56.0, 0.0, 0.0, 0.0) }) { v => word(mut v, "t", "Replies would not load", type_of(13.5, REGULAR, GREY)) }
-        _ => draw_blue_press(mut v, look, "more$i", "Show more replies", "down", to_player(.MoreReplies(i)))
+        .Failed => v.row("bad$i", ui.Box { h: px(BRANCH_H), align: .Center, pad: pad(56.0, 0.0, 0.0, 0.0) }) { v => word(mut v, "t", s.label("Replies would not load"), type_of(13.5, REGULAR, GREY)) }
+        _ => draw_blue_press(mut v, look, "more$i", s.label("Show more replies"), "down", to_player(.MoreReplies(i)))
     }
 }
 

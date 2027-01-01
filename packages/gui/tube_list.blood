@@ -12,12 +12,12 @@ pub fn Shown.total_ms(x: Shown) -> u64 {
     sum
 }
 
-pub fn count_videos(n: u64) -> str { if n == 1 { "1 video" } else { "$n videos" } }
+pub fn count_videos(n: u64, lang: core.Language = .English) -> str { if lang == .Turkish { "$n video" } else if n == 1 { "1 video" } else { "$n videos" } }
 
-pub fn Shown.list_facts(x: Shown) -> str {
-    let more = if x.gathers() && (x.loading || !x.next.is_empty()) { "  •  adding up the rest" } else { "" }
+pub fn Shown.list_facts(x: Shown, lang: core.Language = .English) -> str {
+    let more = if x.gathers() && (x.loading || !x.next.is_empty()) { if lang == .Turkish { "  •  kalanı hesaplanıyor" } else { "  •  adding up the rest" } } else { "" }
     let ms = x.total_ms()
-    if ms == 0 { "${count_videos(x.items.len())}$more" } else { "${count_videos(x.items.len())}  •  ${length(ms)}$more" }
+    if ms == 0 { "${count_videos(x.items.len(), lang)}$more" } else { "${count_videos(x.items.len(), lang)}  •  ${length(ms, lang)}$more" }
 }
 
 priv fn next_dice(mut seed: u64) -> u64 {

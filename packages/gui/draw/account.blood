@@ -4,18 +4,18 @@ priv const FACE: f32 = 40.0
 
 struct Standing { title: str, note: str }
 
-priv fn waiting_standing(door: Door) -> Standing {
+priv fn waiting_standing(s: State, door: Door) -> Standing {
     match door {
-        .Entering => Standing { title: "Signing in", note: "Finish in the sign-in window" }
-        .Leaving => Standing { title: "Signing out", note: "One moment" }
-        _ => Standing { title: "One moment", note: "Looking for your account" }
+        .Entering => Standing { title: s.label("Signing in"), note: s.label("Finish in the sign-in window") }
+        .Leaving => Standing { title: s.label("Signing out"), note: s.label("One moment") }
+        _ => Standing { title: s.label("One moment"), note: s.label("Looking for your account") }
     }
 }
 
 priv fn member_standing(s: State) -> Standing {
     let who = s.core.profile
     Standing {
-        title: if who.name.is_empty() { "Signed in" } else { who.name.clone() }
+        title: if who.name.is_empty() { s.label("Signed in") } else { who.name.clone() }
         note: if who.handle.is_empty() { "YouTube Music" } else { who.handle.clone() }
     }
 }
@@ -23,8 +23,8 @@ priv fn member_standing(s: State) -> Standing {
 fn standing(s: State) -> Standing {
     match s.core.account {
         .Off => Standing { title: "", note: "" }
-        .Out => Standing { title: "Guest", note: "Likes stay on this computer" }
-        .Waiting => waiting_standing(s.door)
+        .Out => Standing { title: s.label("Guest"), note: s.label("Likes stay on this computer") }
+        .Waiting => waiting_standing(s, s.door)
         .In => member_standing(s)
     }
 }
@@ -43,10 +43,10 @@ fn likes_label(s: State) -> str {
 }
 
 fn account_tip(s: State) -> str {
-    if s.core.account == .Out { return "Sign in" }
-    if s.leaving { return "Click again to sign out" }
+    if s.core.account == .Out { return s.label("Sign in") }
+    if s.leaving { return s.label("Click again to sign out") }
     let title = standing(s).title
-    if s.core.account == .In && s.core.plan != .Unknown { "$title, ${plan_label(s.core.plan)}" } else { title }
+    if s.core.account == .In && s.core.plan != .Unknown { "$title, ${s.label(plan_label(s.core.plan))}" } else { title }
 }
 
 priv fn draw_guest_face(mut v: ui.View<Msg>, look: Covers, key: str, rgb: u32, size: f32) {
@@ -71,8 +71,8 @@ priv fn draw_who(mut v: ui.View<Msg>, look: Covers, s: State) {
             line(mut v, "n", now.title, .Fill, type_of(15.5, HALF, TEXT))
             line(mut v, "b", now.note, .Fill, type_of(13.0, REGULAR, DIM))
         }
-        if s.core.can_switch() && !s.leaving { icon(mut v, look, "switch", "person", "Switch channel", Glyph { box: 32.0, size: 17.0 }, .OpenChannels) }
-        if s.core.account == .In && !s.leaving { icon(mut v, look, "exit", "exit", "Sign out", Glyph { box: 32.0, size: 17.0 }, .Account) }
+        if s.core.can_switch() && !s.leaving { icon(mut v, look, "switch", "person", s.label("Switch channel"), Glyph { box: 32.0, size: 17.0 }, .OpenChannels) }
+        if s.core.account == .In && !s.leaving { icon(mut v, look, "exit", "exit", s.label("Sign out"), Glyph { box: 32.0, size: 17.0 }, .Account) }
     }
 }
 
@@ -88,9 +88,9 @@ fn draw_press(mut v: ui.View<Msg>, key: str, label: str, st: ui.Style, move msg:
     }
 }
 
-priv fn draw_wait(mut v: ui.View<Msg>) {
+priv fn draw_wait(mut v: ui.View<Msg>, s: State) {
     v.row("wait", ui.Box { h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { corners: .Capsule, bg: .Some(white(0.06)) }) }) { v =>
-        word(mut v, "t", "Waiting…", type_of(14.0, HALF, DIM))
+        word(mut v, "t", s.label("Waiting…"), type_of(14.0, HALF, DIM))
     }
 }
 
@@ -102,26 +102,26 @@ priv fn draw_fact(mut v: ui.View<Msg>, key: str, name: str, value: str, rgb: u32
 }
 
 priv fn draw_facts(mut v: ui.View<Msg>, s: State) {
-    draw_fact(mut v, "likes", "Liked songs", likes_label(s), TEXT)
-    draw_fact(mut v, "plan", "Plan", plan_label(s.core.plan), if s.core.plan == .Premium { BRIGHT } else { TEXT })
+    draw_fact(mut v, "likes", s.label("Liked songs"), likes_label(s), TEXT)
+    draw_fact(mut v, "plan", s.label("Plan"), s.label(plan_label(s.core.plan)), if s.core.plan == .Premium { BRIGHT } else { TEXT })
 }
 
 priv fn draw_foot(mut v: ui.View<Msg>, s: State) {
     if s.leaving {
-        draw_press(mut v, "stay", "Stay", quiet(), .AccountKept)
-        return draw_press(mut v, "leave", "Sign out", strong(), .Account)
+        draw_press(mut v, "stay", s.label("Stay"), quiet(), .AccountKept)
+        return draw_press(mut v, "leave", s.label("Sign out"), strong(), .Account)
     }
     match s.core.account {
         .In => draw_facts(mut v, s)
-        .Out => draw_press(mut v, "enter", "Sign in", strong(), .Account)
-        _ => draw_wait(mut v)
+        .Out => draw_press(mut v, "enter", s.label("Sign in"), strong(), .Account)
+        _ => draw_wait(mut v, s)
     }
 }
 
 fn draw_folded(mut v: ui.View<Msg>, look: Covers, s: State) {
     if s.core.account == .Waiting { return draw_face(mut v, look, s, FACE) }
     if s.core.account == .Out { return draw_folded_guest(mut v, look) }
-    if s.leaving { return icon(mut v, look, "me", "exit", "Sign out", Glyph { box: FACE, size: 21.0, rgb: BRIGHT }, .Account) }
+    if s.leaving { return icon(mut v, look, "me", "exit", s.label("Sign out"), Glyph { box: FACE, size: 21.0, rgb: BRIGHT }, .Account) }
     v.stack("me", ui.Box { w: px(FACE), h: px(FACE) }) { v =>
         unseen(mut v, "b", account_tip(s), ui.Style { corners: .Circle, bg: .Some(ui.Color.clear()) }, .Account)
         draw_face(mut v, look, s, FACE)
@@ -129,10 +129,10 @@ fn draw_folded(mut v: ui.View<Msg>, look: Covers, s: State) {
 }
 
 priv fn draw_folded_guest(mut v: ui.View<Msg>, look: Covers) {
-    press_box(mut v, "me", ui.Box { w: px(60.0), h: px(56.0) }, "Sign in", ui.Style { radius: 12.0, bg: .Some(ink(BLOOD)), hover_bg: .Some(ink(0xc80f29)), pressed_bg: .Some(ink(0xa80c22)) }, .Account) { v =>
+    press_box(mut v, "me", ui.Box { w: px(60.0), h: px(56.0) }, look.label("Sign in"), ui.Style { radius: 12.0, bg: .Some(ink(BLOOD)), hover_bg: .Some(ink(0xc80f29)), pressed_bg: .Some(ink(0xa80c22)) }, .Account) { v =>
         v.col("c", ui.Box { h: .Fill, gap: 1.0, align: .Center, justify: .Center }) { v =>
             sign(mut v, look, "i", "person", 24.0, 20.0, 0xffffff)
-            word(mut v, "t", "Sign in", type_of(12.0, HALF, 0xffffff))
+            word(mut v, "t", look.label("Sign in"), type_of(12.0, HALF, 0xffffff))
         }
     }
 }

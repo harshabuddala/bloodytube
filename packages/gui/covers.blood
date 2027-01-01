@@ -40,6 +40,7 @@ priv struct Cover {
 }
 
 pub linear struct Covers {
+    pub language: core.Language = .English
     priv all: Map<Want, Cover>
     priv signs: Map<SignWant, ui.ImageId>
     priv wanted: std.sync.Mutex<Vec<Want>>

@@ -42,8 +42,8 @@ priv fn draw_keep(mut v: ui.View<Msg>, look: Covers, s: State) {
 }
 
 priv fn draw_like(mut v: ui.View<Msg>, look: Covers, count: str, liked: bool) {
-    let text = if count.is_empty() { "Like" } else { count }
-    press_box(mut v, "like", ui.Box { w: px(text_w(text, 15.0) + 62.0), h: px(36.0) }, if liked { "Remove the like" } else { "Like this video" }, capsule(CHIP, CHIP_OVER), .Tube(.Like)) { v =>
+    let text = if count.is_empty() { look.label("Like") } else { count }
+    press_box(mut v, "like", ui.Box { w: px(text_w(text, 15.0) + 62.0), h: px(36.0) }, if liked { look.label("Remove the like") } else { look.label("Like this video") }, capsule(CHIP, CHIP_OVER), .Tube(.Like)) { v =>
         v.spacer("s", px(14.0), px(1.0))
         sign(mut v, look, "i", if liked { "thumbed" } else { "thumb" }, 22.0, 20.0, PALE)
         v.spacer("g", px(8.0), px(1.0))
@@ -52,31 +52,31 @@ priv fn draw_like(mut v: ui.View<Msg>, look: Covers, count: str, liked: bool) {
 }
 
 priv fn draw_dislike(mut v: ui.View<Msg>, look: Covers, on: bool) {
-    press_box(mut v, "dislike", ui.Box { w: px(48.0), h: px(36.0) }, if on { "Remove the dislike" } else { "Dislike, kept on this computer" }, capsule(CHIP, CHIP_OVER), .Tube(.Player(.Dislike))) { v =>
+    press_box(mut v, "dislike", ui.Box { w: px(48.0), h: px(36.0) }, if on { look.label("Remove the dislike") } else { look.label("Dislike, kept on this computer") }, capsule(CHIP, CHIP_OVER), .Tube(.Player(.Dislike))) { v =>
         v.spacer("s", px(13.0), px(1.0))
         sign(mut v, look, "i", if on { "unthumbed" } else { "unthumb" }, 22.0, 20.0, PALE)
     }
 }
 
 priv fn draw_share(mut v: ui.View<Msg>, look: Covers) {
-    press_box(mut v, "share", ui.Box { w: px(text_w("Share", 15.0) + 62.0), h: px(36.0) }, "Copy the link", capsule(CHIP, CHIP_OVER), .Tube(.Player(.Share))) { v =>
+    press_box(mut v, "share", ui.Box { w: px(text_w(look.label("Share"), 15.0) + 62.0), h: px(36.0) }, look.label("Copy the link"), capsule(CHIP, CHIP_OVER), .Tube(.Player(.Share))) { v =>
         v.spacer("s", px(13.0), px(1.0))
         sign(mut v, look, "i", "share", 22.0, 20.0, PALE)
         v.spacer("g", px(8.0), px(1.0))
-        line(mut v, "t", "Share", .Fill, type_of(14.5, MEDIUM, PALE))
+        line(mut v, "t", look.label("Share"), .Fill, type_of(14.5, MEDIUM, PALE))
     }
 }
 
 priv fn draw_about(mut v: ui.View<Msg>, s: State, h: f32) {
     let facts = s.tube.watch_facts("  ")
     v.stack("about", ui.Box { h: px(h - 20.0) }) { v =>
-        unseen(mut v, "b", if s.tube.open_about { "Show less" } else { "Show more" }, ui.Style { radius: 12.0, bg: .Some(ink(CHIP)), hover_bg: .Some(ink(if s.about_long() { CHIP_OVER } else { CHIP })) }, .Tube(.About))
+        unseen(mut v, "b", if s.tube.open_about { s.label("Show less") } else { s.label("Show more") }, ui.Style { radius: 12.0, bg: .Some(ink(CHIP)), hover_bg: .Some(ink(if s.about_long() { CHIP_OVER } else { CHIP })) }, .Tube(.About))
         v.col("in", ui.Box { gap: 0.0, pad: ui.Insets.xy(12.0, 12.0) }) { v =>
             v.decorative()
             if s.tube.watch_loading { return spinner(mut v, "w", 32.0, GREY) }
             line(mut v, "f", facts, .Fill, type_of(14.5, HALF, PALE))
             timed_lines(mut v, "t", s.about_rows(), ABOUT_LINE, type_of(14.5, REGULAR, PALE))
-            if s.about_long() { line(mut v, "m", if s.tube.open_about { "Show less" } else { "…more" }, .Fill, type_of(14.5, HALF, PALE)) }
+            if s.about_long() { line(mut v, "m", if s.tube.open_about { s.label("Show less") } else { s.label("…more") }, .Fill, type_of(14.5, HALF, PALE)) }
         }
     }
 }

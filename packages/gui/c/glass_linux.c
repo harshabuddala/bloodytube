@@ -1,3 +1,5 @@
+int bym_glass_turkish(void) { return 0; }
+
 void bym_glass_settle(void) {}
 
 int bym_glass_seen(void) { return 1; }

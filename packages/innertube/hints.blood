@@ -14,21 +14,21 @@ pub fn parse_hints(raw: [u8]) -> Vec<str> {
     out
 }
 
-pub fn hint_url(text: str) -> str {
+pub fn hint_url(text: str, lang: core.Language = .English) -> str {
     let url = HINT_PLACE.clone()
     std.url.encode_component(mut url, text)
-    url
+    if lang == .Turkish { "$url&hl=tr" } else { url }
 }
 
-priv fn build_hint_get(text: str) -> http.ClientRequest fails { http.InvalidHeader } {
-    http.ClientRequest.get(hint_url(text))
+priv fn build_hint_get(text: str, lang: core.Language) -> http.ClientRequest fails { http.InvalidHeader } {
+    http.ClientRequest.get(hint_url(text, lang))
         .with_header("User-Agent", "Mozilla/5.0")?
         .with_timeout(http.ClientTimeout { total_ms: 4_000 })
         .with_max_response_bytes(64 * 1024)
 }
 
-pub fn fetch_hints(text: str) -> Vec<str> needs { http.Client } {
-    let .Some(req) = (try build_hint_get(text)).ok() else { return [] }
+pub fn fetch_hints(text: str, lang: core.Language = .English) -> Vec<str> needs { http.Client } {
+    let .Some(req) = (try build_hint_get(text, lang)).ok() else { return [] }
     match try { http.Client.execute(req)?.filter_status_ok()? } {
         .Ok(resp) => parse_hints(resp.body.view_of())
         .Err(_) => []
