@@ -152,6 +152,9 @@ pub struct StreamInfo {
     pub bitrate: u64 = 0
     pub duration_ms: u64 = 0
     pub expires_at_s: u64 = 0
+    pub init_end: u64 = 0
+    pub index_start: u64 = 0
+    pub index_end: u64 = 0
     pub from_fallback: bool = false
     pub air: Air = Air {}
 }

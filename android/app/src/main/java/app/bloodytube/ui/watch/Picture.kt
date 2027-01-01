@@ -6,6 +6,9 @@ import android.view.TextureView
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CastConnected
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +66,12 @@ internal const val RANK_BARE = 2
 /** The video on black in its own shape, or with [fill] cut to the whole place when it is about as tall, with its still on top until there is something to see. */
 @Composable
 internal fun Picture(now: Now, rank: Int, modifier: Modifier = Modifier, fill: Boolean = false, onLast: ((ImageBitmap) -> Unit)? = null, cover: (@Composable () -> Unit)? = null) {
+    if (now.casting) {
+        Box(modifier.background(Color.Black), Alignment.Center) {
+            Icon(Icons.Rounded.CastConnected, "Casting", tint = Color.White)
+        }
+        return
+    }
     val player by Play.player.collectAsState()
     val context = LocalContext.current
     val view = remember { if (rank == RANK_MINI || fill) TextureView(context) else SurfaceView(context) }

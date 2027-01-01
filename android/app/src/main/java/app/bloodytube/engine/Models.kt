@@ -48,7 +48,7 @@ data class LyricLine(val atMs: Long, val text: String)
 data class Lyrics(val text: String, val lines: List<LyricLine>, val source: String)
 data class Profile(val name: String = "", val handle: String = "", val photo: String = "")
 
-data class Stream(val url: String, val userAgent: String, val mime: String, val bitrate: Long, val durationMs: Long, val expiresInS: Long)
+data class Stream(val url: String, val userAgent: String, val mime: String, val bitrate: Long, val durationMs: Long, val expiresInS: Long, val initEnd: Long = 0, val indexStart: Long = 0, val indexEnd: Long = 0)
 data class Film(val picture: Stream, val sound: Stream, val width: Int, val height: Int, val fps: Int, val heights: List<Int>, val live: String = "", val ended: Boolean = false)
 
 private val size = Regex("=w\\d+-h\\d+")
@@ -78,7 +78,7 @@ internal fun JSONObject.musicHome() = MusicHome(
 internal fun JSONObject.songs() = Songs(optJSONArray("tracks").read { it.track() }, s("next"))
 internal fun JSONObject.lyrics() = Lyrics(s("text"), optJSONArray("lines").read { LyricLine(it.optLong("at_ms"), it.s("text")) }, s("source"))
 internal fun JSONObject.profile() = Profile(s("name"), s("handle"), s("photo_url"))
-internal fun JSONObject.stream() = Stream(s("url"), s("user_agent"), s("mime"), optLong("bitrate"), optLong("duration_ms"), optLong("expires_at_s"))
+internal fun JSONObject.stream() = Stream(s("url"), s("user_agent"), s("mime"), optLong("bitrate"), optLong("duration_ms"), optLong("expires_at_s"), optLong("init_end"), optLong("index_start"), optLong("index_end"))
 internal fun JSONObject.film() = Film(
     getJSONObject("picture").stream(), getJSONObject("sound").stream(), optInt("width"), optInt("height"), optInt("fps"),
     optJSONArray("heights").let { a -> if (a == null) emptyList() else List(a.length()) { a.getInt(it) } }, s("live"), optBoolean("ended"),

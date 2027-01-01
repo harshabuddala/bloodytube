@@ -48,14 +48,14 @@ import app.bloodytube.ui.*
 
 /** The buttons over the picture. [stir] is told of every press, so they stay a little longer. [extras] lie under the line in full screen. */
 @Composable
-internal fun Controls(now: Now, place: Place, captions: Captions, full: Boolean, zoom: Zoom, acts: StageActs, stir: () -> Unit, onScrub: (Boolean) -> Unit, extras: @Composable () -> Unit) {
+internal fun Controls(now: Now, place: Place, captions: Captions, full: Boolean, zoom: Zoom, acts: StageActs, stir: () -> Unit, onScrub: (Boolean) -> Unit, onChoosing: (Boolean) -> Unit, extras: @Composable () -> Unit) {
     val safe = if (full) Modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = 12.dp) else Modifier
     Box(Modifier.fillMaxSize().background(SHADE), Alignment.Center) {
         // In the middle of the picture, also where the camera takes room on one side.
         if (now.trouble.isEmpty()) Middle(now, full, stir, Modifier)
     }
     Box(Modifier.fillMaxSize().then(safe)) {
-        TopRow(now, captions, full, acts, stir, Modifier.align(Alignment.TopCenter))
+        TopRow(now, captions, full, acts, stir, onChoosing, Modifier.align(Alignment.TopCenter))
         if (now.trouble.isEmpty()) Bottom(now, place, full, zoom, acts, stir, onScrub, Modifier.align(Alignment.BottomCenter), extras)
     }
 }
@@ -65,13 +65,14 @@ private val SHADE = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.62f)
 private val DISC = Color.Black.copy(alpha = 0.42f)
 
 @Composable
-private fun TopRow(now: Now, captions: Captions, full: Boolean, acts: StageActs, stir: () -> Unit, modifier: Modifier) {
+private fun TopRow(now: Now, captions: Captions, full: Boolean, acts: StageActs, stir: () -> Unit, onChoosing: (Boolean) -> Unit, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Tap(Icons.Rounded.KeyboardArrowDown, if (full) "Leave full screen" else "Shrink the video", size = 32.dp, tint = Color.White, onPress = if (full) acts.full else acts.collapse)
         if (full) Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             Text(now.item?.title.orEmpty(), style = Type.Head, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(now.item?.by.orEmpty(), style = Type.Small, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         } else Spacer(Modifier.weight(1f))
+        if (!now.live || now.casting) CastButton(now.casting, onChoosing)
         AutoplaySwitch(stir)
         val on = captions.chosen != null
         Tap(if (on) Icons.Rounded.ClosedCaption else Icons.Outlined.ClosedCaption, if (on) "Turn captions off" else "Turn captions on", tint = if (on) Ink.Bright else Color.White) { stir(); acts.captions() }

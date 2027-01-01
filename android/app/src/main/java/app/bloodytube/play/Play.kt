@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -40,7 +41,7 @@ data class Now(
     val item: Playing? = null, val queue: List<Playing> = emptyList(), val index: Int = 0,
     val playing: Boolean = false, val waiting: Boolean = false, val durationMs: Long = 0,
     val shuffle: Boolean = false, val repeat: Int = Player.REPEAT_MODE_OFF, val speed: Float = 1f,
-    val aspect: Float = 16f / 9f, val pictureOff: Boolean = false, val live: Boolean = false, val trouble: String = "",
+    val aspect: Float = 16f / 9f, val pictureOff: Boolean = false, val live: Boolean = false, val trouble: String = "", val casting: Boolean = false,
 )
 
 /** All playback goes through here. Call from the main thread. Each side keeps its own queue and place; only one side plays. */
@@ -93,6 +94,7 @@ object Play {
             p.shuffleModeEnabled, p.repeatMode, p.playbackParameters.speed,
             if (size.width > 0 && size.height > 0) size.width * size.pixelWidthHeightRatio / size.height else nowIs.value.aspect,
             C.TRACK_TYPE_VIDEO in p.trackSelectionParameters.disabledTrackTypes, p.isCurrentMediaItemLive, p.playerError?.let { why(it) }.orEmpty(),
+            casting = p.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE,
         )
     }
 

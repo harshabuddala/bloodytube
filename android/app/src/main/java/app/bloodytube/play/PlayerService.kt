@@ -35,6 +35,7 @@ import com.google.common.util.concurrent.ListenableFuture
 /** Owns the player, so sound goes on with the app closed or the screen off. */
 @OptIn(UnstableApi::class)
 class PlayerService : MediaSessionService() {
+    private val casting by lazy { Casting(this) }
     private var session: MediaSession? = null
 
     override fun onCreate() {
@@ -46,13 +47,14 @@ class PlayerService : MediaSessionService() {
             // The emulator's own decoder draws at a wrong scale once a live stream changes size. Phones do not have it.
             MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunnel).let { all -> all.filter { "goldfish" !in it.name }.ifEmpty { all } }
         }
-        val player = ExoPlayer.Builder(this, renderers, Sources())
+        val local = ExoPlayer.Builder(this, renderers, Sources())
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(20_000, 45_000, 500, 1_800).setTargetBufferBytes(24 shl 20).build())
             .setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000)
             .build()
+        val player = casting.player(local)
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { Sound.playing = isPlaying }
             // Shorts play only while the app is seen, also when the notification or headphones ask for more.
@@ -73,6 +75,7 @@ class PlayerService : MediaSessionService() {
 
     override fun onDestroy() {
         session?.run { player.release(); release() }
+        casting.close()
         session = null
         super.onDestroy()
     }

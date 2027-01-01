@@ -71,19 +71,19 @@ internal fun Stage(now: Now, place: Place, captions: Captions, full: Boolean, ac
     LaunchedEffect(now.item?.id) { zoom.another() }
     LaunchedEffect(zoom.words) { if (zoom.words.isNotEmpty()) { delay(900); zoom.words = "" } }
 
-    val controls = s.shown || now.trouble.isNotEmpty()
+    val controls = s.shown || now.trouble.isNotEmpty() || s.choosing
     Box(
         modifier.background(Color.Black).onSizeChanged { zoom.fit(it, now.aspect) }.pointerInput(s) { watchTouches(s) }
             .semantics { contentDescription = "Video"; onClick("Show or hide the controls") { s.toggle(); true } },
         Alignment.Center,
     ) {
         SideEffect { zoom.fit(zoom.size, now.aspect) }
-        Box(Modifier.fillMaxSize().clipToBounds()) { Picture(now, RANK_PAGE, Modifier.fillMaxSize().graphicsLayer { val k = 1f - s.lift * 0.3f; scaleX = k; scaleY = k; translationY = s.lift.coerceAtLeast(0f) * size.height * 0.5f }.zoomed(zoom)) }
+        if (!now.casting || !controls) Box(Modifier.fillMaxSize().clipToBounds()) { Picture(now, RANK_PAGE, Modifier.fillMaxSize().graphicsLayer { val k = 1f - s.lift * 0.3f; scaleX = k; scaleY = k; translationY = s.lift.coerceAtLeast(0f) * size.height * 0.5f }.zoomed(zoom)) }
         if (now.pictureOff) SoundOnly(controls)
         s.burst?.let { SkipWave(it) }
         if (now.trouble.isEmpty()) CueLines(captions, place, full, Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp).padding(bottom = if (!controls) 14.dp else if (full) 150.dp else 74.dp))
         AnimatedVisibility(controls, Modifier.matchParentSize(), fadeIn(tween(140)), fadeOut(tween(200))) {
-            Controls(now, place, captions, full, zoom, acts, { s.stir++ }, { s.scrubbing = it }, extras)
+            Controls(now, place, captions, full, zoom, acts, { s.stir++ }, { s.scrubbing = it }, { s.choosing = it }, extras)
         }
         if (!controls && !full && now.durationMs > 0) Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).drawBehind { redLine(place, now.durationMs) })
         if (now.waiting && now.trouble.isEmpty()) CircularProgressIndicator(Modifier.size(46.dp), Color.White, 3.dp)
@@ -105,6 +105,7 @@ private fun AutoHide(s: StageState, now: Now) {
 private class StageState(private val scope: CoroutineScope, private val zoom: Zoom) : Touches {
     var shown by mutableStateOf(false)
     var stir by mutableIntStateOf(0)
+    var choosing by mutableStateOf(false)
     var scrubbing by mutableStateOf(false)
     var burst by mutableStateOf<Burst?>(null)
     var fast by mutableStateOf(false); private set

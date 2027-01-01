@@ -32,6 +32,12 @@ https://github.com/user-attachments/assets/b81a98ff-a4c3-4892-9982-f49cdd74d5ab
 | **Sign in, or don't** | Works as a guest. Signed in, you get your own playlists and subscriptions |
 | **Small** | The Mac download is about 7 MB and the Android one about 8 MB |
 
+### Cast from Android
+
+Open a video or the music player and tap the Cast icon in the top row. Choose a Google Cast device on the same Wi-Fi network. Use the player to pause or seek. Tap Cast again to disconnect.
+
+Keep the phone connected. It serves the tracks to the receiver over local HTTP, so use a trusted network. This needs Google Play services and a receiver on the same IPv4 subnet. Casting uses the online version even for saved items. Live streams, recent live replays and captions on the TV are not supported.
+
 ## Screenshots
 
 ![The home page, floating in a dark studio](docs/images/home.jpg)

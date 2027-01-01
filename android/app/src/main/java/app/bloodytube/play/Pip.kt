@@ -141,6 +141,7 @@ class Pip(private val activity: ComponentActivity) {
         if (!asleep) inWindow = false
         if (Play.now.value.item?.side != Side.Tube) return
         if (Play.now.value.item?.short == true) return leaveShort()
+        if (Play.now.value.casting) return
         if (closed || !(Settings.videoInBackground.value || Left.byHeadphones)) Play.pause()
         takePicture()
     }
@@ -176,7 +177,7 @@ class Pip(private val activity: ComponentActivity) {
 
     private fun lookOf(now: Now, shows: Boolean, wanted: Boolean): Look {
         val going = now.playing || now.waiting
-        val video = now.item?.side == Side.Tube && !now.item.short && !now.pictureOff
+        val video = now.item?.side == Side.Tube && !now.item.short && !now.pictureOff && !now.casting
         return Look(wanted && shows && video && going, going, now.index < now.queue.lastIndex, hundredths(now.aspect))
     }
 
