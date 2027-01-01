@@ -47,6 +47,7 @@ data class Songs(val tracks: List<Track> = emptyList(), val next: String = "")
 data class LyricLine(val atMs: Long, val text: String)
 data class Lyrics(val text: String, val lines: List<LyricLine>, val source: String)
 data class Profile(val name: String = "", val handle: String = "", val photo: String = "")
+data class Channel(val pageId: String, val who: Profile)
 
 data class Stream(val url: String, val userAgent: String, val mime: String, val bitrate: Long, val durationMs: Long, val expiresInS: Long)
 data class Film(val picture: Stream, val sound: Stream, val width: Int, val height: Int, val fps: Int, val heights: List<Int>, val live: String = "", val ended: Boolean = false)
@@ -78,6 +79,7 @@ internal fun JSONObject.musicHome() = MusicHome(
 internal fun JSONObject.songs() = Songs(optJSONArray("tracks").read { it.track() }, s("next"))
 internal fun JSONObject.lyrics() = Lyrics(s("text"), optJSONArray("lines").read { LyricLine(it.optLong("at_ms"), it.s("text")) }, s("source"))
 internal fun JSONObject.profile() = Profile(s("name"), s("handle"), s("photo_url"))
+internal fun JSONObject.channel() = Channel(s("page_id"), getJSONObject("who").profile())
 internal fun JSONObject.stream() = Stream(s("url"), s("user_agent"), s("mime"), optLong("bitrate"), optLong("duration_ms"), optLong("expires_at_s"))
 internal fun JSONObject.film() = Film(
     getJSONObject("picture").stream(), getJSONObject("sound").stream(), optInt("width"), optInt("height"), optInt("fps"),

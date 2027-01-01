@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import app.bloodytube.engine.Channel
 import app.bloodytube.engine.Profile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,12 +29,20 @@ object Account {
     private val whoNow = MutableStateFlow<Who>(Who.Guest)
     val who: StateFlow<Who> = whoNow
     val signedIn: Boolean get() = cookie.isNotEmpty()
+    /** The channel in use; empty is the account's main one. */
+    @Volatile var pageId: String = ""; private set
+    private val channelNow = MutableStateFlow("")
+    val channel: StateFlow<String> = channelNow
+    /** Changes with the account and with the channel, so nothing kept for one is shown to the other. */
+    val session: String get() = if (signedIn) "$pageId $cookie" else ""
 
     private val prefs get() = app.getSharedPreferences("account", Context.MODE_PRIVATE)
 
     fun open(context: Context) {
         app = context.applicationContext
         cookie = runCatching { unlock(prefs.getString("session", null)) }.getOrNull().orEmpty()
+        pageId = if (signedIn) prefs.getString("channel", "").orEmpty() else ""
+        channelNow.value = pageId
         if (signedIn) whoNow.value = Who.Member(Profile(prefs.getString("name", "").orEmpty(), prefs.getString("handle", "").orEmpty(), prefs.getString("photo", "").orEmpty()))
     }
 
@@ -42,22 +51,39 @@ object Account {
         if (cookies == null || cookies.split(";").none { it.trim().startsWith("SAPISID=") }) return false
         val locked = lock(cookies)
         cookie = cookies
-        prefs.edit().putString("session", locked).apply()
+        pageId = ""
+        channelNow.value = ""
+        prefs.edit().putString("session", locked).remove("channel").apply()
         whoNow.value = Who.Member(Profile())
         return true
     }
 
     suspend fun refresh() {
-        val asked = cookie
+        val asked = session
         if (asked.isEmpty()) return
         val p = runCatching { YouTube.profile() }.getOrNull() ?: return
-        if (cookie != asked) return
+        if (session != asked) return
+        keep(p)
+    }
+
+    /** From now on every request is made as [to]. */
+    fun switch(to: Channel) {
+        if (!signedIn || pageId == to.pageId) return
+        pageId = to.pageId
+        prefs.edit().putString("channel", to.pageId).apply()
+        keep(to.who)
+        channelNow.value = to.pageId
+    }
+
+    private fun keep(p: Profile) {
         prefs.edit().putString("name", p.name).putString("handle", p.handle).putString("photo", p.photo).apply()
         whoNow.value = Who.Member(p)
     }
 
     fun signOut() {
         cookie = ""
+        pageId = ""
+        channelNow.value = ""
         prefs.edit().clear().apply()
         CookieManager.getInstance().removeAllCookies(null)
         WebStorage.getInstance().deleteAllData()

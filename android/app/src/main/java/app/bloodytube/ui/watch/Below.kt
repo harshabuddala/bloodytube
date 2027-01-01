@@ -118,7 +118,8 @@ internal fun FollowButton(watch: Watch) {
     val guest = who is Who.Guest
     val kept by Keep.follows.collectAsState()
     val v = watch.video
-    LaunchedEffect(guest) { if (!guest) Follows.load() }
+    val channel by Account.channel.collectAsState()
+    LaunchedEffect(guest, channel) { if (!guest) Follows.load() }
     // Signed in, YouTube has to say first whether this channel is followed.
     val on = if (guest) kept.any { it.id == v.byId } else (Follows.ids ?: return).contains(v.byId)
     val context = LocalContext.current.applicationContext

@@ -30,13 +30,13 @@ object ShortsHeld {
     private val lock = Mutex()
     private var owner = ""
 
-    private fun clear() { all.clear(); found.clear(); seen.clear(); at = 0; next = ""; trouble = ""; owner = Account.cookie; run++ }
+    private fun clear() { all.clear(); found.clear(); seen.clear(); at = 0; next = ""; trouble = ""; owner = Account.session; run++ }
 
     /** Starts with [v] and goes on with what YouTube suggests. */
     fun begin(v: Video) { clear(); seen += v.id; all += v }
 
     /** Starts over if the list belongs to another account. */
-    fun check() { if (owner != Account.cookie) clear() }
+    fun check() { if (owner != Account.session) clear() }
 
     /** Keeps a few ready after the one in sight. The player loads the next one while this one plays. */
     suspend fun fill() = lock.withLock { fillNow() }
