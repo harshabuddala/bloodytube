@@ -53,6 +53,7 @@ priv fn film_of(f: std.json.Cursor, ua: str, expires_s: u64) -> Film {
     let picture = core.StreamInfo {
         url: read_str(f, "url"), user_agent: ua.clone(), mime: read_str(f, "mimeType"), bitrate: read_u64(f, "bitrate"),
         duration_ms: read_u64(f, "approxDurationMs"), expires_at_s: expires_s, air: air_of(f),
+        init_end: range_byte(f, "initRange", "end"), index_start: range_byte(f, "indexRange", "start"), index_end: range_byte(f, "indexRange", "end"),
     }
     Film { picture, width: read_u64(f, "width"), height: read_u64(f, "height"), fps: read_u64(f, "fps") }
 }

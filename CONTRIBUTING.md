@@ -24,6 +24,21 @@ Open an issue and say what you did, what happened and what you expected. Never p
 
 `./out/bloodytube-gui --shot out/shots home stage tube` saves pictures of the screens with sample data. `scripts/live-check` plays a few seconds of a real song without sound, which shows whether YouTube changed something.
 
+## Android Cast tests
+
+With the [Android build tools](README.md#android-1) installed, run `./gradlew :app:testDebugUnitTest` from `android` for the JVM checks.
+
+The [Android Cast workflow](.github/workflows/android-cast.yml) also runs playback tests on pull requests. To run them locally, install Node.js 20 or later, FFmpeg with libx264 and libopus, and Google Chrome. Set `CHROME_BIN` to use a specific Chrome executable. From the repository root run
+
+```sh
+blood pkg fetch
+cd android
+npm ci --prefix cast-test --ignore-scripts
+./gradlew :app:assembleDebug :app:testDebugUnitTest -PcastHeadless
+```
+
+FFmpeg generates short clips locally. Shaka Player in headless Chrome loads the app's DASH manifests through its HTTP relay and checks decoding, pause, seek and resume for H.264 with AAC or Opus and for both audio formats alone. These tests need no account or YouTube access. Use a physical receiver to check discovery, session transfer and remote controls.
+
 ## House rules
 
 - Blood and C code carries no comments; clear names do that job.

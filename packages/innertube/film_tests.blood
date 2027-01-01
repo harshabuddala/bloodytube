@@ -152,3 +152,11 @@ test "an ended stream is asked about by its first piece and gets its length and 
         assert (try tune_in(info)) is .Err(_)
     }
 }
+
+test "a film keeps the DASH byte ranges of the selected picture and sound" {
+    let picture = "{\"url\":\"https://x.invalid/v\",\"mimeType\":\"video/mp4; codecs=\\\"avc1.640028\\\"\",\"width\":640,\"height\":360,\"initRange\":{\"end\":\"500\"},\"indexRange\":{\"start\":\"501\",\"end\":\"899\"}}"
+    let sound = "{\"url\":\"https://x.invalid/a\",\"mimeType\":\"audio/webm\",\"initRange\":{\"end\":200},\"indexRange\":{\"start\":201,\"end\":399}}"
+    let .Some(film) = parse_film(film_answer([picture, sound]).view_of(), "ua", 360) else { assert false; return }
+    assert film.picture.init_end == 500 && film.picture.index_start == 501 && film.picture.index_end == 899
+    assert film.sound.init_end == 200 && film.sound.index_start == 201 && film.sound.index_end == 399
+}

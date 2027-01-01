@@ -417,6 +417,10 @@ fn score_format(mime: str, bitrate: u64) -> u64 {
     bitrate + bonus
 }
 
+fn range_byte(f: std.json.Cursor, part: str, key: str) -> u64 {
+    if opt_obj(f, part) is .Some(bytes) { read_u64(bytes, key) } else { 0 }
+}
+
 priv fn parse_audio_format(f: std.json.Cursor, ua: str, expires_s: u64) -> Option<(u64, core.StreamInfo)> {
     let url = read_str(f, "url")
     let mime = read_str(f, "mimeType")
@@ -425,7 +429,8 @@ priv fn parse_audio_format(f: std.json.Cursor, ua: str, expires_s: u64) -> Optio
     if url.is_empty() || !mime.starts_with("audio/") || (air.on() && !is_airable(mime)) { return .None }
     let sc = std.num.max(score_format(mime, bitrate), 1)
     let dur_ms = read_u64(f, "approxDurationMs")
-    .Some((sc, core.StreamInfo { url, user_agent: ua.clone(), mime, bitrate, duration_ms: dur_ms, expires_at_s: expires_s, air }))
+    .Some((sc, core.StreamInfo { url, user_agent: ua.clone(), mime, bitrate, duration_ms: dur_ms, expires_at_s: expires_s,
+        init_end: range_byte(f, "initRange", "end"), index_start: range_byte(f, "indexRange", "start"), index_end: range_byte(f, "indexRange", "end"), air }))
 }
 
 priv fn pick_best_audio(af: std.json.Cursor, ua: str, exp: u64) -> Option<core.StreamInfo> {

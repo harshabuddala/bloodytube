@@ -59,6 +59,7 @@ internal fun TopRow(now: Now, item: Playing, onDown: () -> Unit) {
                 Text(item.album, style = Type.Label, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         }
+        CastButton(now.casting)
         More(now, item)
     }
 }

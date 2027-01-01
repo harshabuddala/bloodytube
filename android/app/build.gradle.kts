@@ -54,7 +54,22 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-session:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+    implementation("androidx.media3:media3-cast:$media3")
+    testImplementation("junit:junit:4.13.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.10.2")
     implementation("io.coil-kt.coil3:coil-compose:3.6.2")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.2")
+}
+
+// Keep Chrome, Node and FFmpeg optional for ordinary JVM test runs.
+val castHeadless = providers.gradleProperty("castHeadless").isPresent
+tasks.withType<Test>().configureEach {
+    if (castHeadless) {
+        systemProperty("castTestDir", rootProject.file("cast-test").absolutePath)
+        outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("Playback depends on external binaries") { true }
+        testLogging { events("passed", "failed"); showStandardStreams = true }
+    } else {
+        exclude("**/CastPlaybackTest.class")
+    }
 }
