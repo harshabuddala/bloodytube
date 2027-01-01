@@ -30,13 +30,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.bloodytube.data.Account
-import app.bloodytube.data.Keep
-import app.bloodytube.data.YouTube
 import app.bloodytube.engine.Track
 import app.bloodytube.play.Play
 import app.bloodytube.ui.*
-import kotlinx.coroutines.CancellationException
+import app.bloodytube.ui.now.Likes
 import kotlinx.coroutines.launch
 
 /** Place once in a page; call the result with a song to open its menu. */
@@ -53,8 +50,7 @@ private fun SongMenu(track: Track, onClosed: () -> Unit) {
     val context = LocalContext.current
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    val kept by Keep.likedSongs.collectAsState()
-    val liked = kept.any { it.id == track.id } || Held.likes?.items.orEmpty().any { it.id == track.id }
+    val liked = Likes.has(track.id)
     fun pick(act: () -> Unit) { act(); scope.launch { sheet.hide() }.invokeOnCompletion { onClosed() } }
 
     ModalBottomSheet(onClosed, sheetState = sheet, containerColor = Ink.Raised, contentColor = Ink.Text) {
@@ -69,7 +65,7 @@ private fun SongMenu(track: Track, onClosed: () -> Unit) {
             HorizontalDivider(color = Ink.Line)
             Choice(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { pick { Play.addNext(track); say(context, "Plays next") } }
             Choice(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") { pick { Play.addLast(track); say(context, "Added to queue") } }
-            Choice(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Unlike" else "Like", if (liked) Ink.Bright else Ink.Text) { pick { like(context.applicationContext, track, !liked) } }
+            Choice(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Unlike" else "Like", if (liked) Ink.Bright else Ink.Text) { pick { Likes.set(context, track, !liked) } }
             val saved = rememberSaved(Side.Music, track.id)
             Choice(saved.sign(), when (saved?.step) { null -> "Download"; Step.Done -> "Remove download"; Step.Failed -> "Try the download again"; else -> "Cancel the download" }) {
                 pick { if (saved == null) saveSongs(context, listOf(track)) else if (saved.step == Step.Failed) Saves.again(saved) else Saves.drop(saved) }
@@ -93,20 +89,6 @@ internal fun playOne(track: Track) { Play.song(track); Nav.playerOpen = true }
 internal fun playAll(tracks: List<Track>, from: Int = 0) { if (tracks.isNotEmpty()) { Play.songs(tracks, from); Nav.playerOpen = true } }
 
 private fun say(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-
-/** Shows at once, and is taken back if YouTube does not accept it. */
-private fun like(app: Context, track: Track, on: Boolean) {
-    mark(track, on)
-    if (!Account.signedIn) return
-    work.launch {
-        try { YouTube.rate(track.id, on) } catch (e: CancellationException) { throw e } catch (e: Exception) { mark(track, !on); say(app, words(e)) }
-    }
-}
-
-private fun mark(track: Track, on: Boolean) {
-    Keep.likeSong(track, on)
-    Held.likes?.takeIf { it.loaded }?.edit { all -> all.filter { it.id != track.id }.let { if (on) listOf(track) + it else it } }
-}
 
 private fun share(context: Context, track: Track) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, track.title).putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${track.id}")

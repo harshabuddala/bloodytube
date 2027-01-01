@@ -79,6 +79,7 @@ priv fn rate(a: Ask) -> str needs { http.Client, std.sys.Clock } fails { innertu
 priv fn own(a: Ask) -> str needs { http.Client, std.sys.Clock } fails { innertube.Error } {
     match a.op {
         "profile" => std.json.encode(innertube.fetch_profile(a.account())?)
+        "channels" => std.json.encode(innertube.fetch_channels(a.account())?)
         "library" => std.json.encode(innertube.fetch_library(a.account())?)
         "likes" => std.json.encode(innertube.fetch_likes(a.account(), a.next)?)
         "rate" => rate(a)?

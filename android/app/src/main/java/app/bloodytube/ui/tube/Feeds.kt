@@ -116,7 +116,7 @@ object Feeds {
     private val kept = LinkedHashMap<String, Feed>(MOST, 0.75f, true)
 
     fun of(key: String, fix: (Video, Head?) -> Video?, load: suspend (Give) -> Unit): Feed {
-        if (owner != Account.cookie) { kept.clear(); owner = Account.cookie }
+        if (owner != Account.session) { kept.clear(); owner = Account.session }
         val feed = kept.getOrPut(key) { Feed(fix, load) }
         if (kept.size > MOST) kept.remove(kept.keys.first())
         return feed
@@ -132,7 +132,8 @@ fun isMember(): Boolean { val who by Account.who.collectAsState(); return who is
 @Composable
 fun rememberFeed(key: String, staleMs: Long = Long.MAX_VALUE, fix: (Video, Head?) -> Video? = { v, _ -> v }, load: suspend (Give) -> Unit): Feed {
     val member = isMember()
-    val feed = remember(key, member) { Feeds.of(key, fix, load) }
+    val channel by Account.channel.collectAsState()
+    val feed = remember(key, member, channel) { Feeds.of(key, fix, load) }
     LaunchedEffect(feed) { feed.start(staleMs) }
     return feed
 }

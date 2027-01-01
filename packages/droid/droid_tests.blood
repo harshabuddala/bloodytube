@@ -6,3 +6,15 @@ test "an ask keeps its defaults and names its account" {
     assert(a.account().signed_in() && a.account().page_id == "7")
     assert(!Ask {}.account().signed_in())
 }
+
+test "the app can ask for the channels of the account" {
+    provide { std.sys.Host, std.tasks.PoolTasks, innertube.SixLine.Canned("") } {
+        let list = std.sys.Fs.read_text("fixtures/channels.json")?
+        provide { http.Client.Stub(.empty()) } {
+            http.ClientStubCtrl.on_post("/youtubei/v1/account/accounts_list", 200, list)
+            let said = reply("{\"op\":\"channels\",\"cookie\":\"SAPISID=k\"}")
+            assert said.starts_with("{\"data\":[")
+            assert said.contains("\"page_id\":\"1234567890\"") && said.contains("Sample Band")
+        }
+    }
+}
