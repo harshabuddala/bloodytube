@@ -308,6 +308,16 @@ test "one turn of the wheel moves one short however long it rolls" {
     assert s.core.now_id() == "c"
 }
 
+test "closing to the background keeps a short playing only on its own page" {
+    let s = on_reels()
+    s.wet.seen = false
+    s.tube.reels.background = true
+    tell_tube(mut s, .Nothing)
+    assert s.sounding() && s.core.now_id() == "a"
+    tell_tube(mut s, .Tube(.Visit(Spot {})))
+    assert !s.sounding()
+}
+
 test "a short rests when its page is left and goes on when it is back" {
     let s = on_reels()
     tell_tube(mut s, .Tube(.Visit(Spot {})))

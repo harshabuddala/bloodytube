@@ -5,6 +5,7 @@ pub shareable extern service Glass {
     fn keep_title_bar() = "bym_glass_keep_title_bar"
     fn seen() -> i32 = "bym_glass_seen"
     fn calm() -> i32 = "bym_glass_calm"
+    fn background() -> i32 = "bym_glass_background"
     fn main_seen() -> i32 = "bym_glass_main_seen"
     fn look_again() = "bym_glass_look_again"
     fn float_dress() = "bym_glass_float_dress"

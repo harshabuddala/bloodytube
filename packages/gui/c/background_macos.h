@@ -1,6 +1,10 @@
 #import <Cocoa/Cocoa.h>
 #import <objc/runtime.h>
 
+static BOOL bt_hidden_by_close;
+
+int bym_glass_background(void) { return bt_hidden_by_close; }
+
 @interface BTMainWindowDelegate : NSObject <NSWindowDelegate>
 @property(nonatomic, weak) id<NSWindowDelegate> original;
 @end
@@ -14,7 +18,10 @@
     return [super forwardingTargetForSelector:selector];
 }
 - (BOOL)windowShouldClose:(NSWindow *)window {
-    if (!window.attachedSheet) [NSApp hide:nil];
+    if (!window.attachedSheet) {
+        bt_hidden_by_close = YES;
+        [NSApp hide:nil];
+    }
     return NO;
 }
 @end
@@ -30,6 +37,11 @@ static void bt_main_window(NSWindow *window) {
 }
 
 static void bt_prepare_window(void) {
+    [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationDidUnhideNotification
+                                                   object:nil queue:nil usingBlock:^(NSNotification *note) {
+        (void)note;
+        bt_hidden_by_close = NO;
+    }];
     [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidBecomeMainNotification
                                                    object:nil queue:nil usingBlock:^(NSNotification *note) {
         bt_main_window(note.object);

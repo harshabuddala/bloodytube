@@ -38,6 +38,9 @@ int main(void) {
         [main performClose:nil];
         [main performClose:nil];
         assert(app.hides == 2 && original.closes == 0);
+        assert(bym_glass_background());
+        [nc postNotificationName:NSApplicationDidUnhideNotification object:app];
+        assert(!bym_glass_background());
         NSUInteger before = original.resizes;
         [nc postNotificationName:NSWindowDidResizeNotification object:main];
         assert(original.resizes == before + 1);

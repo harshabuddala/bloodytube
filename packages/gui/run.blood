@@ -247,6 +247,7 @@ priv fn note_visibility(l: Lines, mut s: State, mut was_seen: bool) needs { Glas
     let seen = Glass.seen() != 0
     if seen && !was_seen { let _ = l.lanes.orders.try_send(.Wake) }
     s.wet.seen = Glass.main_seen() != 0
+    s.tube.reels.background = Glass.background() != 0
     if s.drips() && !s.wet.ticking { l.wake.ring() }
     was_seen = seen
 }
