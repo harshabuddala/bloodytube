@@ -10,6 +10,9 @@ trap 'rm -rf "$dir"' EXIT
 scripts/test-update &
 updates=$!
 flags=(-fobjc-arc -O2 -Wall -Wextra -Werror -mmacosx-version-min=15.0 -Ipackages/gui/c)
+clang "${flags[@]}" -g -fsanitize=address,undefined scripts/background_test.m \
+  -framework Cocoa -o "$dir/background_test"
+"$dir/background_test"
 clang "${flags[@]}" -c packages/gui/c/now_playing_macos.m -o "$dir/now_playing.o"
 clang "${flags[@]}" -g -fsanitize=address,undefined scripts/now_playing_test.m \
   -framework Cocoa -framework MediaPlayer -o "$dir/now_playing_test"
