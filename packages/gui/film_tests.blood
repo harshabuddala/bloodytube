@@ -262,3 +262,9 @@ test "the data of the earlier app moves over once and never covers newer data" {
         assert std.sys.Fs.read_text("/home/bloodytube/library.json")? == "old"
     }
 }
+
+test "the picture is drawn from the uploaded image where there are no external textures" {
+    let s = State {}
+    s.film.image = ui.ImageId { raw: 7u32 }
+    if std.os.target() == .MacOs { assert s.film_texture() == ui.ImageId.external(FILM_SLOT) } else { assert s.film_texture() == ui.ImageId { raw: 7u32 } }
+}

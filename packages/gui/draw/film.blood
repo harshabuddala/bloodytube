@@ -35,7 +35,7 @@ fn draw_film(mut v: ui.View<Msg>, s: State, radius: f32) -> f32 {
     let (w, h) = fit_film(room_w, room_h, s.film.wide, s.film.high)
     let st = ui.Style { radius, clip_children: true, bg: .Some(ink(0x000000)) }
     v.stack("film", ui.Box { w: px(w), h: px(h), style: v.style(st) }) { v =>
-        if s.has_picture() { v.image("p", ui.Size { w, h }, ui.ImageId.external(FILM_SLOT)) } else { draw_film_wait(mut v, s) }
+        if s.has_picture() { v.image("p", ui.Size { w, h }, s.film_texture()) } else { draw_film_wait(mut v, s) }
         unseen(mut v, "b", if s.sounding() { "Pause" } else { "Play" }, bare(), .Core(.TogglePlay))
     }
     w

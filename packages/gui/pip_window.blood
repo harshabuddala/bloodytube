@@ -123,8 +123,9 @@ fn tend_float(mut r: ui.app.Runner<Pane, Msg>, mut s: State, mut small: Covers) 
 fn carry_picture(mut r: ui.app.Runner<Pane, Msg>, b: Booth, mut p: Projector, mut s: State) needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip } {
     let to: Pane = if s.tube.pip && r.is_open(Pane.Float) { .Float } else { .Main }
     if to == s.floating.at { return }
-    let _ = r.with_window(s.floating.at) { mut w => w.clear_external(FILM_SLOT) }
+    let _ = r.with_window(s.floating.at) { mut w => drop_film(mut w, mut s) }
+    s.film.image = ui.ImageId.none()
     s.floating.at = to
-    let _ = r.with_window(to) { mut w => p.rehang(b, mut w) }
+    let _ = r.with_window(to) { mut w => p.rehang(b, mut w, mut s) }
     r.invalidate(to)
 }

@@ -20,6 +20,7 @@ pub struct Film {
     pub room: u64 = 0
     pub heights: Vec<u64> = []
     pub pick: u64 = 0
+    pub image: ui.ImageId = ui.ImageId { raw: 0u32 }
 }
 
 @derive(Eq)
@@ -348,25 +349,52 @@ priv fn hang_native(native: u64, mut w: ui.Window) -> bool needs { ui.WindowHost
     if std.os.target() == .MacOs { w.bind_external(FILM_SLOT, .PixelBuffer, native, true) } else { false }
 }
 
-priv fn hang(d: video.Deck, mut w: ui.Window) -> bool needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip } {
+pub fn State.film_texture(s: State) -> ui.ImageId {
+    if std.os.target() == .MacOs { ui.ImageId.external(FILM_SLOT) } else { s.film.image }
+}
+
+priv fn hang_image(d: video.Deck, mut w: ui.Window, mut s: State) -> bool needs { ui.WindowHost, video.Chip } {
+    d.show { pixels, wide, high =>
+        let rgba: Vec<u8> = Vec.zeroed_u8(pixels.len())
+        let at: u64 = 0
+        while at + 4 <= pixels.len() {
+            rgba[at] = pixels[at + 2]
+            rgba[at + 1] = pixels[at + 1]
+            rgba[at + 2] = pixels[at]
+            rgba[at + 3] = pixels[at + 3]
+            at += 4
+        }
+        s.film.image = w.replace_image(s.film.image, rgba.view_of(), wide, high)
+        !s.film.image.is_none()
+    } ?? false
+}
+
+fn drop_film(mut w: ui.Window, mut s: State) needs { ui.WindowHost } {
+    w.clear_external(FILM_SLOT)
+    w.release_image(s.film.image)
+    s.film.image = ui.ImageId.none()
+}
+
+priv fn hang(d: video.Deck, mut w: ui.Window, mut s: State) -> bool needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip } {
+    if !(std.os.target() == .MacOs) { return hang_image(d, mut w, mut s) }
     let native = d.native()
     if native != 0 { return hang_native(native, mut w) }
     d.show { pixels, wide, high => w.upload_external(FILM_SLOT, pixels, wide, high, ui.PixelOrder.Bgra8) } ?? false
 }
 
-fn Projector.rehang(mut p: Projector, b: Booth, mut w: ui.Window) needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip } {
-    p.bound = p.loaded && hang(b.deck, mut w)
+fn Projector.rehang(mut p: Projector, b: Booth, mut w: ui.Window, mut s: State) needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip } {
+    p.bound = p.loaded && hang(b.deck, mut w, mut s)
 }
 
 pub fn Projector.show(mut p: Projector, b: Booth, mut w: ui.Window, mut s: State) -> bool needs { ui.WindowHost, ui.MacUnsafeHost, std.sys.Clock, video.Chip } {
     if p.bound && s.film.wide == 0 && !p.loaded {
-        w.clear_external(FILM_SLOT)
+        drop_film(mut w, mut s)
         p.bound = false
         return true
     }
     if !p.loaded || !b.deck.take() { return false }
     let since = std.sys.Clock.now()
-    if !hang(b.deck, mut w) { return false }
+    if !hang(b.deck, mut w, mut s) { return false }
     p.effort.busy_us += ((std.sys.Clock.now() - since) / 1000).to_i64()
     p.bound = true
     p.fresh = s.core.play.status != .Playing
