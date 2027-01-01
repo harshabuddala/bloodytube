@@ -5,6 +5,7 @@ import app.bloodytube.engine.Stream
 import java.io.ByteArrayInputStream
 import java.net.InetAddress
 import java.net.Socket
+import java.net.SocketException
 import java.net.URI
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.*
@@ -57,13 +58,6 @@ class CastTest {
 
     private val local = InetAddress.getByName("127.0.0.1")
 
-    private fun request(uri: URI, method: String, range: String = "", path: String = uri.path) =
-        Socket(local, uri.port).use {
-            it.soTimeout = 3000
-            it.getOutputStream().write("$method $path HTTP/1.1\r\nHost: localhost\r\n$range\r\n".toByteArray())
-            it.getInputStream().bufferedReader().readText()
-        }
-
     @Test fun rejectOtherDevices() {
         CastRelay(local, InetAddress.getByName("127.0.0.2")).use { relay ->
             val url = URI(relay.publish("sound", mapOf("sound" to { error("unexpected request") })))
@@ -91,6 +85,19 @@ class CastTest {
             assertTrue(request(url, "POST").startsWith("HTTP/1.1 405"))
             url
         }
-        assertThrows(java.io.IOException::class.java) { request(uri, "GET") }
+        assertDisconnected(uri)
     }
+}
+
+private fun request(uri: URI, method: String, range: String = "", path: String = uri.path) =
+    Socket(uri.host, uri.port).use {
+        it.soTimeout = 3000
+        it.getOutputStream().write("$method $path HTTP/1.1\r\nHost: localhost\r\n$range\r\n".toByteArray())
+        it.getInputStream().bufferedReader().readText()
+    }
+
+internal fun assertDisconnected(uri: URI) {
+    // Closing a listener can refuse the connection, reset it or return EOF to a pending client.
+    val reply = try { request(uri, "GET") } catch (_: SocketException) { "" }
+    assertEquals("Relay still responded after disconnect", "", reply)
 }

@@ -1,0 +1,40 @@
+name: Android Cast
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-cast-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare Android and playback tools
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          sdkmanager "ndk;27.1.12297006"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          google-chrome --version
+          npm ci --prefix android/cast-test --ignore-scripts --no-audit --no-fund
+      - name: Install Blood
+        shell: bash
+        run: |
+          curl -fsSL https://github.com/anomalyco/blood/raw/v0.0.29/tools/install/install.sh | sh -s -- --version 0.0.29
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: blood pkg fetch
+      - name: Build Android and test Cast playback in Chrome
+        working-directory: android
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest -PcastHeadless

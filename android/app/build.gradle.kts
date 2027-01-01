@@ -60,3 +60,16 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-compose:3.6.2")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.2")
 }
+
+// Keep Chrome, Node and FFmpeg optional for ordinary JVM test runs.
+val castHeadless = providers.gradleProperty("castHeadless").isPresent
+tasks.withType<Test>().configureEach {
+    if (castHeadless) {
+        systemProperty("castTestDir", rootProject.file("cast-test").absolutePath)
+        outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("Playback depends on external binaries") { true }
+        testLogging { events("passed", "failed"); showStandardStreams = true }
+    } else {
+        exclude("**/CastPlaybackTest.class")
+    }
+}
