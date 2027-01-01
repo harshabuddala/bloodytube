@@ -290,7 +290,8 @@ priv fn show_film(mut r: ui.app.Runner<Pane, Msg>, b: Booth, mut look: Covers, m
     p.turn(b, mut s, seen)
     carry_picture(mut r, b, mut p, mut s)
     let changed = false
-    let _ = r.with_window(s.floating.at) { mut w => changed = p.show(b, mut w, mut s) }
+    let at = s.floating.at
+    let _ = r.with_window(at) { mut w => changed = p.show(b, mut w, mut s) }
     if changed || s.film.lost != was { r.invalidate(s.floating.at) }
 }
 

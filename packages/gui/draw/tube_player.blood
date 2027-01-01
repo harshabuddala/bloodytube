@@ -34,7 +34,7 @@ priv fn draw_player_wait(mut v: ui.View<Msg>, look: Covers, s: State) {
 
 fn draw_fitted_film(mut v: ui.View<Msg>, s: State, w: f32, h: f32) {
     let (pw, ph) = fit_film(w, h, s.film.wide, s.film.high)
-    v.col("film", ui.Box { h: .Fill, align: .Center, justify: .Center }) { v => v.image("p", ui.Size { w: pw, h: ph }, ui.ImageId.external(FILM_SLOT)) }
+    v.col("film", ui.Box { h: .Fill, align: .Center, justify: .Center }) { v => v.image("p", ui.Size { w: pw, h: ph }, s.film_texture()) }
 }
 
 priv fn draw_player_picture(mut v: ui.View<Msg>, look: Covers, s: State, w: f32, h: f32, radius: f32) {
