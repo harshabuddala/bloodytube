@@ -57,7 +57,9 @@ test "one sign in gives both sides the same account" {
         let l = Lines.open(Launch {})
         defer l.release()
         let who = innertube.Account { cookie: "SAPISID=k", key: "k", page_id: "77" }
-        l.admit(who)
+        l.lanes.language = .Turkish
+        l.admit(who.clone())
+        who.language = .Turkish
         let tube: Vec<TubeAsk> = []
         let music: Vec<lanes.Call> = []
         let likes: Vec<lanes.Call> = []

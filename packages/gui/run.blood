@@ -104,7 +104,8 @@ fn Lines.hand_out(l: Lines, move errand: Errand) {
     }
 }
 
-fn Lines.admit(l: Lines, account: innertube.Account) {
+fn Lines.admit(l: Lines, move account: innertube.Account) {
+    account.language = l.lanes.language
     let _ = l.likes.try_send(.Session(account.clone()))
     let _ = l.tube_asks.try_send(TubeAsk { slot: .Act, turn: 0, want: .Session(account.clone()) })
     l.lanes.session(account)
@@ -308,6 +309,8 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
     let look = Covers.new(1.0)
     defer look.close()
     let small = Covers.new(1.0)
+    look.language = s.core.language
+    small.language = s.core.language
     defer small.close()
     let dressed = false
     let was_seen = false
@@ -341,12 +344,12 @@ priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Windo
             let streams = fork { lanes.stream_worker(launch.lock(false), l.lanes.streams.now, true, l.lanes.inbox) }
             let ahead = fork { lanes.stream_worker(launch.lock(true), l.lanes.streams.ahead, false, l.lanes.inbox) }
             let likes = fork { likes_worker(l.likes, l.lanes.inbox, l.wake) }
-            let finds = fork { lanes.catalog_worker(l.finds, l.lanes.inbox) }
+            let finds = fork { lanes.catalog_worker(l.finds, l.lanes.inbox, l.lanes.language) }
             let door = fork { account_worker(launch.helper, l) }
             let upkeep = fork { update_worker(launch.updater, l) }
             let words = fork { lanes.words_worker(l.lanes) }
-            let tubes = fork { tube_worker(l.tube_asks, l.tube_news, l.wake) }
-            let hints = fork { hints_worker(l.hint_asks, l.hint_news, l.wake) }
+            let tubes = fork { tube_worker(l.tube_asks, l.tube_news, l.wake, l.lanes.language) }
+            let hints = fork { hints_worker(l.hint_asks, l.hint_news, l.wake, l.lanes.language) }
             let saves = fork { save_worker(if launch.save.is_empty() { "" } else { "${launch.save}/saved" }, l.saves, l.wake) }
             let films = fork { film_worker(l.booth.asks, l.booth.news, l.wake) }
             let screen = fork { video.run_deck(l.booth.deck, l.booth.cores) }
@@ -378,6 +381,7 @@ priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Windo
 pub fn run_window(move s: State, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
     Glass.keep_title_bar()
     let l = Lines.open(launch)
+    l.lanes.language = s.core.language
     defer l.release()
     let status: u8 = 0
     l.lanes.order(.SetVolume { volume: s.core.play.volume, muted: s.core.play.muted })

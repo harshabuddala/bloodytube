@@ -22,14 +22,14 @@ fn State.ms_at(s: State, part: f32) -> u64 {
 fn State.name_place(s: State, ms: u64) -> str {
     if !s.core.on_air() { return long_clock(ms) }
     let edge = s.core.air_edge()
-    if ms + 1000 > edge { "LIVE" } else { "-${long_clock(edge - ms)}" }
+    if ms + 1000 > edge { s.label("LIVE") } else { "-${long_clock(edge - ms)}" }
 }
 
 fn State.chapter_name(s: State, ms: u64) -> str { if s.core.on_air() { "" } else { chapter_at(s.tube.player.chapters, ms) } }
 
 fn State.air_clock(s: State) -> str {
     if s.held is .Some(x) { return s.name_place(s.ms_at(x)) }
-    if s.core.is_behind() { "LIVE -${long_clock(s.core.behind_ms())}" } else { "LIVE" }
+    if s.core.is_behind() { "${s.label("LIVE")} -${long_clock(s.core.behind_ms())}" } else { s.label("LIVE") }
 }
 
 fn go_live(mut s: State) {

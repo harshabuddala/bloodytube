@@ -36,7 +36,7 @@ fn draw_film(mut v: ui.View<Msg>, s: State, radius: f32) -> f32 {
     let st = ui.Style { radius, clip_children: true, bg: .Some(ink(0x000000)) }
     v.stack("film", ui.Box { w: px(w), h: px(h), style: v.style(st) }) { v =>
         if s.has_picture() { v.image("p", ui.Size { w, h }, ui.ImageId.external(FILM_SLOT)) } else { draw_film_wait(mut v, s) }
-        unseen(mut v, "b", if s.sounding() { "Pause" } else { "Play" }, bare(), .Core(.TogglePlay))
+        unseen(mut v, "b", if s.sounding() { s.label("Pause") } else { s.label("Play") }, bare(), .Core(.TogglePlay))
     }
     w
 }
@@ -60,12 +60,12 @@ fn draw_side_of_switch(mut v: ui.View<Msg>, key: str, label: str, on: bool, move
 
 fn draw_film_switch(mut v: ui.View<Msg>, look: Covers, s: State) {
     if s.films() {
-        if s.film.broad { icon(mut v, look, "full", "expand", "Full screen", Glyph { box: 36.0, size: 18.0, rgb: TEXT }, .FullScreen) }
-        icon(mut v, look, "broad", if s.film.broad { "shrink" } else { "wide" }, if s.film.broad { "Smaller picture" } else { "Wide picture" }, Glyph { box: 36.0, size: 20.0, rgb: TEXT }, .Broad)
+        if s.film.broad { icon(mut v, look, "full", "expand", s.label("Full screen"), Glyph { box: 36.0, size: 18.0, rgb: TEXT }, .FullScreen) }
+        icon(mut v, look, "broad", if s.film.broad { "shrink" } else { "wide" }, if s.film.broad { s.label("Smaller picture") } else { s.label("Wide picture") }, Glyph { box: 36.0, size: 20.0, rgb: TEXT }, .Broad)
     }
     let st = v.style(ui.Style { corners: .Capsule, bg: .Some(ink_a(0x000000, 0.35)) })
     v.row("kind", ui.Box { w: .Hug, h: px(36.0), align: .Center, pad: ui.Insets.xy(3.0, 0.0), style: st }) { v =>
-        draw_side_of_switch(mut v, "song", "Song", !s.films(), .Film(false))
+        draw_side_of_switch(mut v, "song", s.label("Song"), !s.films(), .Film(false))
         draw_side_of_switch(mut v, "video", "Video", s.films(), .Film(true))
     }
 }

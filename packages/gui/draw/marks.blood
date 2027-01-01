@@ -127,13 +127,13 @@ priv fn side_word(tube: bool) -> str { if tube { "YouTube" } else { "Music" } }
 fn State.seg_w(s: State, tube: bool) -> f32 {
     let mark: f32 = if tube { 23.0 } else { 18.0 }
     if s.tight() { return mark + 24.0 }
-    std.f32.ceil(text_w(side_word(tube), 14.0) * 1.05) + mark + 33.0
+    std.f32.ceil(text_w(s.label(side_word(tube)), 14.0) * 1.05) + mark + 33.0
 }
 
 fn State.switch_w(s: State) -> f32 { s.seg_w(false) + s.seg_w(true) + 6.0 }
 
 priv fn draw_segment(mut v: ui.View<Msg>, s: State, tube: bool, lit: f32) {
-    let label = side_word(tube)
+    let label = s.label(side_word(tube))
     let here = s.tube.on == tube
     let over = if here { bare() } else { ui.Style { corners: .Capsule, hover_bg: .Some(white(0.24)), ..bare() } }
     v.stack(if tube { "youtube" } else { "music" }, ui.Box { w: px(s.seg_w(tube)), h: px(SWITCH_TALL - 6.0) }) { v =>

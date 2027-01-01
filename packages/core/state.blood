@@ -74,6 +74,7 @@ pub struct PlayState {
 
 @derive(Eq)
 pub struct State {
+    pub language: Language = .English
     pub lib: Library = Library {}
     pub queue: Queue = Queue {}
     pub play: PlayState = PlayState {}
@@ -162,7 +163,7 @@ priv fn feed_tracks(s: State) -> Vec<u32> {
 }
 
 priv fn feed_title(s: State) -> str {
-    if s.page == .Home { "Home" } else { s.lib.mix.card.title.clone() }
+    if s.page == .Home { s.language.text("Home") } else { s.lib.mix.card.title.clone() }
 }
 
 pub fn State.visible_tracks(s: State) -> Vec<u32> {
@@ -175,15 +176,16 @@ pub fn State.visible_tracks(s: State) -> Vec<u32> {
     }
 }
 
-priv fn search_title(query: str) -> str {
-    if query.is_empty() { "Search" } else { "Search: $query" }
+priv fn search_title(query: str, lang: Language) -> str {
+    if query.is_empty() { return lang.text("Search") }
+    if lang == .Turkish { "“$query” sonuçları" } else { "Search: $query" }
 }
 
 pub fn State.page_title(s: State) -> str {
     match s.page {
-        .Search => search_title(s.query)
-        .Liked => "Liked Songs"
-        .Saved => "Downloads"
+        .Search => search_title(s.query, s.language)
+        .Liked => s.language.text("Liked Songs")
+        .Saved => s.language.text("Downloads")
         .Playlist { idx } => playlist_name(s, idx)
         _ => feed_title(s)
     }

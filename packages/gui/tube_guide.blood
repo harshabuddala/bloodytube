@@ -285,19 +285,20 @@ priv fn State.push_crew(s: State, mut out: Vec<GuideRow>, title: str, crew: Crew
 pub fn State.guide_rows(s: State) -> Vec<GuideRow> {
     let out: Vec<GuideRow> = [GuideRow.First(i) for i in 0u64..6]
     if s.core.account == .Out {
-        out.push(.Head("Playlists"))
+        out.push(.Head(s.label("Playlists")))
         out.push(.Invite)
     }
-    s.push_crew(mut out, "Playlists", .Lists)
-    s.push_crew(mut out, "Subscriptions", .Channels)
-    out.push(.Head("Explore"))
+    s.push_crew(mut out, s.label("Playlists"), .Lists)
+    s.push_crew(mut out, s.label("Subscriptions"), .Channels)
+    out.push(.Head(s.label("Explore")))
     for i in 0..topics().len() { out.push(.Topic(i)) }
     out
 }
 
 pub fn State.more_label(s: State, crew: Crew) -> str {
-    if s.tube.unfolded.contains(crew) { return "Show less" }
-    "Show ${s.crew_size(crew) - s.prefs.guide_rows.to_u64()} more"
+    if s.tube.unfolded.contains(crew) { return s.label("Show less") }
+    let n = s.crew_size(crew) - s.prefs.guide_rows.to_u64()
+    if s.core.language == .Turkish { "$n tane daha göster" } else { "Show $n more" }
 }
 
 pub fn State.foot_h(s: State) -> f32 {

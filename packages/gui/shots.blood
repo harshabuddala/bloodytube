@@ -422,8 +422,9 @@ priv fn saves_scene(mut s: State, name: str, dir: str) needs { std.sys.Fs } {
     s.core.page = .Saved
 }
 
-fn scene(name: str, wide: f32, dir: str) -> State needs { std.sys.Fs } {
+fn scene(name: str, wide: f32, dir: str, lang: core.Language = .English) -> State needs { std.sys.Fs } {
     let s = demo_state(dir)
+    s.set_language(lang)
     s.w = wide
     s.wet = Wet { seen: true, ms: 9_400 }
     demo_playing(mut s, dir)
@@ -465,7 +466,7 @@ priv fn shoot_float(mut look: Covers, s: State, dir: str, fonts: str, path: str)
     done
 }
 
-priv fn shoot_at(wide: f32, out: str, names: Vec<str>, fixtures: str, fonts: str) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio } {
+priv fn shoot_at(wide: f32, out: str, names: Vec<str>, fixtures: str, fonts: str, lang: core.Language = .English) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio } {
     let sh = ui.Window.open(wide, 820.0, "BloodyTube", .Dark, .Headless { scale: .Scale1x })
     defer sh.close()
     if !sh.is_open() {
@@ -474,9 +475,10 @@ priv fn shoot_at(wide: f32, out: str, names: Vec<str>, fixtures: str, fonts: str
     }
     set_type(mut sh, fonts)
     let look = Covers.new(1.0)
+    look.language = lang
     defer look.close()
     for name in names {
-        let s = scene(name.split("@")[0], wide, fixtures)
+        let s = scene(name.split("@")[0], wide, fixtures, lang)
         s.wet.ms = 41_300
         sample_film(mut sh, s, fixtures)
         let path = "$out/$name.png"
@@ -495,11 +497,11 @@ priv fn shot_width(name: str) -> f32 {
     if name.ends_with("@560") || name.ends_with("narrow") { 560.0 } else { 1280.0 }
 }
 
-pub fn run_shots(out: str, names: Vec<str>, fixtures: str, fonts: str) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio } {
+pub fn run_shots(out: str, names: Vec<str>, fixtures: str, fonts: str, lang: core.Language = .English) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio } {
     std.sys.Fs.make_dir_all(out) ?? {}
     for wide in [1280.0f32, 900.0, 560.0] {
         let mine = [name.clone() for name in names if shot_width(name) == wide]
-        let status = if mine.is_empty() { 0u8 } else { shoot_at(wide, out, mine, fixtures, fonts) }
+        let status = if mine.is_empty() { 0u8 } else { shoot_at(wide, out, mine, fixtures, fonts, lang) }
         if status != 0 { return status }
     }
     0

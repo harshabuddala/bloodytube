@@ -14,10 +14,10 @@ fn draw_list_head(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.col("whole", ui.Box { h: .Fill, gap: 0.0, justify: .Center }) { v =>
         line(mut v, "t", s.spot_title(), .Fill, type_of(28.0, BOLD, PALE))
         v.describe_heading()
-        line(mut v, "f", s.tube.here.list_facts(), .Fill, type_of(15.0, REGULAR, GREY))
+        line(mut v, "f", s.tube.here.list_facts(s.core.language), .Fill, type_of(15.0, REGULAR, GREY))
         v.row("do", ui.Box { h: px(58.0), gap: 10.0, align: .Center }) { v =>
-            draw_big_choice(mut v, look, "all", "play", "Play all", true, .Tube(.PlayAll(false)))
-            draw_big_choice(mut v, look, "mix", "shuffle", "Shuffle", false, .Tube(.PlayAll(true)))
+            draw_big_choice(mut v, look, "all", "play", s.label("Play all"), true, .Tube(.PlayAll(false)))
+            draw_big_choice(mut v, look, "mix", "shuffle", s.label("Shuffle"), false, .Tube(.PlayAll(true)))
             draw_pack_choice(mut v, look, s)
         }
     }

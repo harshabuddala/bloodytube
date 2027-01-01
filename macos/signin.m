@@ -1,4 +1,5 @@
 #import <Cocoa/Cocoa.h>
+#import "../packages/gui/c/language_macos.h"
 #import <Security/Security.h>
 #import <WebKit/WebKit.h>
 #include <libproc.h>
@@ -108,6 +109,7 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
     [edit.submenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
     [edit.submenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
     [edit.submenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+    if (bt_turkish()) bt_localize_menu(bar);
     NSApp.mainMenu = bar;
 }
 
@@ -146,7 +148,7 @@ static NSString *session_from(NSArray<NSHTTPCookie *> *cookies) {
     NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable;
     self.window = [[NSWindow alloc] initWithContentRect:frame styleMask:style backing:NSBackingStoreBuffered defer:NO];
     self.window.releasedWhenClosed = NO;
-    self.window.title = @"Sign in to YouTube Music";
+    self.window.title = (bt_turkish() ? @"YouTube Music’te oturum aç" : @"Sign in to YouTube Music");
     self.window.contentView = self.web;
     self.window.delegate = self;
     self.window.level = NSFloatingWindowLevel;

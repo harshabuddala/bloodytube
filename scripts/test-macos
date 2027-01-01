@@ -18,5 +18,9 @@ clang "${flags[@]}" -Ipackages/innertube/c -g -fsanitize=address,undefined \
   packages/innertube/c/jsc_unlock_macos.m scripts/jsc_unlock_test.m \
   -framework Foundation -framework JavaScriptCore -o "$dir/jsc_unlock_test"
 "$dir/jsc_unlock_test" "$dir"
+clang "${flags[@]}" -g -fsanitize=address,undefined scripts/language_test.m \
+  -framework Cocoa -o "$dir/language_test"
+BLOODYTUBE_LANGUAGE=en "$dir/language_test" en
+BLOODYTUBE_LANGUAGE=tr "$dir/language_test" tr
 wait "$updates"
 echo "checked now playing and persistent JSC unlocker: caching, reloads, refusals and teardown"

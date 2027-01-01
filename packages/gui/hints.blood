@@ -75,13 +75,13 @@ fn State.heed_ask(mut s: State, msg: Msg) -> bool {
     shutting
 }
 
-pub fn hints_worker(asks: std.sync.Channel<str>, news: std.sync.Channel<HintNews>, wake: Wake) needs { http.Client, std.os.Libc } {
+pub fn hints_worker(asks: std.sync.Channel<str>, news: std.sync.Channel<HintNews>, wake: Wake, lang: core.Language = .English) needs { http.Client, std.os.Libc } {
     let kept: Map<str, Vec<str>> = Map.new()
     while (try asks.recv()).ok() is .Some(first) {
         let waiting: Vec<str> = [move first]
         let _ = asks.drain(mut waiting)
         let text = waiting[waiting.len() - 1].clone()
-        let list = if kept.get_view(text) is .Some(known) { [x.clone() for x in known] } else { innertube.fetch_hints(text) }
+        let list = if kept.get_view(text) is .Some(known) { [x.clone() for x in known] } else { innertube.fetch_hints(text, lang) }
         if kept.len() >= HINTS_KEPT { kept = Map.new() }
         if !list.is_empty() { kept.insert(text.clone(), list.clone()) }
         let _ = news.try_send(HintNews { text, list })

@@ -69,7 +69,7 @@ fn draw_aside(mut v: ui.View<Msg>, look: Covers, s: State) {
     let shown = if s.calm { 1.0 } else { std.f32.clamp(at, 0.0, 1.0) }
     let tall = if s.tube.on { s.h } else { s.main_h() }
     v.stack("aside", ui.Box { h: px(tall), style: v.style(ui.Style { overlay: true }) }) { v =>
-        unseen(mut v, "shade", "Close the sidebar", ui.Style { bg: .Some(ink_a(0x050304, 0.6 * shown)) }, .Escape)
+        unseen(mut v, "shade", s.label("Close the sidebar"), ui.Style { bg: .Some(ink_a(0x050304, 0.6 * shown)) }, .Escape)
         draw_aside_column(mut v, look, s, shown)
         bind_keys(mut v, s)
     }

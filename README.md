@@ -87,6 +87,7 @@ The Mac app opens on YouTube. The **YouTube | Music** switch at the top right, o
 - Recommendations grow from what you watch here. History, likes, subscriptions and the autoplay choice stay on your computer, in `~/.config/bloodytube/youtube.json`.
 - One sign in serves both sides. Signed in, the left column of the YouTube side lists your playlists and subscribed channels. `guide_rows` in `settings.json` sets how many show before "Show more".
 - Signed in, likes and subscriptions are also sent to your account. What you watch here is not added to YouTube's own history.
+- The Mac app follows your preferred language for English and Turkish. To change it for BloodyTube alone, choose the app in **System Settings → General → Language & Region → Applications** and reopen it. For a build run from the terminal, set `BLOODYTUBE_LANGUAGE=tr` or `BLOODYTUBE_LANGUAGE=en`.
 - The gear on the picture holds speed, quality, captions, loop and autoplay. Hold `Space` or the mouse button on the picture to play at double speed; let go to return.
 - Times in a description or a comment jump to that moment, and three or more of them in the description become chapters.
 - A dislike is kept on your computer only.

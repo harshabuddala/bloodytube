@@ -8,6 +8,7 @@ pub enum Call {
 }
 
 pub struct Lanes {
+    pub language: core.Language = .English
     pub inbox: std.sync.Channel<core.Msg>
     pub library: std.sync.Channel<Call>
     pub fast: std.sync.Channel<Call>
@@ -30,7 +31,7 @@ pub fn Lanes.open() -> Lanes {
 }
 
 pub fn Lanes.release(move l: Lanes) {
-    let Lanes { inbox, library, fast, words, streams, orders, lyric_ids } = move l
+    let Lanes { inbox, library, fast, words, streams, orders, lyric_ids, .. } = move l
     std.sync.Channel.release(move inbox)
     std.sync.Channel.release(move library)
     std.sync.Channel.release(move fast)

@@ -23,6 +23,7 @@ priv fn hit_keys(label: str) -> str {
 
 priv fn hit_sign(h: core.Hit) -> str {
     if h.msg is .SwitchChannel(_) { return "person" }
+    if h.msg is .PlayTrack(_) | .Go(.Playlist { .. }) { return "search" }
     for (name, mark) in sign_table_of_hits() { if name == h.label { return mark.clone() } }
     "search"
 }
@@ -34,16 +35,16 @@ priv fn State.hit_cover(s: State, h: core.Hit) -> str {
     ""
 }
 
-fn draw_behind(mut v: ui.View<Msg>) {
+fn draw_behind(mut v: ui.View<Msg>, s: State) {
     v.col("behind", ui.Box { h: .Fill, style: v.style(ui.Style { overlay: true, bg: .Some(ink_a(0x050304, 0.72)) }) }) { v =>
-        unseen(mut v, "b", "Close", bare(), .Escape)
+        unseen(mut v, "b", s.label("Close"), bare(), .Escape)
     }
 }
 
 priv fn draw_palette_ask(mut v: ui.View<Msg>, look: Covers, p: core.Palette) {
     v.row("ask", ui.Box { h: px(60.0), gap: 8.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { v =>
         sign(mut v, look, "i", "command", 24.0, 20.0, BLOOD)
-        v.field("q", "Play, find, do", p.text, ui.FieldSpec { h: px(40.0), style: v.style(field_style(20.0, 40.0, MEDIUM)) }) { move t => .Core(.PaletteInput(t)) }
+        v.field("q", look.label("Play, find, do"), p.text, ui.FieldSpec { h: px(40.0), style: v.style(field_style(20.0, 40.0, MEDIUM)) }) { move t => .Core(.PaletteInput(t)) }
         v.on_key(.Down, ui.Mods {}, .Core(.PaletteMove(1)))
         v.on_key(.Up, ui.Mods {}, .Core(.PaletteMove(-1)))
         v.on_key(.Enter, ui.Mods {}, .Pick(p.at))
@@ -52,28 +53,36 @@ priv fn draw_palette_ask(mut v: ui.View<Msg>, look: Covers, p: core.Palette) {
     }
 }
 
+fn State.hit_label(s: State, h: core.Hit) -> str {
+    if h.msg is .PlayTrack(_) | .Go(.Playlist { .. }) | .SwitchChannel(_) { h.label.clone() } else { s.label(h.label) }
+}
+
 priv fn draw_hit(mut v: ui.View<Msg>, look: Covers, s: State, h: core.Hit, i: u64, on: bool) {
     let st = ui.Style { radius: 9.0, bg: .Some(ink_a(BLOOD, if on { 0.9 } else { 0.0 })), hover_bg: .Some(if on { ink(BLOOD) } else { white(0.07) }) }
     let art = s.hit_cover(h)
     v.row_ix(i, ui.Box { h: px(46.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0), style: v.style(st) }) { v =>
         v.on_click(.Pick(i))
         if art.is_empty() { sign(mut v, look, "i", hit_sign(h), 32.0, 20.0, if on { 0xffffff } else { DIM }) } else { cover(mut v, look, "c", art, h.label, 32.0, 4.0) }
-        line(mut v, "t", h.label, .Fill, type_of(16.0, REGULAR, 0xffffff))
-        draw_hit_tail(mut v, h, on)
+        line(mut v, "t", s.hit_label(h), .Fill, type_of(16.0, REGULAR, 0xffffff))
+        draw_hit_tail(mut v, s, h, on)
     }
 }
 
-priv fn draw_hit_tail(mut v: ui.View<Msg>, h: core.Hit, on: bool) {
-    let keys = hit_keys(h.label)
+priv fn hit_note(s: State, h: core.Hit) -> str {
+    if h.msg is .Go(.Playlist { .. }) { s.label(h.note) } else { h.note.clone() }
+}
+
+priv fn draw_hit_tail(mut v: ui.View<Msg>, s: State, h: core.Hit, on: bool) {
+    let keys = if h.msg is .PlayTrack(_) | .Go(.Playlist { .. }) | .SwitchChannel(_) { "" } else { s.label(hit_keys(h.label)) }
     let quiet = if on { white(0.85) } else { ink(FAINT) }
     if !h.note.is_empty() {
-        v.text_box("n", h.note, px(190.0), px(21.0), v.style(ui.Style { color: .Some(quiet), font: ui.Font.aligned(14.0, REGULAR, .Right) }))
+        v.text_box("n", hit_note(s, h), px(190.0), px(21.0), v.style(ui.Style { color: .Some(quiet), font: ui.Font.aligned(14.0, REGULAR, .Right) }))
     }
     if !keys.is_empty() { word(mut v, "k", keys, type_of(14.0, MEDIUM, if on { 0xffffff } else { FAINT })) }
 }
 
 fn draw_palette(mut v: ui.View<Msg>, look: Covers, s: State, p: core.Palette) {
-    draw_behind(mut v)
+    draw_behind(mut v, s)
     let n = std.num.min(p.found.len(), PALETTE_ROWS)
     let first = if p.at >= n { p.at + 1 - n } else { 0 }
     let h = 60.0 + n.to_f32() * 46.0 + if n > 0 { 12.0 } else { 0.0 }
@@ -91,10 +100,11 @@ fn draw_palette(mut v: ui.View<Msg>, look: Covers, s: State, p: core.Palette) {
 
 fn draw_toast(mut v: ui.View<Msg>, s: State) {
     if s.core.toast.is_empty() { return }
-    let w = std.f32.min(v.measure_text(s.core.toast, ui.Font.sized(14.5, MEDIUM)) + 44.0, 640.0)
+    let toast = s.label(s.core.toast)
+    let w = std.f32.min(v.measure_text(toast, ui.Font.sized(14.5, MEDIUM)) + 44.0, std.f32.min(s.w - 24.0, 760.0))
     float(mut v, "toast", (s.w - w) * 0.5, s.h - (if s.tube.on { 0.0 } else { BAR_H }) - 62.0, w, 44.0) { v =>
         v.row("r", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { v =>
-            line(mut v, "t", s.core.toast, .Fill, type_of(14.5, MEDIUM, TEXT))
+            line(mut v, "t", toast, .Fill, type_of(14.5, MEDIUM, TEXT))
         }
     }
 }

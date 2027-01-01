@@ -26,7 +26,7 @@ pub fn parse_shorts(raw: [u8]) -> Option<TubeFeed> {
 }
 
 pub fn tube_shorts(account: Account, next: str) -> TubeFeed needs { http.Client, std.sys.Clock } fails { Error } {
-    let body = if next.is_empty() { std.json.encode(GuideBody {}) } else { std.json.encode(MoreBody { context: tube_context(), continuation: next.clone() }) }
+    let body = if next.is_empty() { std.json.encode(GuideBody { context: tube_context(account.language) }) } else { std.json.encode(MoreBody { context: tube_context(account.language), continuation: next.clone() }) }
     let raw = ask_tube(account, "reel/reel_watch_sequence", body)?
     let .Some(feed) = parse_shorts(raw.view_of()) else { fail change_in("Shorts") }
     feed

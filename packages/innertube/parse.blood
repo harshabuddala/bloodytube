@@ -111,7 +111,10 @@ fn music_thumbnail(item: std.json.Cursor, key: str) -> str {
 }
 
 priv fn is_count_part(s: str) -> bool {
-    s.ends_with(" views") || s.ends_with(" likes") || s.ends_with(" plays")
+    for suffix in [" views", " likes", " plays", " görüntüleme", " beğeni", " beğenme", " dinleme", " oynatma", " çalma", " kez dinlendi", " kez çalındı"] {
+        if s.ends_with(suffix) { return true }
+    }
+    false
 }
 
 priv fn is_clock_part(s: str) -> bool {
@@ -327,7 +330,7 @@ priv fn parse_next_queue(queue: std.json.Cursor) -> Option<Vec<core.Track>> {
 
 priv fn NextResult.read_lyrics_tab(mut n: NextResult, tab: std.json.Cursor) {
     let id = text_in(tab, "endpoint.browseEndpoint", "browseId")
-    if !id.starts_with("MPLY") && read_str(tab, "title") != "Lyrics" { return }
+    if !id.starts_with("MPLY") && read_str(tab, "title") != "Lyrics" && read_str(tab, "title") != "Şarkı sözleri" { return }
     n.lyrics_broken = id.is_empty() && has_any(tab, ["endpoint"]) && !has_any(tab, ["unselectable"])
     n.lyrics_browse_id = id
 }

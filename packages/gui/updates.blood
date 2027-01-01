@@ -66,9 +66,9 @@ pub fn State.heed_update(mut s: State, news: UpdateNews) {
     if news.state == .Done { s.core.quit = true }
 }
 
-priv fn work_label(u: Upkeep) -> str {
+priv fn work_label(u: Upkeep, lang: core.Language) -> str {
     match u {
-        .Fetching(percent) => if percent < 100 { "Downloading update $percent%" } else { "Preparing update…" }
+        .Fetching(percent) => if percent >= 100 { "Preparing update…" } else if lang == .Turkish { "Güncelleme indiriliyor • %$percent" } else { "Downloading update $percent%" }
         .Installing | .Done => "Restarting…"
         _ => "Checking for updates…"
     }
@@ -85,11 +85,11 @@ priv fn call_label(u: Upkeep) -> str {
 }
 
 pub fn update_label(s: State) -> str {
-    if s.update is .Offered | .Manual { return "Update ${s.fresh} available" }
-    if s.update_waits() { work_label(s.update) } else { call_label(s.update) }
+    if s.update is .Offered | .Manual { return if s.core.language == .Turkish { "${s.fresh} güncellemesi hazır" } else { "Update ${s.fresh} available" } }
+    if s.update_waits() { s.label(work_label(s.update, s.core.language)) } else { s.label(call_label(s.update)) }
 }
 
-pub fn update_tip(s: State) -> str { if s.restarting { "Click again to restart" } else { update_label(s) } }
+pub fn update_tip(s: State) -> str { if s.restarting { s.label("Click again to restart") } else { update_label(s) } }
 
 pub fn State.update_calls(s: State) -> bool { s.update is .Offered | .Ready | .FetchFailed | .InstallFailed }
 

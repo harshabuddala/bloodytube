@@ -428,3 +428,9 @@ test "fetching lyrics with a cached browse id skips the extra next request" {
         }
     }
 }
+
+test "Turkish music counters are not albums and a duet keeps its first artist" {
+    let (artist, album, duration) = parse_meta_line("A ve B • 1,2 Mn görüntüleme • 12 B beğenme • 23 B çalma • 3:20")
+    assert artist == "A ve B" && first_artist(artist) == "A"
+    assert album.is_empty() && duration == 200_000
+}

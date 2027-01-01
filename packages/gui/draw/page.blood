@@ -129,8 +129,8 @@ priv fn draw_hero_words(mut v: ui.View<Msg>, s: State, hero: Hero, rows: Vec<u32
 
 priv fn draw_song_facts(mut v: ui.View<Msg>, s: State, rows: Vec<u32>) {
     v.row("facts", ui.Box { gap: 7.0, align: .Center }) { v =>
-        word(mut v, "n", count_songs(rows.len()), type_of(14.5, HALF, TEXT))
-        line(mut v, "l", length(s.total_ms(rows)), .Fill, type_of(14.5, REGULAR, 0xc4b9bb))
+        word(mut v, "n", count_songs(rows.len(), s.core.language), type_of(14.5, HALF, TEXT))
+        line(mut v, "l", length(s.total_ms(rows), s.core.language), .Fill, type_of(14.5, REGULAR, 0xc4b9bb))
     }
 }
 
@@ -153,7 +153,7 @@ priv fn draw_search_head(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<
 
 priv fn draw_found_facts(mut v: ui.View<Msg>, s: State, rows: Vec<u32>) {
     if !rows.is_empty() { return draw_song_facts(mut v, s, rows) }
-    if !s.core.searching { line(mut v, "none", "No songs", .Fill, type_of(14.5, REGULAR, DIM)) }
+    if !s.core.searching { line(mut v, "none", s.label("No songs"), .Fill, type_of(14.5, REGULAR, DIM)) }
 }
 
 priv fn draw_deeds(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<u32>) {
@@ -168,14 +168,14 @@ priv fn draw_start(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<u32>, 
     let play = if mine { Play.Toggle } else { Play.From { key: s.page_key(), tracks: rows.clone(), at: 0 } }
     round_play(mut v, look, "play", size, s.button("hero", mine), .Press { spot: "hero", play })
     let on = s.core.queue.shuffle
-    switch(mut v, look, "mix", "shuffle", if on { "Shuffle is on" } else { "Shuffle" }, on, .Core(.ToggleShuffle))
+    switch(mut v, look, "mix", "shuffle", if on { s.label("Shuffle is on") } else { s.label("Shuffle") }, on, .Core(.ToggleShuffle))
 }
 
 priv fn State.bare_words(s: State) -> (str, str, str) {
     match s.core.page {
-        .Search => ("", "search", if s.core.query.is_empty() { "Any song, artist or album on YouTube Music" } else { "Nothing found for “${s.core.query}”" })
-        .Liked => ("Liked Songs", "hollow", s.likes_note())
-        _ => (s.core.page_title(), "note", "Nothing in here yet")
+        .Search => ("", "search", if s.core.query.is_empty() { s.label("Any song, artist or album on YouTube Music") } else { s.no_results(s.core.query) })
+        .Liked => (s.label("Liked Songs"), "hollow", s.likes_note())
+        _ => (s.core.page_title(), "note", s.label("Nothing in here yet"))
     }
 }
 

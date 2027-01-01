@@ -137,16 +137,16 @@ pub fn Topic.spot(t: Topic) -> Spot { Spot { kind: .Topic, id: t.id.clone(), nam
 
 pub fn channel_spot(id: str, name: str) -> Spot { Spot { kind: .Channel, id: id.clone(), name: name.clone(), params: VIDEOS_TAB } }
 
-priv fn topic_source(t: Topic) -> Source {
-    if t.id.is_empty() { .Look { query: t.name.clone(), params: THIS_WEEK } } else { .Page { id: t.id.clone(), params: "" } }
+priv fn topic_source(t: Topic, lang: core.Language) -> Source {
+    if t.id.is_empty() { .Look { query: lang.text(t.name), params: THIS_WEEK } } else { .Page { id: t.id.clone(), params: "" } }
 }
 
-priv fn TubeSide.home_mix(t: TubeSide) -> Vec<Source> {
+priv fn TubeSide.home_mix(t: TubeSide, lang: core.Language) -> Vec<Source> {
     let out: Vec<Source> = []
     let picks = topics()
     for i in 0..picks.len() {
         if i < t.kept.past.len() { out.push(.Seed(t.kept.past[i].id.clone())) }
-        out.push(topic_source(picks[i]))
+        out.push(topic_source(picks[i], lang))
     }
     out
 }
@@ -164,27 +164,27 @@ priv fn account_page(kind: SpotKind) -> str {
     }
 }
 
-priv fn TubeSide.own_sources(t: TubeSide, kind: SpotKind, member: bool) -> Vec<Source> {
+priv fn TubeSide.own_sources(t: TubeSide, kind: SpotKind, member: bool, lang: core.Language) -> Vec<Source> {
     if member && !(kind is .Watch | .Saved) { return page_source(account_page(kind), "") }
     match kind {
-        .Home => t.home_mix()
+        .Home => t.home_mix(lang)
         .Follows => t.follow_sources()
         _ => []
     }
 }
 
-priv fn spot_source(spot: Spot) -> Source {
+priv fn spot_source(spot: Spot, lang: core.Language) -> Source {
     if spot.kind == .Found { return .Look { query: spot.id.clone(), params: spot.params.clone() } }
-    if spot.id.is_empty() { .Look { query: spot.name.clone(), params: ONLY_VIDEOS } } else { .Page { id: spot.id.clone(), params: "" } }
+    if spot.id.is_empty() { .Look { query: lang.text(spot.name), params: ONLY_VIDEOS } } else { .Page { id: spot.id.clone(), params: "" } }
 }
 
-priv fn TubeSide.sources_for(t: TubeSide, spot: Spot, member: bool) -> Vec<Source> {
+priv fn TubeSide.sources_for(t: TubeSide, spot: Spot, member: bool, lang: core.Language) -> Vec<Source> {
     match spot.kind {
-        .Topic | .Found => [spot_source(spot)]
+        .Topic | .Found => [spot_source(spot, lang)]
         .Channel => page_source(spot.id, spot.params)
         .List => page_source("VL${spot.id}", "")
         .Shorts => [.Reels("")]
-        kind => t.own_sources(kind, member)
+        kind => t.own_sources(kind, member, lang)
     }
 }
 
@@ -203,7 +203,7 @@ pub fn State.load_spot(mut s: State) {
         spot: spot.clone()
         items: s.tube.kept_items(spot.kind)
         head: if s.tube.here.head.id == spot.id { s.tube.here.head.clone() } else { innertube.TubeHead {} }
-        sources: s.tube.sources_for(spot, member)
+        sources: s.tube.sources_for(spot, member, s.core.language)
         mixed: !member && spot.kind is .Home | .Follows
         asked: true
         video: s.tube.here.video.clone()
@@ -290,7 +290,7 @@ priv fn State.take_page(mut s: State, move head: innertube.TubeHead, move feed: 
 priv fn State.mix_bare_home(mut s: State) {
     if !s.is_member() || s.tube.here.mixed || s.tube.here.spot.kind != .Home { return }
     s.tube.here.mixed = true
-    s.tube.here.sources = s.tube.home_mix()
+    s.tube.here.sources = s.tube.home_mix(s.core.language)
 }
 
 priv fn State.miss_page(mut s: State, why: str) {

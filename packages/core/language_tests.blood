@@ -1,0 +1,18 @@
+namespace core
+
+test "Turkish labels are sorted unique and reachable" {
+    for i in 0..TURKISH.len() {
+        let (key, value) = TURKISH[i]
+        if i > 0 { assert TURKISH[i - 1].0 < key }
+        assert !value.is_empty() && Language.Turkish.text(key) == value
+        assert Language.English.text(key) == key
+    }
+}
+
+test "Turkish commands still address the original action" {
+    let s = State { language: .Turkish }
+    let p = build_palette(s, "Şarkı sözleri")
+    assert !p.found.is_empty() && p.found[0].msg is .ToggleDrawer(.Lyrics)
+    let q = build_palette(s, "ÇIK")
+    assert !q.found.is_empty() && q.found[0].msg is .Quit
+}

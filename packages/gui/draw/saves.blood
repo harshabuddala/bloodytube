@@ -12,23 +12,23 @@ fn draw_pack_choice(mut v: ui.View<Msg>, look: Covers, s: State) {
 priv fn draw_saves_head(mut v: ui.View<Msg>, look: Covers, s: State) {
     let side = s.save_side()
     let all = s.saves.on_side(side)
-    let words = if all.is_empty() { "Songs and videos you download play without the internet" } else { saves_facts(all, side) }
+    let words = if all.is_empty() { s.label("Songs and videos you download play without the internet") } else { saves_facts(all, side, s.core.language) }
     v.col("top", ui.Box { h: .Fill, gap: 0.0, justify: .End }) { v =>
-        line(mut v, "t", "Downloads", .Fill, type_of(30.0, BOLD, PALE))
+        line(mut v, "t", s.label("Downloads"), .Fill, type_of(30.0, BOLD, PALE))
         v.describe_heading()
         line(mut v, "f", words, .Fill, type_of(15.0, REGULAR, GREY))
         v.row("do", ui.Box { h: px(62.0), gap: 10.0, align: .Center }) { v =>
             if all.is_empty() { return }
-            draw_big_choice(mut v, look, "all", "play", "Play all", true, .Save(.Play { pack: "", at: "", mixed: false }))
-            draw_big_choice(mut v, look, "mix", "shuffle", "Shuffle", false, .Save(.Play { pack: "", at: "", mixed: true }))
+            draw_big_choice(mut v, look, "all", "play", s.label("Play all"), true, .Save(.Play { pack: "", at: "", mixed: false }))
+            draw_big_choice(mut v, look, "mix", "shuffle", s.label("Shuffle"), false, .Save(.Play { pack: "", at: "", mixed: true }))
         }
     }
 }
 
 priv fn draw_removal(mut v: ui.View<Msg>, look: Covers, s: State, key: str, whole: bool) {
     let msg = Msg.Save(if whole { .DropPack(key.clone()) } else { .Drop(key.clone()) })
-    if s.saves.doubt == key { return draw_chip(mut v, "sure", "Remove?", true, 32.0, msg) }
-    icon(mut v, look, "drop", "bin", if whole { "Remove this list from this computer" } else { "Remove from this computer" }, Glyph { box: 36.0, size: 20.0 }, msg)
+    if s.saves.doubt == key { return draw_chip(mut v, "sure", s.label("Remove?"), true, 32.0, msg) }
+    icon(mut v, look, "drop", "bin", if whole { s.label("Remove this list from this computer") } else { s.label("Remove from this computer") }, Glyph { box: 36.0, size: 20.0 }, msg)
 }
 
 priv fn draw_pack_row(mut v: ui.View<Msg>, look: Covers, s: State, k: u64, p: Pack) {
@@ -44,10 +44,10 @@ priv fn draw_pack_row(mut v: ui.View<Msg>, look: Covers, s: State, k: u64, p: Pa
             cover(mut v, look, "c", face, p.title, 56.0, 7.0)
             v.col("w", ui.Box { gap: 2.0 }) { v =>
                 line(mut v, "t", p.title, .Fill, type_of(17.0, HALF, TEXT))
-                line(mut v, "f", saves_facts(list, p.side), .Fill, type_of(14.0, REGULAR, DIM))
+                line(mut v, "f", saves_facts(list, p.side, s.core.language), .Fill, type_of(14.0, REGULAR, DIM))
             }
-            icon(mut v, look, "play", "play", "Play all", Glyph { box: 36.0, size: 18.0, rgb: TEXT }, .Save(.Play { pack: key.clone(), at: "", mixed: false }))
-            icon(mut v, look, "mix", "shuffle", "Shuffle", Glyph { box: 36.0, size: 20.0 }, .Save(.Play { pack: key.clone(), at: "", mixed: true }))
+            icon(mut v, look, "play", "play", s.label("Play all"), Glyph { box: 36.0, size: 18.0, rgb: TEXT }, .Save(.Play { pack: key.clone(), at: "", mixed: false }))
+            icon(mut v, look, "mix", "shuffle", s.label("Shuffle"), Glyph { box: 36.0, size: 20.0 }, .Save(.Play { pack: key.clone(), at: "", mixed: true }))
             draw_removal(mut v, look, s, key, true)
         }
     }
@@ -64,17 +64,17 @@ priv fn draw_got(mut v: ui.View<Msg>, x: Saved) {
     }
 }
 
-priv fn draw_saved_words(mut v: ui.View<Msg>, x: Saved, lit: bool) {
+priv fn draw_saved_words(mut v: ui.View<Msg>, s: State, x: Saved, lit: bool) {
     v.col("w", ui.Box { gap: 1.0 }) { v =>
         line(mut v, "t", x.title, .Fill, type_of(15.5, MEDIUM, if lit { BRIGHT } else { TEXT }))
-        let note = if x.by.is_empty() { x.note() } else { "${x.by}  •  ${x.note()}" }
+        let note = if x.by.is_empty() { x.note(s.core.language) } else { "${x.by}  •  ${x.note(s.core.language)}" }
         line(mut v, "n", note, .Fill, type_of(13.5, REGULAR, if x.step == .Failed { BRIGHT } else { DIM }))
         if x.step == .Loading { draw_got(mut v, x) }
     }
 }
 
-priv fn draw_saved_end(mut v: ui.View<Msg>, x: Saved) {
-    if x.step == .Failed { draw_chip(mut v, "again", "Try again", false, 32.0, .Save(.Again(x.key()))) }
+priv fn draw_saved_end(mut v: ui.View<Msg>, s: State, x: Saved) {
+    if x.step == .Failed { draw_chip(mut v, "again", s.label("Try again"), false, 32.0, .Save(.Again(x.key()))) }
     if x.ms > 0 && x.side == .Songs { v.text_box("l", core.format_clock(x.ms), px(56.0), px(20.0), v.style(digits(14.0, FAINT, .Right))) }
 }
 
@@ -86,8 +86,8 @@ priv fn draw_saved_row(mut v: ui.View<Msg>, look: Covers, s: State, k: u64, x: S
             if x.step == .Done { v.on_click(.Save(.Play { pack: pack.clone(), at: x.id.clone(), mixed: false })) }
             v.describe(0, x.title)
             draw_saved_face(mut v, look, s, x)
-            draw_saved_words(mut v, x, s.core.now_id() == x.id)
-            draw_saved_end(mut v, x)
+            draw_saved_words(mut v, s, x, s.core.now_id() == x.id)
+            draw_saved_end(mut v, s, x)
             draw_removal(mut v, look, s, x.key(), false)
         }
     }
@@ -105,7 +105,7 @@ priv fn draw_saves_end(mut v: ui.View<Msg>, look: Covers, h: f32, bare: bool) {
     v.col("end", ui.Box { h: px(h), gap: 14.0, align: .Center, justify: .Center }) { v =>
         if !bare { return }
         sign(mut v, look, "i", "save", 60.0, 48.0, 0x6a5f61)
-        word(mut v, "w", "Nothing downloaded yet", type_of(16.0, MEDIUM, GREY))
+        word(mut v, "w", look.label("Nothing downloaded yet"), type_of(16.0, MEDIUM, GREY))
     }
 }
 

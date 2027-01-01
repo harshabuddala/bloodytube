@@ -51,16 +51,16 @@ priv fn State.entry(s: State, key: str, sign: str, label: str, spot: Spot) -> En
 
 priv fn State.guide_first(s: State) -> Vec<Entry> {
     [
-        s.entry("home", "home", "Home", Spot { kind: .Home }),
+        s.entry("home", "home", s.label("Home"), Spot { kind: .Home }),
         s.entry("shorts", "shorts", "Shorts", Spot { kind: .Shorts }),
-        s.entry("follows", "follows", "Subscriptions", Spot { kind: .Follows }),
-        s.entry("past", "clock", "History", Spot { kind: .Past }),
-        s.entry("likes", "thumb", "Liked videos", Spot { kind: .Likes }),
-        s.entry("saved", "save", "Downloads", Spot { kind: .Saved }),
+        s.entry("follows", "follows", s.label("Subscriptions"), Spot { kind: .Follows }),
+        s.entry("past", "clock", s.label("History"), Spot { kind: .Past }),
+        s.entry("likes", "thumb", s.label("Liked videos"), Spot { kind: .Likes }),
+        s.entry("saved", "save", s.label("Downloads"), Spot { kind: .Saved }),
     ]
 }
 
-priv fn State.guide_topics(s: State) -> Vec<Entry> { [s.entry(t.name, t.sign, t.name, t.spot()) for t in topics()] }
+priv fn State.guide_topics(s: State) -> Vec<Entry> { [s.entry(t.name, t.sign, s.label(t.name), t.spot()) for t in topics()] }
 
 priv fn State.list_entry(s: State, i: u64) -> Entry {
     let x = s.tube.own.lists[i]
@@ -79,10 +79,10 @@ priv fn State.more_entry(s: State, crew: Crew) -> Entry {
 }
 
 priv fn draw_invite(mut v: ui.View<Msg>, look: Covers) {
-    let e = Entry { key: "invite", sign: "queue", label: "Sign in to see your playlists" }
+    let e = Entry { key: "invite", sign: "queue", label: look.label("Sign in to see your playlists") }
     press_box(mut v, e.key, ui.Box { h: .Fill }, e.label, choice(false), .Account) { v =>
         draw_entry_mark(mut v, look, e)
-        lines(mut v, "t", ["Sign in to see", "your playlists"], 20.0, type_of(14.0, REGULAR, GREY))
+        lines(mut v, "t", [look.label("Sign in to see"), look.label("your playlists")], 20.0, type_of(14.0, REGULAR, GREY))
     }
 }
 

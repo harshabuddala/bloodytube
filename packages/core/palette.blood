@@ -22,9 +22,11 @@ priv fn word_score(hay: str, word: str) -> u64 {
     1
 }
 
+priv fn palette_lower(text: str) -> str { std.text.lower(text.replace("İ", "i")).replace("ı", "i") }
+
 pub fn fuzzy_score(text: str, words: Vec<str>) -> u64 {
     if words.is_empty() { return 1 }
-    let hay = std.text.lower(text)
+    let hay = palette_lower(text)
     let sum: u64 = 0
     for w in words {
         let s = word_score(hay, w)
@@ -59,7 +61,7 @@ priv fn base_commands(s: State) -> Vec<Hit> {
 priv fn add_command_hits(s: State, words: Vec<str>, mut best: Vec<(u64, Hit)>) {
     let cmds = base_commands(s)
     for h in move cmds {
-        let k = fuzzy_score(h.label, words)
+        let k = fuzzy_score(s.language.text(h.label), words)
         if k > 0 { best.push((k * 10 + 2, move h)) }
     }
 }
@@ -94,25 +96,25 @@ priv fn add_track_hits(s: State, words: Vec<str>, mut best: Vec<(u64, Hit)>) {
     }
 }
 
-priv fn take_top_hits(move best: Vec<(u64, Hit)>, trimmed: str) -> Vec<Hit> {
+priv fn take_top_hits(move best: Vec<(u64, Hit)>, trimmed: str, lang: Language) -> Vec<Hit> {
     let found: Vec<Hit> = []
     for (_, h) in move best {
         if found.len() >= 25 { break }
         found.push(move h)
     }
     if !trimmed.is_empty() {
-        found.push(Hit { label: "Search YouTube Music for \"$trimmed\"", msg: .SubmitSearch(trimmed.clone()) })
+        found.push(Hit { label: if lang == .Turkish { "YouTube Music’te “$trimmed” ara" } else { "Search YouTube Music for \"$trimmed\"" }, msg: .SubmitSearch(trimmed.clone()) })
     }
     found
 }
 
 pub fn build_palette(s: State, text: str) -> Palette {
-    let words = [std.text.lower(w) for w in text.split(" ") if !w.is_empty()]
+    let words = [palette_lower(w) for w in text.split(" ") if !w.is_empty()]
     let best: Vec<(u64, Hit)> = []
     add_command_hits(s, words, mut best)
     add_channel_hits(s, words, mut best)
     add_playlist_hits(s, words, mut best)
     if text.trim().len() >= 2 { add_track_hits(s, words, mut best) }
     if !words.is_empty() { best.sort_by { a, b => b.0.cmp(a.0) } }
-    Palette { text: text.clone(), at: 0, found: take_top_hits(move best, text.trim()) }
+    Palette { text: text.clone(), at: 0, found: take_top_hits(move best, text.trim(), s.language) }
 }

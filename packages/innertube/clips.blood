@@ -80,7 +80,7 @@ priv fn is_other_take(clip: Vec<str>, song: Vec<str>) -> bool {
 
 priv fn first_artist(artist: str) -> str {
     let out = artist.clone()
-    for mark in [",", " & ", " and ", " feat", " x "] { out = out.split(mark)[0].clone() }
+    for mark in [",", " & ", " and ", " ve ", " feat", " x "] { out = out.split(mark)[0].clone() }
     out.trim()
 }
 

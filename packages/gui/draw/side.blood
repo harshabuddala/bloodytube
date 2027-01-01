@@ -3,9 +3,9 @@ namespace gui
 priv fn ways(s: State) -> Vec<Entry> {
     let page = s.core.page
     [
-        Entry { key: "home", sign: "home", label: "Home", on: page == .Home, msg: .Go(.Home) },
-        Entry { key: "liked", sign: if page == .Liked { "heart" } else { "hollow" }, label: "Liked Songs", on: page == .Liked, msg: .Go(.Liked) },
-        Entry { key: "saved", sign: "save", label: "Downloads", on: page == .Saved, msg: .Go(.Saved) },
+        Entry { key: "home", sign: "home", label: s.label("Home"), on: page == .Home, msg: .Go(.Home) },
+        Entry { key: "liked", sign: if page == .Liked { "heart" } else { "hollow" }, label: s.label("Liked Songs"), on: page == .Liked, msg: .Go(.Liked) },
+        Entry { key: "saved", sign: "save", label: s.label("Downloads"), on: page == .Saved, msg: .Go(.Saved) },
     ]
 }
 
@@ -21,7 +21,7 @@ fn draw_side(mut v: ui.View<Msg>, look: Covers, s: State) {
         v.col("nav", ui.Box { h: px(NAV_H), gap: NAV_GAP, pad: ui.Insets.xy(SIDE_EDGE, 0.0) }) { v =>
             for way in ways(s) { draw_entry(mut v, look, way, open) }
         }
-        draw_column_title(mut v, "Your library", 21.0, open)
+        draw_column_title(mut v, s.label("Your library"), 21.0, open)
         let at = ui.ListAt { first, end, anchor: first, top: first.to_f32() * SIDE_ROW - s.side_off, sticky: .None, count: things.len() }
         v.list("lists", ui.Box { h: .Fill }, at) { v =>
             for i in first..end { draw_side_row(mut v, look, s, i, things[i], open) }

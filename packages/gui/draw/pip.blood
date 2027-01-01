@@ -8,7 +8,7 @@ fn draw_pip_plate(mut v: ui.View<Msg>, look: Covers) {
     v.col("plate", ui.Box { h: .Fill, gap: 14.0, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ink(RAISED)) }) }) { v =>
         v.decorative()
         sign(mut v, look, "i", "pip", 56.0, 52.0, FAINT)
-        word(mut v, "t", "Playing in picture in picture", st)
+        word(mut v, "t", look.label("Playing in picture in picture"), st)
     }
 }
 
@@ -48,9 +48,9 @@ priv fn draw_hold(mut v: ui.View<Msg>, key: str, label: str, box: ui.Box, corner
 priv fn draw_ends(mut v: ui.View<Msg>, look: Covers, key: str, left: Corner, right: Corner) {
     let box = ui.Box { w: px(GRIP_EDGE), h: px(GRIP_EDGE) }
     if hot(mut v, "l") || hot(mut v, "r") { look.over_edge.set(true) }
-    draw_hold(mut v, "l", "Resize from the $key left", box, left)
+    draw_hold(mut v, "l", if look.language == .Turkish { "Sol ${if key == "top" { "üst" } else { "alt" }} köşeden boyutlandır" } else { "Resize from the $key left" }, box, left)
     v.space()
-    draw_hold(mut v, "r", "Resize from the $key right", box, right)
+    draw_hold(mut v, "r", if look.language == .Turkish { "Sağ ${if key == "top" { "üst" } else { "alt" }} köşeden boyutlandır" } else { "Resize from the $key right" }, box, right)
 }
 
 priv fn draw_corners(mut v: ui.View<Msg>, look: Covers) {
@@ -74,14 +74,14 @@ priv fn draw_ten(mut v: ui.View<Msg>, look: Covers, key: str, name: str, label: 
 priv fn draw_float_buttons(mut v: ui.View<Msg>, look: Covers, s: State) {
     let live = s.sounding()
     v.row("top", ui.Box { h: px(44.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { v =>
-        icon(mut v, look, "home", "return", "Back to the app", Glyph { box: 34.0, size: 20.0, rgb: 0xffffff }, .Pip(.Home))
+        icon(mut v, look, "home", "return", s.label("Back to the app"), Glyph { box: 34.0, size: 20.0, rgb: 0xffffff }, .Pip(.Home))
         v.space()
-        icon(mut v, look, "shut", "close", "Close", Glyph { box: 34.0, size: 18.0, rgb: 0xffffff }, .Pip(.Shut))
+        icon(mut v, look, "shut", "close", s.label("Close"), Glyph { box: 34.0, size: 18.0, rgb: 0xffffff }, .Pip(.Shut))
     }
     v.row("mid", ui.Box { h: .Fill, gap: 18.0, align: .Center, justify: .Center }) { v =>
-        draw_ten(mut v, look, "back", "ten-back", "Back 10 seconds", -10)
-        icon(mut v, look, "play", if live { "pause" } else { "play" }, if live { "Pause" } else { "Play" }, Glyph { box: 52.0, size: 34.0, rgb: 0xffffff }, .Tube(.Press))
-        draw_ten(mut v, look, "on", "ten-on", "Forward 10 seconds", 10)
+        draw_ten(mut v, look, "back", "ten-back", s.label("Back 10 seconds"), -10)
+        icon(mut v, look, "play", if live { "pause" } else { "play" }, if live { s.label("Pause") } else { s.label("Play") }, Glyph { box: 52.0, size: 34.0, rgb: 0xffffff }, .Tube(.Press))
+        draw_ten(mut v, look, "on", "ten-on", s.label("Forward 10 seconds"), 10)
     }
     v.spacer("foot", .Fill, px(41.0))
     draw_thin_line(mut v, s, s.floating.w)
@@ -94,7 +94,7 @@ fn draw_float(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.stack("float", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(ink(0x000000)), radius: FLOAT_ROUND, clip_children: true }) }) { v =>
         draw_small_film(mut v, s, s.floating.w, s.floating.h)
         if s.floating.over { v.rect("shade", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(ink_a(0x000000, 0.5)) }) }) }
-        draw_hold(mut v, "hold", "Move the window", ui.Box { h: .Fill }, .Middle)
+        draw_hold(mut v, "hold", s.label("Move the window"), ui.Box { h: .Fill }, .Middle)
         if s.floating.over { v.col("over", ui.Box { h: .Fill, gap: 0.0 }) { v => draw_float_buttons(mut v, look, s) } }
         draw_corners(mut v, look)
     }
@@ -115,16 +115,16 @@ priv fn draw_mini_foot(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
     let x = s.tube.watch.video
     v.row("foot", ui.Box { h: .Fill, gap: 2.0, align: .Center, pad: pad(14.0, 0.0, 8.0, 0.0) }) { v =>
         v.stack("words", ui.Box { w: px(w - 134.0), h: .Fill }) { v =>
-            unseen(mut v, "b", "Back to the video", bare(), .Tube(.Show))
+            unseen(mut v, "b", s.label("Back to the video"), bare(), .Tube(.Show))
             v.col("in", ui.Box { h: .Fill, gap: 0.0, justify: .Center }) { v =>
                 v.decorative()
                 line(mut v, "t", x.title, .Fill, type_of(14.0, MEDIUM, PALE))
                 line(mut v, "b", x.by, .Fill, type_of(12.5, REGULAR, GREY))
             }
         }
-        icon(mut v, look, "play", if live { "pause" } else { "play" }, if live { "Pause video" } else { "Play video" }, Glyph { box: 36.0, size: 20.0, rgb: PALE }, .Tube(.Press))
-        icon(mut v, look, "next", "next", "Next video", Glyph { box: 36.0, size: 18.0, rgb: PALE }, .Core(.Next))
-        icon(mut v, look, "shut", "close", "Close the video", Glyph { box: 36.0, size: 17.0, rgb: PALE }, .Pip(.Drop))
+        icon(mut v, look, "play", if live { "pause" } else { "play" }, if live { s.label("Pause video") } else { s.label("Play video") }, Glyph { box: 36.0, size: 20.0, rgb: PALE }, .Tube(.Press))
+        icon(mut v, look, "next", "next", s.label("Next video"), Glyph { box: 36.0, size: 18.0, rgb: PALE }, .Core(.Next))
+        icon(mut v, look, "shut", "close", s.label("Close the video"), Glyph { box: 36.0, size: 17.0, rgb: PALE }, .Pip(.Drop))
     }
 }
 
@@ -138,7 +138,7 @@ fn draw_mini(mut v: ui.View<Msg>, look: Covers, s: State) {
         v.col("box", ui.Box { w: px(w), h: px(h + MINI_FOOT), gap: 0.0, style: v.style(st) }) { v =>
             v.stack("top", ui.Box { h: px(h), style: v.style(ui.Style { bg: .Some(ink(0x000000)) }) }) { v =>
                 draw_small_film(mut v, s, w, h)
-                unseen(mut v, "b", "Back to the video", bare(), .Tube(.Show))
+                unseen(mut v, "b", s.label("Back to the video"), bare(), .Tube(.Show))
             }
             draw_thin_line(mut v, s, w)
             draw_mini_foot(mut v, look, s, w)

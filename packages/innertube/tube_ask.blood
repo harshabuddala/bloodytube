@@ -4,27 +4,27 @@ pub const TUBE: str = "https://www.youtube.com"
 
 priv const PAGE_PART: str = "this page"
 
-priv fn tube_context() -> WebContext { WebContext { client: WebClient { clientName: "WEB", clientVersion: "2.20261201.01.00" } } }
+priv fn tube_context(lang: core.Language) -> WebContext { WebContext { client: WebClient { hl: lang.code(), clientName: "WEB", clientVersion: "2.20261201.01.00" } } }
 
 @derive(std.Json)
 priv struct TubeSearch {
-    context: WebContext = tube_context()
+    context: WebContext
     query: str
     params: str
 }
 
 @derive(std.Json)
 priv struct TubeNext {
-    context: WebContext = tube_context()
+    context: WebContext
     videoId: str
 }
 
 @derive(std.Json)
-priv struct GuideBody { context: WebContext = tube_context() }
+priv struct GuideBody { context: WebContext }
 
 @derive(std.Json)
 priv struct FanBody {
-    context: WebContext = tube_context()
+    context: WebContext
     channelIds: Vec<str>
 }
 
@@ -40,18 +40,18 @@ priv fn feed_from(raw: Vec<u8>, verb: str) -> TubeFeed fails { Error } {
 }
 
 pub fn tube_search(account: Account, query: str, params: str) -> TubeFeed needs { http.Client, std.sys.Clock } fails { Error } {
-    feed_from(ask_tube(account, "search", std.json.encode(TubeSearch { query: query.clone(), params: params.clone() }))?, "search")?
+    feed_from(ask_tube(account, "search", std.json.encode(TubeSearch { context: tube_context(account.language), query: query.clone(), params: params.clone() }))?, "search")?
 }
 
 pub fn tube_more(account: Account, next: str) -> TubeFeed needs { http.Client, std.sys.Clock } fails { Error } {
     let parts = next.split(" ")
     if parts.len() != 2 { fail change_in(PAGE_PART) }
-    feed_from(ask_tube(account, parts[0], std.json.encode(MoreBody { context: tube_context(), continuation: parts[1].clone() }))?, parts[0])?
+    feed_from(ask_tube(account, parts[0], std.json.encode(MoreBody { context: tube_context(account.language), continuation: parts[1].clone() }))?, parts[0])?
 }
 
 pub fn tube_page(account: Account, id: str, params: str) -> (TubeHead, TubeFeed) needs { http.Client, std.sys.Clock } fails { Error } {
-    let plain = std.json.encode(BrowseBody { context: tube_context(), browseId: id.clone() })
-    let body = if params.is_empty() { plain } else { std.json.encode(MoodBody { context: tube_context(), browseId: id.clone(), params: params.clone() }) }
+    let plain = std.json.encode(BrowseBody { context: tube_context(account.language), browseId: id.clone() })
+    let body = if params.is_empty() { plain } else { std.json.encode(MoodBody { context: tube_context(account.language), browseId: id.clone(), params: params.clone() }) }
     let raw = ask_tube(account, "browse", body)?
     let head = parse_tube_head(raw.view_of(), id)
     if parse_tube_feed(raw.view_of()) is .None { fail change_in(PAGE_PART) }
@@ -59,24 +59,24 @@ pub fn tube_page(account: Account, id: str, params: str) -> (TubeHead, TubeFeed)
 }
 
 pub fn tube_guide(account: Account) -> TubeFeed needs { http.Client, std.sys.Clock } fails { Error } {
-    let raw = ask_tube(account, "guide", std.json.encode(GuideBody {}))?
+    let raw = ask_tube(account, "guide", std.json.encode(GuideBody { context: tube_context(account.language) }))?
     let .Some(feed) = parse_tube_guide(raw.view_of()) else { fail change_in("your lists") }
     feed
 }
 
 pub fn tube_watch(account: Account, id: str) -> TubeWatch needs { http.Client, std.sys.Clock } fails { Error } {
-    let raw = ask_tube(account, "next", std.json.encode(TubeNext { videoId: id.clone() }))?
+    let raw = ask_tube(account, "next", std.json.encode(TubeNext { context: tube_context(account.language), videoId: id.clone() }))?
     let .Some(w) = parse_tube_watch(raw.view_of(), id) else { fail change_in("this video") }
     if !w.ahead.next.is_empty() { w.ahead.next = "next ${w.ahead.next}" }
     w
 }
 
 pub fn tube_talk(account: Account, token: str) -> TubeTalk needs { http.Client, std.sys.Clock } fails { Error } {
-    let raw = ask_tube(account, "next", std.json.encode(MoreBody { context: tube_context(), continuation: token.clone() }))?
+    let raw = ask_tube(account, "next", std.json.encode(MoreBody { context: tube_context(account.language), continuation: token.clone() }))?
     let .Some(talk) = parse_tube_talk(raw.view_of()) else { fail change_in("the comments") }
     talk
 }
 
 pub fn tube_follow(account: Account, channel: str, on: bool) needs { http.Client, std.sys.Clock } fails { Error } {
-    let _ = ask_tube(account, if on { "subscription/subscribe" } else { "subscription/unsubscribe" }, std.json.encode(FanBody { channelIds: [channel.clone()] }))?
+    let _ = ask_tube(account, if on { "subscription/subscribe" } else { "subscription/unsubscribe" }, std.json.encode(FanBody { context: tube_context(account.language), channelIds: [channel.clone()] }))?
 }

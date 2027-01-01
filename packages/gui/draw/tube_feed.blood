@@ -5,12 +5,12 @@ fn draw_still(mut v: ui.View<Msg>, look: Covers, key: str, x: core.Video, w: f32
     v.stack(key, ui.Box { w: px(w), h: px(h), style: v.style(ui.Style { radius: if w > 200.0 { 12.0 } else { 8.0 }, clip_children: true, bg: .Some(ink(CHIP)) }) }) { v =>
         v.decorative()
         if !id.is_none() { v.image("i", ui.Size { w, h }, id) }
-        draw_length(mut v, x)
+        draw_length(mut v, look, x)
     }
 }
 
-priv fn draw_length(mut v: ui.View<Msg>, x: core.Video) {
-    let text = if x.live { "LIVE" } else if x.kind == .Short { "SHORT" } else { x.length.clone() }
+priv fn draw_length(mut v: ui.View<Msg>, look: Covers, x: core.Video) {
+    let text = if x.live { look.label("LIVE") } else if x.kind == .Short { look.label("SHORT") } else { x.length.clone() }
     if text.is_empty() { return }
     let bg = if x.live { ink(RED) } else { ink_a(0x000000, 0.8) }
     v.col("low", ui.Box { h: .Fill, align: .End, justify: .End, pad: ui.Insets.xy(7.0, 7.0) }) { v =>
@@ -41,7 +41,7 @@ priv fn draw_video_card(mut v: ui.View<Msg>, look: Covers, s: State, x: core.Vid
         v.row("low", ui.Box { h: px(100.0), gap: 0.0 }) { v =>
             if face > 0.0 { draw_channel_face(mut v, look, x.by, x.by_id, x.face, 36.0); v.spacer("g", px(12.0), px(1.0)) }
             v.stack("words", ui.Box { w: px(w - face), h: px(86.0) }) { v =>
-                unseen(mut v, "b", "Watch ${x.title}", bare(), open)
+                unseen(mut v, "b", if s.core.language == .Turkish { "${x.title} videosunu izle" } else { "Watch ${x.title}" }, bare(), open)
                 draw_card_words(mut v, x, w - face)
             }
         }
@@ -52,7 +52,7 @@ fn draw_channel_face(mut v: ui.View<Msg>, look: Covers, name: str, id: str, url:
     v.stack("face", ui.Box { w: px(size), h: px(size) }) { v =>
         portrait(mut v, look, "p", url, name, size)
         if id.is_empty() { return }
-        unseen(mut v, "b", "Channel $name", ui.Style { corners: .Circle, hover_bg: .Some(white(0.12)), ..bare() }, .Tube(.Visit(channel_spot(id, name))))
+        unseen(mut v, "b", if look.language == .Turkish { "$name kanalı" } else { "Channel $name" }, ui.Style { corners: .Circle, hover_bg: .Some(white(0.12)), ..bare() }, .Tube(.Visit(channel_spot(id, name))))
     }
 }
 
@@ -107,16 +107,17 @@ priv fn draw_feed_row(mut v: ui.View<Msg>, look: Covers, s: State, row: u64, h: 
 priv fn draw_chips(mut v: ui.View<Msg>, s: State) {
     let here = s.tube.here.spot
     v.row("chips", ui.Box { h: .Fill, gap: 10.0, align: .Center, style: v.style(ui.Style { clip_children: true }) }) { v =>
-        draw_chip(mut v, "all", "All", here.kind == .Home, 34.0, .Tube(.Visit(Spot {})))
-        for t in topics() { draw_chip(mut v, t.name, t.name, here.kind == .Topic && here.name == t.name, 34.0, .Tube(.Visit(t.spot()))) }
+        draw_chip(mut v, "all", s.label("All"), here.kind == .Home, 34.0, .Tube(.Visit(Spot {})))
+        for t in topics() { draw_chip(mut v, t.name, s.label(t.name), here.kind == .Topic && here.name == t.name, 34.0, .Tube(.Visit(t.spot()))) }
     }
 }
 
 fn State.spot_title(s: State) -> str {
     match s.tube.here.spot.kind {
-        .Follows => "Subscriptions"
-        .Past => "Watch history"
-        .Likes => "Liked videos"
+        .Follows => s.label("Subscriptions")
+        .Past => s.label("Watch history")
+        .Likes => s.label("Liked videos")
+        .Topic => s.label(s.tube.here.spot.name)
         _ => s.tube.here.spot.name.clone()
     }
 }
@@ -129,14 +130,14 @@ priv fn State.channel(s: State) -> core.Video {
 priv const FOLLOW_H: f32 = 36.0
 
 fn draw_follow(mut v: ui.View<Msg>, s: State, x: core.Video) {
-    if s.follows(x.id) { return draw_chip(mut v, "follow", "Subscribed", false, FOLLOW_H, .Tube(.Follow(x.clone()))) }
-    let w = std.f32.round(text_w("Subscribe", 14.5) * 1.05 + 36.0)
+    if s.follows(x.id) { return draw_chip(mut v, "follow", s.label("Subscribed"), false, FOLLOW_H, .Tube(.Follow(x.clone()))) }
+    let w = std.f32.round(text_w(s.label("Subscribe"), 14.5) * 1.05 + 36.0)
     v.stack("follow", ui.Box { w: px(w), h: px(FOLLOW_H) }) { v =>
-        unseen(mut v, "b", "Subscribe", capsule(BLOOD, 0xc90f29), .Tube(.Follow(x.clone())))
+        unseen(mut v, "b", s.label("Subscribe"), capsule(BLOOD, 0xc90f29), .Tube(.Follow(x.clone())))
         if s.drips() { v.stack("wet", ui.Box { w: px(w), h: px(FOLLOW_H) }) { v => v.decorative(); drip_box(mut v, w, FOLLOW_H, FOLLOW_H * 0.5, 5.0, s.wet.ms) } }
         v.row("in", ui.Box { h: .Fill, align: .Center }) { v =>
             v.decorative()
-            v.text_box("t", "Subscribe", .Fill, px(21.0), v.style(ui.Style { color: .Some(ink(0xffffff)), font: ui.Font.aligned(14.5, HALF, .Center) }))
+            v.text_box("t", s.label("Subscribe"), .Fill, px(21.0), v.style(ui.Style { color: .Some(ink(0xffffff)), font: ui.Font.aligned(14.5, HALF, .Center) }))
         }
     }
 }
@@ -162,7 +163,7 @@ priv fn draw_channel_head(mut v: ui.View<Msg>, look: Covers, s: State) {
             }
         }
         v.row("tabs", ui.Box { h: px(48.0), gap: 10.0, align: .Center }) { v =>
-            for t in s.tube.here.head.tabs { draw_chip(mut v, t.name, t.name, t.params == s.tube.here.spot.params, 32.0, .Tube(.Tab(t.params.clone()))) }
+            for t in s.tube.here.head.tabs { draw_chip(mut v, t.name, s.label(t.name), t.params == s.tube.here.spot.params, 32.0, .Tube(.Tab(t.params.clone()))) }
         }
     }
 }
@@ -179,11 +180,11 @@ priv fn draw_feed_head(mut v: ui.View<Msg>, look: Covers, s: State) {
 
 priv fn State.empty_words(s: State) -> str {
     match s.tube.here.spot.kind {
-        .Follows => "Videos from channels you subscribe to show up here"
-        .Past => "Videos you watch show up here"
-        .Likes => "Videos you like show up here"
-        .Found => "Nothing found for “${s.tube.here.spot.id}”"
-        _ => "There is nothing to show here"
+        .Follows => s.label("Videos from channels you subscribe to show up here")
+        .Past => s.label("Videos you watch show up here")
+        .Likes => s.label("Videos you like show up here")
+        .Found => s.no_results(s.tube.here.spot.id)
+        _ => s.label("There is nothing to show here")
     }
 }
 
@@ -191,9 +192,9 @@ priv fn draw_feed_end(mut v: ui.View<Msg>, s: State, h: f32) {
     v.col("end", ui.Box { h: px(h), gap: 14.0, align: .Center, justify: .Center }) { v =>
         if s.tube.here.loading { return spinner(mut v, "w", 48.0, GREY) }
         if !s.tube.here.items.is_empty() { return }
-        let bad = s.tube.here.trouble
+        let bad = s.label(s.tube.here.trouble)
         word(mut v, "n", if bad.is_empty() { s.empty_words() } else { bad }, type_of(16.0, MEDIUM, GREY))
-        if !bad.is_empty() { draw_chip(mut v, "again", "Try again", false, 36.0, .Tube(.Retry)) }
+        if !bad.is_empty() { draw_chip(mut v, "again", s.label("Try again"), false, 36.0, .Tube(.Retry)) }
     }
 }
 

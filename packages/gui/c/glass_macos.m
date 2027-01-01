@@ -2,6 +2,9 @@
 #import <QuartzCore/CAMetalLayer.h>
 #import <objc/runtime.h>
 #include <stdatomic.h>
+#import "language_macos.h"
+
+int bym_glass_turkish(void) { return bt_turkish(); }
 
 static atomic_int glass_seen = 1;
 static atomic_int main_seen = 1;
@@ -102,6 +105,7 @@ static void spare_buffers(void) {
 void bym_glass_settle(void) {
     @autoreleasepool {
         spare_buffers();
+        if (bt_turkish()) bt_watch_menu();
         [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidChangeOcclusionStateNotification
                                                        object:nil
                                                         queue:NSOperationQueue.mainQueue

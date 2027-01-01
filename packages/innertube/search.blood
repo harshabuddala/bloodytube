@@ -25,8 +25,8 @@ priv fn Kind.part(k: Kind) -> str {
     match k { .Artists => "the artists found", .Albums => "the albums found", .Playlists => "the playlists found" }
 }
 
-pub fn search_cards(query: str, kind: Kind) -> Vec<core.Card> needs { http.Client } fails { Error } {
-    let raw = post_search(SearchBody { query: query.clone(), params: kind.filter() })?
+pub fn search_cards(query: str, kind: Kind, lang: core.Language = .English) -> Vec<core.Card> needs { http.Client } fails { Error } {
+    let raw = post_search(SearchBody { context: music_context(lang), query: query.clone(), params: kind.filter() })?
     let .Some(cards) = parse_found(raw.view_of(), read_found_card) else { fail change_in(kind.part()) }
     cards
 }

@@ -61,7 +61,7 @@ fn State.take_replies(mut s: State, id: str, move talk: Option<innertube.TubeTal
     s.keep_branch(id, move b)
 }
 
-pub fn reply_words(x: innertube.Remark) -> str { if x.replies == "1" { "1 reply" } else { "${x.replies} replies" } }
+pub fn reply_words(x: innertube.Remark, lang: core.Language = .English) -> str { if lang == .Turkish { "${x.replies} yanıt" } else if x.replies == "1" { "1 reply" } else { "${x.replies} replies" } }
 
 pub fn State.talk_place(s: State) -> u64 {
     let all: Vec<u64> = [s.tube.talk.remarks.len()]
