@@ -34,17 +34,21 @@ import app.bloodytube.data.Keep
 import app.bloodytube.data.Setting
 import app.bloodytube.data.Settings
 import app.bloodytube.data.Who
+import app.bloodytube.data.YouTube
+import app.bloodytube.engine.Channel
 import app.bloodytube.play.Play
 import app.bloodytube.ui.*
+import app.bloodytube.ui.tube.words
 import app.bloodytube.update.Stage
 import app.bloodytube.update.Updates
 import app.bloodytube.update.updateOpen
 import coil3.SingletonImageLoader
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Asking { SignOut, ClearHistory, Quality, Licences }
+private enum class Asking { SignOut, Channel, ClearHistory, Quality, Licences }
 
 @Composable
 fun SettingsScreen(pad: PaddingValues) {
@@ -57,7 +61,7 @@ fun SettingsScreen(pad: PaddingValues) {
             Text("Settings", Modifier.padding(start = 8.dp).semantics { heading() }, style = Type.Title)
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
-            item("account", "section") { Section("Account"); AccountRows { asking = Asking.SignOut } }
+            item("account", "section") { Section("Account"); AccountRows({ asking = Asking.Channel }) { asking = Asking.SignOut } }
             item("playback", "section") {
                 Section("Playback")
                 if (canShrink) {
@@ -88,6 +92,7 @@ fun SettingsScreen(pad: PaddingValues) {
     val close = { asking = null }
     when (asking) {
         Asking.SignOut -> Confirm("Sign out?", "Your subscriptions, playlists and likes stay in your Google account.", "Sign out", close) { Account.signOut() }
+        Asking.Channel -> ChannelSheet(close)
         Asking.ClearHistory -> Confirm("Clear history on this phone?", "This cannot be undone. History in your Google account is not changed.", "Clear", close) { Keep.clearHistory() }
         Asking.Quality -> QualitySheet(close)
         Asking.Licences -> LicencesSheet(close)
@@ -98,7 +103,7 @@ fun SettingsScreen(pad: PaddingValues) {
 // Account
 
 @Composable
-private fun AccountRows(onSignOut: () -> Unit) {
+private fun AccountRows(onChannel: () -> Unit, onSignOut: () -> Unit) {
     val who by Account.who.collectAsState()
     when (val w = who) {
         Who.Guest -> PlainRow("Sign in with Google", "See your subscriptions, playlists and likes") { Nav.go(Spot.SignIn) }
@@ -110,7 +115,42 @@ private fun AccountRows(onSignOut: () -> Unit) {
                     if (w.profile.handle.isNotEmpty()) Text(w.profile.handle, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
+            PlainRow("Channel", "Choose which channel of your Google account to use", onChannel)
             PlainRow("Sign out", onPress = onSignOut)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChannelSheet(onClose: () -> Unit) {
+    var turn by remember { mutableIntStateOf(0) }
+    var channels by remember { mutableStateOf<List<Channel>?>(null) }
+    var trouble by remember { mutableStateOf("") }
+    val current by Account.channel.collectAsState()
+    LaunchedEffect(turn) {
+        trouble = ""
+        try { channels = YouTube.channels() } catch (e: CancellationException) { throw e } catch (e: Exception) { trouble = words(e) }
+    }
+    ModalBottomSheet(onClose, containerColor = Ink.Raised) {
+        LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+            item("title", "title") { SheetTitle("Channel", "Home, library, likes and subscriptions follow the channel you choose.") }
+            val all = channels
+            if (trouble.isNotEmpty()) item("trouble", "row") { PlainRow("Try again", trouble) { turn++ } }
+            else if (all == null) item("wait", "row") { PlainRow("Looking for your channels") }
+            else items(all, { it.pageId }, { "channel" }) { one ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp).selectable(one.pageId == current, role = Role.RadioButton) { Account.switch(one); onClose() }.padding(horizontal = 20.dp, vertical = 8.dp),
+                    Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+                ) {
+                    RadioButton(one.pageId == current, null)
+                    Face(one.who.photo, one.who.name, 40.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(one.who.name, style = Type.Head, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (one.who.handle.isNotEmpty()) Text(one.who.handle, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
         }
     }
 }

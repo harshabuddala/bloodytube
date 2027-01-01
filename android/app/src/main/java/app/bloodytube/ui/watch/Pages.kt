@@ -33,7 +33,7 @@ internal object Pages {
         override fun removeEldestEntry(eldest: Map.Entry<String, WatchHeld>) = size > MOST
     }
 
-    fun of(id: String): WatchHeld = kept.getOrPut("$id ${Account.cookie.hashCode()}") { WatchHeld(id) }
+    fun of(id: String): WatchHeld = kept.getOrPut("$id ${Account.session.hashCode()}") { WatchHeld(id) }
 }
 
 @Stable
@@ -112,16 +112,16 @@ internal class TalkHeld(token: String) {
 
 /** Channels the signed-in account follows; [ids] is null until YouTube has answered. */
 internal object Follows {
-    private var cookie = ""
+    private var owner = ""
     var ids by mutableStateOf<Set<String>?>(null); private set
 
     suspend fun load() {
-        val mine = Account.cookie
-        if (mine.isEmpty() || (mine == cookie && ids != null)) return
-        cookie = mine
+        val mine = Account.session
+        if (mine.isEmpty() || (mine == owner && ids != null)) return
+        owner = mine
         ids = null
         val got = attempt({}) { YouTube.guide().items }
-        if (cookie == mine) ids = got.orEmpty().filter { it.kind == VideoKind.Channel }.mapTo(HashSet()) { it.id }
+        if (owner == mine) ids = got.orEmpty().filter { it.kind == VideoKind.Channel }.mapTo(HashSet()) { it.id }
     }
 
     fun mark(id: String, on: Boolean) { ids = ids.orEmpty().let { if (on) it + id else it - id } }

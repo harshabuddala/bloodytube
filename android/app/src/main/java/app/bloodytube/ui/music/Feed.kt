@@ -88,7 +88,7 @@ internal class Feed<T>(private val key: ((T) -> Any)? = null, private val after:
 
 /** The pages visited last, so going back does not ask again. Emptied when the account changes. */
 internal object Held {
-    fun account() = if (Account.signedIn) Account.cookie.hashCode() else 0
+    fun account() = if (Account.signedIn) Account.session.hashCode() else 0
 
     private const val MOST = 24
     private val feeds = object : LinkedHashMap<String, Feed<*>>(MOST, 0.75f, true) {

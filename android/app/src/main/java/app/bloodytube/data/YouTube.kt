@@ -10,7 +10,7 @@ object YouTube {
     const val THIS_WEEK = "EgQIAxAB"
     const val VIDEOS_TAB = "EgZ2aWRlb3PyBgQKAjoA"
 
-    private fun mine(vararg more: Pair<String, Any>): Map<String, Any> = mapOf("cookie" to Account.cookie) + more
+    private fun mine(vararg more: Pair<String, Any>): Map<String, Any> = mapOf("cookie" to Account.cookie, "page_id" to Account.pageId) + more
     private suspend fun obj(op: String, vararg more: Pair<String, Any>) = Engine.ask(op, mine(*more)) as JSONObject
     private suspend fun list(op: String, vararg more: Pair<String, Any>) = Engine.ask(op, mine(*more)) as JSONArray
 
@@ -43,4 +43,6 @@ object YouTube {
     suspend fun likes(next: String = ""): Songs = obj("likes", "next" to next).songs()
     suspend fun rate(id: String, liked: Boolean) { Engine.ask("rate", mine("id" to id, "on" to liked)) }
     suspend fun profile(): Profile = obj("profile").profile()
+    /** Every channel of the signed-in Google account. */
+    suspend fun channels(): List<Channel> = list("channels").read { it.channel() }
 }
