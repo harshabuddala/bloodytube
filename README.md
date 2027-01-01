@@ -89,6 +89,7 @@ The Mac app opens on YouTube. The **YouTube | Music** switch at the top right, o
 - Signed in, likes and subscriptions are also sent to your account. What you watch here is not added to YouTube's own history.
 - The gear on the picture holds speed, quality, captions, loop and autoplay. Hold `Space` or the mouse button on the picture to play at double speed; let go to return.
 - Times in a description or a comment jump to that moment, and three or more of them in the description become chapters.
+- On the desktop Music home page, pick a song in **Listen again** to start its radio. Songs you add to the queue play before the recommendations. Albums and playlists keep their own order.
 - A dislike is kept on your computer only.
 - Live streams play up to 1080p. `LIVE` is red at the newest moment; drag the bar to go back as far as the channel allows, and press `LIVE` to return. They cannot be downloaded.
 

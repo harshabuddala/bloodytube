@@ -1,0 +1,67 @@
+namespace gui
+
+priv fn radio_shelf(title: str) -> State {
+    let s = State {}
+    let picks: Vec<core.Pick> = [
+        .Song(core.Track { id: "first", title: "First" }),
+        .Card(core.Card { id: "album", title: "A record" }),
+        .Song(core.Track { id: "seed", title: "Seed" }),
+        .Song(core.Track { id: "last", title: "Last" }),
+    ]
+    hear(mut s, .HomeLoaded { mood: "", moods: [], shelves: [core.Feed { title: title.clone(), picks }] })
+    s
+}
+
+test "Listen again starts a station based on the tapped song" {
+    for title in ["Listen again", "Listen Again", "Tekrar dinle", "Yeniden dinleyin", "TEKRAR DİNLE"] {
+        let s = radio_shelf(title)
+        let x = s.shelf_thing(0, 2)
+        assert x.press("spot") == x.tap("spot")
+        on(mut s, x.press("spot"), mut ui.Cmds.new<Msg>())
+        assert s.core.now_id() == "seed" && s.core.queue.items.len() == 1
+        assert s.errands.contains(.Core(.FetchRadio { video_id: "seed" }))
+        assert !s.errands.contains(.Core(.FetchNext { video_id: "seed" }))
+        hear(mut s, .RadioLoaded { video_id: "seed", tracks: [core.Track { id: "seed" }, core.Track { id: "related" }] })
+        assert s.errands.contains(.Core(.Prefetch { video_id: "related" }))
+        hear(mut s, .AudioTick { take: s.core.play.take, status: .Ended, pos_ms: 5000, dur_ms: 5000 })
+        assert s.core.now_id() == "related"
+    }
+}
+
+test "Listen again leaves album cards and other home sections alone" {
+    let s = radio_shelf("Listen again")
+    assert s.shelf_thing(0, 1).play is .Card(card) && card.id == "album"
+    let other = radio_shelf("A collection")
+    on(mut other, other.shelf_thing(0, 2).tap("spot"), mut ui.Cmds.new<Msg>())
+    assert other.core.queue.items.len() == 3 && other.core.now_id() == "seed"
+    assert other.errands.contains(.Core(.FetchNext { video_id: "seed" }))
+    tell_core(mut other, .Next)
+    assert other.core.now_id() == "last"
+}
+
+test "Listen again suggestions stay quiet after switching to the video side during a skip" {
+    let s = radio_shelf("Listen again")
+    on(mut s, s.shelf_thing(0, 2).tap("spot"), mut ui.Cmds.new<Msg>())
+    tell_core(mut s, .Next)
+    assert s.core.queue.station is .Waiting(_)
+    on(mut s, .Tube(.Switch), mut ui.Cmds.new<Msg>())
+    hear(mut s, .RadioLoaded { video_id: "seed", tracks: [core.Track { id: "related" }] })
+    assert s.tube.on && !s.sounding() && s.core.now_id() == "seed"
+    assert !s.core.queue.upcoming(1).is_empty()
+}
+
+test "Listen again play button turns a restored song into a station and keeps its position" {
+    let s = radio_shelf("Listen again")
+    let idx = s.core.lib.by_id.lookup("seed") ?? 0
+    s.core.queue.start([idx], 0)
+    s.core.play.track = .Some(idx)
+    s.core.play.pos_ms = 12000
+    let button = s.shelf_thing(0, 2).press("spot")
+    on(mut s, button, mut ui.Cmds.new<Msg>())
+    assert s.core.play.pos_ms == 12000
+    assert s.errands.contains(.Core(.FetchRadio { video_id: "seed" }))
+    s.core.play.status = .Playing
+    assert s.shelf_thing(0, 2).press("spot") == .Press { spot: "spot", play: .Toggle }
+    s.core.play.status = .Paused
+    assert s.shelf_thing(0, 2).press("spot") == .Press { spot: "spot", play: .Toggle }
+}

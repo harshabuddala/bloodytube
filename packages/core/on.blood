@@ -8,6 +8,7 @@ pub enum Msg {
     MoveSelection(i64),
     ActivateSelected,
     PlayTrack(u32),
+    PlayRadio(u32),
     PlayIndexInPage(u64),
     QueueSelected,
     TogglePlay,
@@ -56,6 +57,7 @@ pub enum Msg {
     SearchFailed(str),
     SearchFound { query: str, shelves: Vec<Feed>, fault: str },
     NextLoaded { video_id: str, tracks: Vec<Track> },
+    RadioLoaded { video_id: str, tracks: Vec<Track> },
     LyricsLoaded { result: LyricsResult },
     StreamResolved { track_idx: u32, video_id: str, info: StreamInfo },
     StreamFailed { track_idx: u32, reason: str },
@@ -96,9 +98,17 @@ priv fn show_track(mut s: State, idx: u32, at_ms: u64) -> Option<str> {
 priv fn ask_about(mut s: State, vid: str) {
     if s.tube.on { return }
     if s.play.track is .Some(idx) { seek_clip(mut s, idx) }
-    s.asks.push(.FetchNext { video_id: vid.clone() })
+    ask_queue(mut s, vid)
     s.lyrics_loading = false
     request_lyrics(mut s, vid)
+}
+
+priv fn ask_queue(mut s: State, vid: str) {
+    if s.queue.station == .Off { return s.asks.push(.FetchNext { video_id: vid.clone() }) }
+    if s.queue.station is .Waiting(seed) { s.queue.station = .Fetching(seed.clone()) }
+    if s.queue.station != .Active || s.queue.order.len() > s.queue.cursor + 3 { return }
+    s.queue.station = .Fetching(vid.clone())
+    s.asks.push(.FetchRadio { video_id: vid.clone() })
 }
 
 priv fn play_url(mut s: State, url: str, user_agent: str) {
@@ -224,12 +234,22 @@ priv fn resume_at(s: State, idx: u32) -> u64 {
 
 priv fn unless_over(pos_ms: u64, dur_ms: u64) -> u64 { if dur_ms == 0 || pos_ms + 3000 < dur_ms { pos_ms } else { 0 } }
 
+priv fn wait_for_station(mut s: State) {
+    if s.queue.station is .Fetching(seed) { return s.queue.station = .Waiting(seed.clone()) }
+    if s.queue.station != .Active { return }
+    let id = s.now_id()
+    if id.is_empty() { return }
+    s.queue.station = .Waiting(id.clone())
+    s.asks.push(.FetchRadio { video_id: id })
+}
+
 priv fn step_queue(mut s: State, manual: bool, forward: bool) {
     let next = if forward { s.queue.advance(manual) } else { s.queue.retreat() }
     if next is .Some(idx) {
         request_track_play(mut s, idx)
         prefetch_upcoming(mut s)
     } else {
+        if forward { wait_for_station(mut s) }
         begin_take(mut s)
         s.play.asked = false
         s.play.status = .Stopped
@@ -273,6 +293,7 @@ priv fn on_play_select(mut s: State, move msg: Msg) {
         .ActivateSelected => activate_selected(mut s)
         .PlayIndexInPage(i) => play_at_page_index(mut s, i)
         .PlayTrack(idx) => play_single(mut s, idx)
+        .PlayRadio(idx) => play_single(mut s, idx, true)
         other => on_queue_ctl(mut s, move other)
     }
 }
@@ -287,9 +308,13 @@ priv fn activate_selected(mut s: State) {
     play_at_page_index(mut s, ahead)
 }
 
-priv fn play_single(mut s: State, idx: u32) {
+priv fn play_single(mut s: State, idx: u32, radio: bool = false) {
     s.lib.mix.queued = false
     s.queue.start([idx], 0)
+    if radio {
+        s.queue.station = .Active
+        return start_track(mut s, idx, resume_at(s, idx))
+    }
     request_track_play(mut s, idx)
 }
 
@@ -419,11 +444,30 @@ priv fn on_search_failed(mut s: State, query: str) {
 }
 
 priv fn on_next_loaded(mut s: State, video_id: str, move tracks: Vec<Track>) {
-    if s.tube.on || video_id != s.now_id() || s.queue.repeat != .Off { return }
-    let ids: Vec<u32> = []
-    for t in move tracks { ids.push(s.lib.intern(move t)) }
-    s.queue.append_radio(ids)
+    if s.tube.on || video_id != s.now_id() || s.queue.repeat != .Off || s.queue.station != .Off { return }
+    add_suggestions(mut s, move tracks)
     prefetch_upcoming(mut s)
+}
+
+priv fn add_suggestions(mut s: State, move tracks: Vec<Track>) {
+    let ids: Vec<u32> = []
+    for t in move tracks {
+        let id = s.lib.intern(move t)
+        if s.queue.station == .Off || !s.queue.up_next.contains(id) { ids.push(id) }
+    }
+    s.queue.append_radio(ids)
+}
+
+priv fn on_radio_loaded(mut s: State, video_id: str, move tracks: Vec<Track>) {
+    if s.tube.on || !s.queue.station.expects(video_id) { return }
+    let waiting = s.queue.station is .Waiting(_)
+    s.queue.station = .Active
+    add_suggestions(mut s, move tracks)
+    if s.queue.upcoming(1).is_empty() {
+        if waiting { s.toast = "Nothing after this" }
+        return
+    }
+    if waiting { step_queue(mut s, true, true) } else { prefetch_upcoming(mut s) }
 }
 
 priv fn on_stream_resolved(mut s: State, video_id: str, move info: StreamInfo) {
@@ -529,6 +573,7 @@ priv fn on_stream_failed(mut s: State, track_idx: u32, move reason: str) {
 priv fn on_worker_net(mut s: State, move msg: Msg) {
     match move msg {
         .NextLoaded { video_id, tracks } => on_next_loaded(mut s, video_id, move tracks)
+        .RadioLoaded { video_id, tracks } => on_radio_loaded(mut s, video_id, move tracks)
         .LyricsLoaded { result } => on_lyrics_loaded(mut s, move result)
         other => on_search_news(mut s, move other)
     }
@@ -573,7 +618,7 @@ priv fn on_net_error(mut s: State, move detail: str) {
 }
 
 priv fn is_worker_net(msg: Msg) -> bool {
-    msg is .SearchLoaded { .. } | .SearchFailed(_) | .SearchFound { .. } | .NextLoaded { .. } | .LyricsLoaded { .. } | .MixLoaded { .. } | .MixMore { .. } | .LibraryLoaded { .. } || is_likes_msg(msg)
+    msg is .SearchLoaded { .. } | .SearchFailed(_) | .SearchFound { .. } | .NextLoaded { .. } | .RadioLoaded { .. } | .LyricsLoaded { .. } | .MixLoaded { .. } | .MixMore { .. } | .LibraryLoaded { .. } || is_likes_msg(msg)
 }
 
 priv fn is_worker_media(msg: Msg) -> bool {
@@ -597,7 +642,7 @@ priv fn is_transport_msg(msg: Msg) -> bool {
 }
 
 priv fn is_play_select_msg(msg: Msg) -> bool {
-    msg is .ActivateSelected | .PlayIndexInPage(_) | .PlayTrack(_) | .QueueSelected | .ToggleShuffle | .CycleRepeat
+    msg is .ActivateSelected | .PlayIndexInPage(_) | .PlayTrack(_) | .PlayRadio(_) | .QueueSelected | .ToggleShuffle | .CycleRepeat
 }
 
 priv fn is_likes_search_msg(msg: Msg) -> bool {

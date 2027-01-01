@@ -71,6 +71,7 @@ pub fn State.tube_id(s: State) -> str {
 }
 
 priv fn trade_sides(mut s: State) {
+    if s.queue.station is .Fetching(_) | .Waiting(_) { s.queue.station = .Active }
     let resting = s.session()
     let Session { queue, track, pos_ms, dur_ms } = std.mem.replace(mut s.tube.kept, resting)
     s.tube.on = !s.tube.on
@@ -90,6 +91,7 @@ priv fn trade_sides(mut s: State) {
 }
 
 priv fn rest(mut s: State) {
+    if s.queue.station is .Waiting(seed) { s.queue.station = .Fetching(seed.clone()) }
     if s.play.status == .Playing { return toggle_play(mut s) }
     if s.play.status != .Loading { return }
     begin_take(mut s)

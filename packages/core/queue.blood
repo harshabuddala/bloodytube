@@ -1,7 +1,18 @@
 namespace core
 
 @derive(Eq, std.Json)
+pub enum Station { Off, Active, Fetching(str), Waiting(str) }
+
+fn Station.expects(station: Station, id: str) -> bool {
+    match station {
+        .Fetching(seed) | .Waiting(seed) => seed == id
+        _ => false
+    }
+}
+
+@derive(Eq, std.Json)
 pub struct Queue {
+    pub station: Station = .Off
     pub items: Vec<u32> = []
     pub up_next: Vec<u32> = []
     pub order: Vec<u64> = []
@@ -42,6 +53,7 @@ pub fn Queue.current(q: Queue) -> Option<u32> {
 }
 
 pub fn Queue.start(mut q: Queue, move list: Vec<u32>, at: u64) {
+    q.station = .Off
     q.radio = 0
     if list.is_empty() {
         q.items = []

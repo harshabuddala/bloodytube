@@ -76,6 +76,14 @@ priv struct NextBody {
 }
 
 @derive(std.Json)
+priv struct RadioBody {
+    context: WebContext = WebContext {}
+    videoId: str
+    playlistId: str
+    isAudioOnly: bool = true
+}
+
+@derive(std.Json)
 priv struct MixBody {
     context: WebContext = WebContext {}
     playlistId: str
@@ -235,8 +243,15 @@ pub fn rate_song(account: Account, video_id: str, liked: bool) needs { http.Clie
 }
 
 pub fn fetch_next(video_id: str) -> NextResult needs { http.Client } fails { Error } {
-    let body = std.json.encode(NextBody { videoId: video_id.clone() })
-    let raw = post_json(PostSpec { url: "https://music.youtube.com/youtubei/v1/next?prettyPrint=false", body, ua: WEB_UA, origin: "https://music.youtube.com" })?
+    watch_next(std.json.encode(NextBody { videoId: video_id.clone() }))?
+}
+
+pub fn fetch_radio(video_id: str) -> NextResult needs { http.Client } fails { Error } {
+    watch_next(std.json.encode(RadioBody { videoId: video_id.clone(), playlistId: "RDAMVM$video_id" }))?
+}
+
+priv fn watch_next(body: str) -> NextResult needs { http.Client } fails { Error } {
+    let raw = post_json(PostSpec { url: "https://music.youtube.com/youtubei/v1/next?prettyPrint=false", body: body.clone(), ua: WEB_UA, origin: "https://music.youtube.com" })?
     let .Some(next) = parse_next(raw.view_of()) else { fail change_in(NEXT_PART) }
     next
 }

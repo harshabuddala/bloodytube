@@ -21,7 +21,8 @@ priv fn switch_side(mut s: State, mut cmds: ui.Cmds<Msg>) {
 fn State.put_down_music(mut s: State) { if !s.core.tube.on { s.tube.sang = s.tube.sang || s.sounding() } }
 
 priv fn State.rest_music(mut s: State) {
-    if s.core.tube.on || !s.sounding() { return }
+    if s.core.tube.on { return }
+    if !s.sounding() && !(s.core.queue.station is .Waiting(_)) { return }
     s.put_down_music()
     tell_core(mut s, .Rest)
 }
