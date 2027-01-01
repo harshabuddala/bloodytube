@@ -1383,3 +1383,64 @@ test "the mouse opens downloads from the sidebar on both sides" {
         assert(b.state.tube.here.spot.kind == .Shorts)
     }
 }
+
+test "the wheel scrolls a signed in member's youtube subscriptions" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.calm = true
+        b.state.tube.on = true
+        b.knows(.In)
+        b.state.tube.own.channels = [core.Video { id: "UC$i", kind: .Channel, title: "Channel $i" } for i in 0..71]
+        b.state.tube.own.lists = [core.Video { id: "PL$i", kind: .List, title: "List $i" } for i in 0..3]
+        b.redraw()
+        let list = guide_id().child("list")
+        assert b.shows(list.index(2))
+        assert b.state.fans().len() >= 71
+        let page = b.state.tube.here.off
+        b.send(.Wheel { x: 120.0, y: 200.0, dy: 100.0 })
+        assert b.state.tube.guide_off == 100.0
+        b.send(.Wheel { x: 120.0, y: 200.0, dy: 3.5, precise: true })
+        assert b.state.tube.guide_off == 103.5
+        b.send(.Wheel { x: 4.0, y: 200.0, dy: -103.5 })
+        assert b.state.tube.guide_off == 0.0
+        let (fx, fy) = b.middle(guide_id().child("foot"))
+        b.send(.Wheel { x: fx, y: fy, dy: 20.0 })
+        assert b.state.tube.guide_off == 20.0
+        b.state.unfold(.Channels)
+        b.redraw()
+        b.send(.Wheel { x: 120.0, y: 200.0, dy: 99_999.0 })
+        assert b.state.tube.guide_off > 1_000.0 && b.state.tube.guide_off == b.state.guide_deep()
+        assert !b.shows(list.index(2)) && b.shows(list.index(b.state.guide_rows().len() + 1))
+        b.send(.Wheel { x: 120.0, y: 200.0, dy: -99_999.0 })
+        assert b.state.tube.guide_off == 0.0 && b.shows(list.index(2))
+        assert b.state.tube.here.off == page && b.state.side_off == 0.0
+    }
+}
+
+test "the wheel scrolls the music library beside the account" {
+    provide { std.sys.Host } {
+        for account in [core.Account.Off, core.Account.Out, core.Account.In] {
+            let b = Bench.open()
+            defer b.close()
+            b.state.calm = true
+            b.knows(account)
+            assert !b.state.tube.on && b.state.side_most() > 40.0
+            let (x, y) = b.middle(side_id().child("lists"))
+            b.send(.Wheel { x, y, dy: 40.0 })
+            assert b.state.side_off == 40.0
+            b.send(.Wheel { x, y, dy: 3.5, precise: true })
+            assert b.state.side_off == 43.5
+            let (nx, ny) = b.middle(side_id().child("nav").child("liked"))
+            b.send(.Wheel { x: nx, y: ny, dy: 10.0 })
+            assert b.state.side_off == 53.5
+            if account != .Off {
+                let (ax, ay) = b.middle(account_id())
+                b.send(.Wheel { x: ax, y: ay, dy: 10.0 })
+                assert b.state.side_off == 63.5
+            }
+            b.send(.Wheel { x, y, dy: -400.0 })
+            assert b.state.side_off == 0.0 && b.state.off == 0.0
+        }
+    }
+}
