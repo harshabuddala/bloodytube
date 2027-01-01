@@ -2,6 +2,7 @@
 #import <QuartzCore/CAMetalLayer.h>
 #import <objc/runtime.h>
 #include <stdatomic.h>
+#import "background_macos.h"
 
 static atomic_int glass_seen = 1;
 static atomic_int main_seen = 1;
@@ -102,6 +103,7 @@ static void spare_buffers(void) {
 void bym_glass_settle(void) {
     @autoreleasepool {
         spare_buffers();
+        bt_prepare_window();
         [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidChangeOcclusionStateNotification
                                                        object:nil
                                                         queue:NSOperationQueue.mainQueue
