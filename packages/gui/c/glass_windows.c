@@ -1,6 +1,7 @@
 #include <stdatomic.h>
 #include <windows.h>
 #include <dwmapi.h>
+#include <shobjidl.h>
 #include <wtsapi32.h>
 
 #include "bell.h"
@@ -100,7 +101,11 @@ static int finds(WNDENUMPROC note) {
     return found;
 }
 
-void bym_glass_settle(void) { atomic_store(&window_thread, GetCurrentThreadId()); }
+// The installer gives its shortcut the same name, so Windows knows the two as one app.
+void bym_glass_settle(void) {
+    SetCurrentProcessExplicitAppUserModelID(L"local.bloodytube.app");
+    atomic_store(&window_thread, GetCurrentThreadId());
+}
 
 void bym_glass_keep_title_bar(void) {}
 

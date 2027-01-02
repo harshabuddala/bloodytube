@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+fail() { echo "package-windows: $1" >&2; exit 1; }
+
+case "$(uname -s)" in
+  MINGW* | MSYS*) ;;
+  *) fail "run this in Git Bash on Windows" ;;
+esac
+
+VERSION="${VERSION:-0.0.0}"
+[[ "$VERSION" =~ ^[0-9]{1,5}(\.[0-9]{1,5}){1,3}$ ]] || fail "VERSION must look like 1.2.3"
+STAGE=out/setup
+FFMPEG=packages/audio/out/ffmpeg
+INNO=out/inno-7.1.1
+INNO_SHA256=8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
+
+# Inno Setup's own portable mode: it stays in its folder and registers nothing.
+fetch_inno() {
+  [ -f "$INNO/ISCC.exe" ] && return
+  local setup=out/inno-setup.exe
+  curl -fsSL --retry 5 --retry-all-errors -o "$setup" \
+    https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe
+  echo "$INNO_SHA256 *$setup" | sha256sum -c - >/dev/null || { rm -f "$setup"; fail "Inno Setup is not the expected file"; }
+  MSYS2_ARG_CONV_EXCL='*' "$setup" /PORTABLE=1 /CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES "/DIR=$(cygpath -wa "$INNO")"
+  rm -f "$setup"
+}
+
+# A new Windows does not come with the C runtime the app is linked to.
+runtime() {
+  local vswhere="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+  "$vswhere" -latest -products '*' -find 'VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT\vcruntime140.dll' | tr -d '\r' | tail -1
+}
+
+mkdir -p out
+scripts/ffmpeg-windows
+fetch_inno
+
+rm -rf "$STAGE"
+mkdir -p "$STAGE"/{bin,assets}
+blood build gui.main --opt 3 -o "$STAGE/bin/BloodyTube.exe"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/signin-windows.ps1
+cp out/bloodytube-signin.exe "$FFMPEG"/bin/*.dll "$STAGE/bin/"
+crt="$(runtime)"
+[ -n "$crt" ] || fail "no vcruntime140.dll in the Visual Studio Build Tools"
+cp "$(cygpath -u "$crt")" "$STAGE/bin/"
+cp -R assets/{fonts,licenses} "$STAGE/assets/"
+cp LICENSE THIRD-PARTY.md "$FFMPEG/FFmpeg-LGPL.txt" "$STAGE/"
+
+MSYS2_ARG_CONV_EXCL='*' "$INNO/ISCC.exe" /Qp "/DVersion=$VERSION" 'windows\installer.iss'
+echo out/BloodyTube-Setup.exe
