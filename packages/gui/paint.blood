@@ -147,7 +147,7 @@ fn fixture_picture(dir: str, want: Want) -> Option<Painted> needs { std.sys.Fs }
 pub fn kept_path(cache: str, want: Want) -> str { "$cache/${cover_key(want.url)}-${want.side}${if want.tall() == want.side { "" } else { "x${want.tall()}" }}.cover" }
 
 priv fn saved_picture(want: Want) -> Option<Painted> needs { std.sys.Fs } {
-    if !want.url.starts_with("/") || !want.url.ends_with(".art") { return .None }
+    if !core.on_disk(want.url) || !want.url.ends_with(".art") { return .None }
     let .Some(bytes) = (try std.sys.Fs.read(want.url)).ok() else { return .None }
     (try paint_bytes(bytes.view_of(), want)).ok()
 }

@@ -74,7 +74,7 @@ pub fn Line.to(url: str, user_agent: str) -> Line { Line { url: url.clone(), use
 
 pub fn Line.next(mut l: Line, from: u64, end: u64) -> Vec<u8> needs { http.Client, std.sys.Clock, std.tasks.Tasks } fails { Snag } { l.ask_patiently(from, end)? }
 
-priv fn Line.on_disk(l: Line) -> bool { l.url.starts_with("/") }
+priv fn Line.on_disk(l: Line) -> bool { std.path.is_abs_in(std.path.host_flavor(), l.url) }
 
 priv fn Line.size(l: Line) -> u64 needs { std.sys.Fs } {
     if !l.on_disk() { return size_in(l.url) }
