@@ -253,6 +253,7 @@ priv fn on_scroll(mut s: State, move msg: Msg) {
         .Scroll(by) => s.off = roll(s.off, by, s.main_most())
         .SideScroll(by) => s.side_off = roll(s.side_off, by, s.side_most())
         .RightScroll(by) => roll_right(mut s, by)
+        .Notch { lane, by } => s.push_coast(lane, by)
         .Resized { w, h, scale, awake } => fit_window(mut s, w, h, scale, awake)
         other => on_slip(mut s, other)
     }
@@ -260,7 +261,7 @@ priv fn on_scroll(mut s: State, move msg: Msg) {
 
 priv fn on_slip(mut s: State, msg: Msg) { if msg is .Slip { key, by, most } { s.slip(key, by, most) } }
 
-priv fn roll_right(mut s: State, by: f32) {
+fn roll_right(mut s: State, by: f32) {
     if s.sings() { return s.roll_words(by) }
     s.right_off = roll(s.right_off, by, s.right_most())
 }
@@ -377,6 +378,7 @@ priv fn on_rest(mut s: State, move msg: Msg) {
         .ToastGone(rev) => forget_toast(mut s, rev)
         .Reload => reload(mut s)
         .Sing(i) => s.sing_from(i)
+        .Louder(by) => s.turn_louder(by)
         other => on_shelf(mut s, move other)
     }
 }
@@ -442,7 +444,7 @@ priv fn on_update(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 
 priv fn is_ask(m: Msg) -> bool { m is .Ask(_) | .AskSettled(_) | .AskNow | .ClearAsk | .FocusAsk }
 
-priv fn is_scroll(m: Msg) -> bool { m is .Scroll(_) | .SideScroll(_) | .RightScroll(_) | .Resized { .. } | .Slip { .. } }
+priv fn is_scroll(m: Msg) -> bool { m is .Scroll(_) | .SideScroll(_) | .RightScroll(_) | .Notch { .. } | .Resized { .. } | .Slip { .. } }
 
 priv fn is_flow(m: Msg) -> bool { m is .GripSide(_) | .LetSide(_) | .Frame | .Verse | .Pip(_) || is_vein(m) }
 

@@ -154,5 +154,5 @@ fn draw_watch(mut v: ui.View<Msg>, look: Covers, s: State) {
             v.end_memo(move g)
         }
     }
-    rolls(mut v) { dy => .Scroll(dy) }
+    scrolls(mut v, .Page)
 }

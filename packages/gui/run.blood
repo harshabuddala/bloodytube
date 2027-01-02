@@ -294,6 +294,15 @@ priv fn show_film(mut r: ui.app.Runner<Pane, Msg>, b: Booth, mut look: Covers, m
     if changed || s.film.lost != was { r.invalidate(s.floating.at) }
 }
 
+/// A mouse's back and forward buttons.
+priv fn turn_pages(mut r: ui.app.Runner<Pane, Msg>, l: Lines, mut s: State, mut ear: audio.Ear, save: str) needs { ui.WindowHost, audio.Native, Glass, NowCenter, Bell, std.sys.Clock, std.sys.Fs } {
+    let way = Glass.take_turn()
+    while way != 0 {
+        let _ = r.send(mut s, Pane.Main, if way < 0 { Msg.Back } else { Msg.Ahead }, { mut s, move m, mut c => l.turn(mut s, move m, mut c, mut ear, save) })
+        way = Glass.take_turn()
+    }
+}
+
 priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, audio.Native, Glass, NowCenter, Bell, std.sys.Clock, std.sys.Fs } {
     Glass.settle()
     let show = Projector {}
@@ -313,6 +322,7 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
     let was_seen = false
     let ear = audio.Ear.new()
     let hears = false
+    if last_place(launch.save, s.prefs) is .Some(p) { Glass.open_at(p) }
     while !s.core.quit {
         note_visibility(l, mut s, mut was_seen)
         r.set_idle_wait_ms(if s.floating.pulling { PULL_NAP_MS } else { std.num.min(show.nap_ms(l.booth), peek.nap_ms(std.sys.Clock.now())) })
@@ -326,11 +336,13 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
         if on_windows() { mark_title_bar(s) }
         Bell.hang(r.window_handle(Pane.Main))
         if Bell.rung() != 0 { let _ = r.send(mut s, Pane.Main, .Pump, { mut s, move m, mut c => l.turn(mut s, move m, mut c, mut ear, launch.save) }) }
+        turn_pages(mut r, l, mut s, mut ear, launch.save)
         if s.listens() != hears { hears = !hears; audio.listen(hears) }
         sync_window(mut r, l, mut look, mut s, mut dressed)
         tend_float(mut r, mut s, mut small)
         show_film(mut r, l.booth, mut look, mut show, mut s, was_seen)
         show_peek(mut r, mut look, mut peek, mut s, s.wet.seen)
+        Glass.stay_lit(if was_seen && s.has_picture() && s.core.play.status == .Playing { 1 } else { 0 })
     }
     if dressed { 0 } else { 2 }
 }
@@ -355,6 +367,7 @@ priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Windo
             let screen = fork { video.run_deck(l.booth.deck, l.booth.cores) }
             let sound = fork { lanes.audio_worker(launch.silent, l.lanes) }
             status = window_loop(mut s, l, launch)
+            note_last_place(launch.save, s.prefs)
             l.hang_up()
             status = s.core.save_on_quit(launch.save, status)
             let _ = sound.join()

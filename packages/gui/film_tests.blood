@@ -262,3 +262,19 @@ test "the data of the earlier app moves over once and never covers newer data" {
         assert std.sys.Fs.read_text("/home/bloodytube/library.json")? == "old"
     }
 }
+
+test "the window comes back where it was until the settings ask for a new size" {
+    provide { std.sys.MemFs } {
+        let prefs = Prefs {}
+        assert last_place("/cfg", prefs) is .None
+        std.sys.Fs.make_dir_all("/cfg")?
+        let place = Place { left: -900, top: 40, right: 380, bottom: 860, full: 1 }
+        keep_place("/cfg", prefs, place)
+        assert last_place("/cfg", prefs) == .Some(place)
+        assert last_place("/cfg", Prefs { window_width: 1500 }) is .None
+        keep_place("/cfg", prefs, Place { left: 5, right: 5, bottom: 9 })
+        assert last_place("/cfg", prefs) is .None
+        std.sys.Fs.write_atomic("/cfg/window.json", std.bytes.of_str("{").view_of())?
+        assert last_place("/cfg", prefs) is .None && last_place("", prefs) is .None
+    }
+}

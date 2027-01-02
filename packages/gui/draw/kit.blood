@@ -178,6 +178,16 @@ fn rolls(mut v: ui.View<Msg>, send: f32 -> Msg) {
     v.on_input { move e => if e.kind is .Wheel { dy, .. } { .Send(send(dy)) } else { .Pass } }
 }
 
+/// A mouse wheel glides to its place. A touchpad moves the page with the fingers.
+fn wheel_msg(lane: Lane, dy: f32, precise: bool) -> Msg {
+    if !precise { return .Notch { lane, by: dy } }
+    match lane { .Page => .Scroll(dy), .Side => .SideScroll(dy), .Right => .RightScroll(dy) }
+}
+
+fn scrolls(mut v: ui.View<Msg>, lane: Lane) {
+    v.on_input { move e => if e.kind is .Wheel { dy, precise, .. } { .Send(wheel_msg(lane, dy, precise)) } else { .Pass } }
+}
+
 fn field_style(size: f32, h: f32, face: u8) -> ui.Style {
     ui.Style {
         bg: .Some(ui.Color.clear()), border_w: 0.0, color: .Some(ink(TEXT)), caret_ink: .Some(ink(BRIGHT))

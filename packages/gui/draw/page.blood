@@ -58,7 +58,7 @@ priv fn draw_blocks(mut v: ui.View<Msg>, look: Covers, s: State) {
             }
         }
     }
-    rolls(mut v) { dy => .Scroll(dy) }
+    scrolls(mut v, .Page)
 }
 
 priv fn draw_other(mut v: ui.View<Msg>, look: Covers, s: State, page: Page, b: u64) {

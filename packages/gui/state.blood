@@ -27,6 +27,8 @@ pub enum Msg {
     Scroll(f32),
     SideScroll(f32),
     RightScroll(f32),
+    Notch { lane: Lane, by: f32 },
+    Louder(f32),
     Verse,
     Sing(u64),
     Slide(f32),
@@ -58,6 +60,10 @@ pub enum Msg {
     Slip { key: str, by: f32, most: f32 },
 }
 
+/// The places that scroll.
+@derive(Copy, Eq)
+pub enum Lane { Page, Side, Right }
+
 @derive(Copy, Eq)
 pub enum Door { Idle, Restoring, Entering, Leaving, Expired }
 
@@ -67,6 +73,7 @@ pub enum Visit {
 }
 
 pub struct State {
+    pub louder: f32 = 0.0
     pub expired: bool = false
     pub core: core.State = core.State {}
     pub w: f32 = 1280.0

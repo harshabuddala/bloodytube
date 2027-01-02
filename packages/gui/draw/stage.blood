@@ -33,7 +33,7 @@ fn draw_stage(mut v: ui.View<Msg>, look: Covers, s: State, risen: f32) {
             if s.is_broad() { draw_film_broad(mut v, s) } else { draw_stage_parts(mut v, look, s, sh) }
             draw_stage_head(mut v, look, s)
         }
-        if !s.reads() { rolls(mut v) { dy => .RightScroll(dy) } }
+        if !s.reads() { scrolls(mut v, .Right) }
     }
 }
 

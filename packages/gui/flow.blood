@@ -10,6 +10,7 @@ priv const SIDE_SNAP: f32 = 150.0
 priv const PULL: f32 = 190.0
 priv const DRAG: f32 = 19.0
 priv const SPRAY_MS: i64 = 33
+priv const COAST_MS: i64 = 7
 
 pub struct Flow {
     pub ticking: bool = false
@@ -25,6 +26,7 @@ pub struct Flow {
     pub reel: str = ""
     pub gap: f32 = 0.0
     pub cross: Cross = Cross {}
+    pub coast: Coast = Coast {}
 }
 
 @derive(Eq)
@@ -59,7 +61,7 @@ pub fn Flow.pour(mut f: Flow, spot: str) {
     f.left = -1.0
 }
 
-pub fn Flow.busy(f: Flow) -> bool { f.stirs() || f.cross.moving() }
+pub fn Flow.busy(f: Flow) -> bool { f.stirs() || f.cross.moving() || f.coast.on }
 
 priv fn Flow.stirs(f: Flow) -> bool { f.side_x > 0.0 || !f.spot.is_empty() || !f.reel.is_empty() }
 
@@ -130,6 +132,7 @@ pub fn State.step_flow(mut s: State, dt: f32) {
     s.move_spill(dt)
     s.flow.glide(dt)
     s.flow.cross.step(dt)
+    s.step_coast(dt)
     s.step_words(dt)
     s.step_record(dt)
     s.off = std.f32.clamp(s.off, 0.0, s.main_most())
@@ -152,5 +155,5 @@ pub fn State.keep_flowing(mut s: State, mut cmds: ui.Cmds<Msg>) {
     }
     if s.flow.ticking { return }
     s.flow.ticking = true
-    cmds.after(std.time.millis(if quick { 16 } else { SPRAY_MS }), .Frame)
+    cmds.after(std.time.millis(if s.flow.coast.on { COAST_MS } else if quick { 16 } else { SPRAY_MS }), .Frame)
 }

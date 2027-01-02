@@ -133,6 +133,7 @@ priv fn plain_keys(s: State) -> Vec<(ui.KeyIn, Msg)> {
 
 fn bind_keys(mut v: ui.View<Msg>, s: State) {
     v.key(.Escape, ui.Mods {}, .Escape)
+    if on_windows() { for (key, msg) in [(ui.KeyIn.Left, Msg.Back), (ui.KeyIn.Right, Msg.Ahead)] { v.key(key, ui.Mods { opt: true }, msg.clone()) } }
     if s.tube.on { return bind_tube_keys(mut v, s) }
     let mods = if on_mac() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } }
     for (key, msg) in chords() { v.key(key, mods, msg.clone()) }

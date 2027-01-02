@@ -10,10 +10,11 @@ mkdir -p out
 dir=$(mktemp -d out/window.XXXXXX)
 trap 'rm -rf "$dir"' EXIT
 check() {
-  clang -std=c17 -Wall -Wextra -Werror -Ipackages/gui/c "scripts/$1.c" -luser32 -o "$dir/$1"
+  clang -std=c17 -Wall -Wextra -Werror -Ipackages/gui/c "scripts/$1.c" -luser32 -lcomctl32 -lruntimeobject -lshcore -lshlwapi -o "$dir/$1"
   timeout 30 "$dir/$1"
 }
 
 check bell_windows_test
 check glass_windows_test
-echo "checked windows window: waking once for many rings, and being seen framed, in full screen and minimised"
+check now_playing_windows_test
+echo "checked windows window: waking once for many rings, and being seen framed, in full screen and minimised, turning pages, and the media panel"

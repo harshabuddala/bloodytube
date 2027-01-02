@@ -75,7 +75,7 @@ fn draw_queue_rows(mut v: ui.View<Msg>, look: Covers, s: State, next: Vec<u32>) 
     v.list("rows", ui.Box { h: .Fill, pad: ui.Insets.xy(12.0, 0.0) }, at) { v =>
         for i in first..end { draw_line(mut v, look, s, next[i], i) }
     }
-    rolls(mut v) { dy => .RightScroll(dy) }
+    scrolls(mut v, .Right)
 }
 
 fn draw_lyrics(mut v: ui.View<Msg>, look: Covers, s: State) {

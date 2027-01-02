@@ -97,7 +97,7 @@ fn draw_song_words(mut v: ui.View<Msg>, s: State, dawn: ui.Color, dusk: ui.Color
         v.list("verses", ui.Box { h: .Fill, pad: ui.Insets.xy(22.0, 0.0) }, at) { v =>
             for i in span.first..span.end { draw_sung(mut v, s, i) }
         }
-        rolls(mut v) { dy => .RightScroll(dy) }
+        scrolls(mut v, .Right)
         draw_dusk(mut v, "dawn", 48.0, false, dawn)
         draw_dusk(mut v, "dusk", 96.0, true, dusk)
     }

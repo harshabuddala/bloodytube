@@ -157,7 +157,7 @@ fn draw_guide(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
         if small { draw_small_list(mut v, look, s) } else { draw_guide_list(mut v, look, s) }
         draw_tube_foot(mut v, look, s, small)
     }
-    rolls(mut v) { dy => .SideScroll(dy) }
+    scrolls(mut v, .Side)
 }
 
 fn guide_id() -> ui.Id { ui.key("window").child("tube").child("low").child("guide") }

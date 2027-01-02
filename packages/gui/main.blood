@@ -47,6 +47,7 @@ priv const DNS_TTL_NS: u64 = 300_000_000_000
 priv const MAX_DECOMPRESS_BYTES: u64 = 8 * 1024 * 1024
 
 priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.os.Libc, Bell, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
+    if Glass.only_copy() == 0 { return 0 }
     let dir = config_dir()
     let cache = cache_dir()
     for home in [dir.clone(), cache.clone()] { move_in(old_home(home), home) }

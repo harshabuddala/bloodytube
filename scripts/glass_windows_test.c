@@ -6,6 +6,9 @@ static BOOL fake_minimised(HWND window);
 static LONG_PTR fake_style(HWND window, int what);
 static BOOL fake_setting(UINT what, UINT size, PVOID out, UINT save);
 static int fake_title(HWND window, WCHAR *out, int room);
+static HWND fake_find(HWND parent, HWND after, const WCHAR *class_name, const WCHAR *title);
+static HANDLE fake_door(void *security, BOOL owned, const WCHAR *name);
+static BOOL fake_front(HWND window);
 
 #define EnumThreadWindows fake_each
 #define IsWindowVisible fake_visible
@@ -15,6 +18,11 @@ static int fake_title(HWND window, WCHAR *out, int room);
 #define SystemParametersInfoW fake_setting
 #undef GetWindowTextW
 #define GetWindowTextW fake_title
+#undef FindWindowExW
+#define FindWindowExW fake_find
+#undef CreateMutexW
+#define CreateMutexW fake_door
+#define SetForegroundWindow fake_front
 #include "glass_windows.c"
 #undef NDEBUG
 #include <assert.h>
@@ -43,6 +51,7 @@ static BOOL fake_minimised(HWND window) { return ((FakeWindow *)window)->minimis
 
 static LONG_PTR fake_style(HWND window, int what) {
     assert(what == GWL_STYLE);
+    if (window != (HWND)&fake.main && window != (HWND)&fake.panel) return GetWindowLongW(window, what);
     return ((FakeWindow *)window)->style;
 }
 
@@ -103,6 +112,83 @@ static void the_title_bar_is_set_only_when_it_changes(void) {
     assert(times_set == 2 && last_count == 0);
 }
 
+static int rings;
+void bym_bell_ring(int32_t write_end) { (void)write_end; rings++; }
+
+static LRESULT tell(UINT what, WPARAM w, LPARAM l) { return heed(NULL, what, w, l, 1, 0); }
+
+static void back_and_forward_buttons_turn_pages(void) {
+    assert(tell(WM_APPCOMMAND, 0, MAKELPARAM(0, APPCOMMAND_BROWSER_BACKWARD | FAPPCOMMAND_MOUSE)));
+    assert(rings == 1 && bym_glass_take_turn() == -1 && !bym_glass_take_turn());
+    assert(tell(WM_APPCOMMAND, 0, MAKELPARAM(0, APPCOMMAND_BROWSER_FORWARD | FAPPCOMMAND_MOUSE)));
+    assert(rings == 2 && bym_glass_take_turn() == 1 && !bym_glass_take_turn());
+}
+
+static int passed_on;
+static LRESULT CALLBACK count_wheels(HWND window, UINT what, WPARAM w, LPARAM l) {
+    passed_on += what == WM_MOUSEWHEEL;
+    return DefWindowProcW(window, what, w, l);
+}
+
+static void a_pinch_does_not_scroll(void) {
+    HWND window = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 9, 9, HWND_MESSAGE, NULL, NULL, NULL);
+    SetWindowLongPtrW(window, GWLP_WNDPROC, (LONG_PTR)count_wheels);
+    assert(window && SetWindowSubclass(window, heed, 1, 0));
+    SendMessageW(window, WM_MOUSEWHEEL, MAKEWPARAM(MK_CONTROL, 30), 0);
+    assert(passed_on == 0);
+    SendMessageW(window, WM_MOUSEWHEEL, MAKEWPARAM(0, 30), 0);
+    assert(passed_on == 1);
+    DestroyWindow(window);
+}
+
+static HANDLE door, held, leave;
+static HWND open_copy, fronted;
+static HWND fake_find(HWND parent, HWND after, const WCHAR *class_name, const WCHAR *title) {
+    (void)parent, (void)after, (void)class_name, (void)title;
+    return open_copy;
+}
+static HANDLE fake_door(void *security, BOOL owned, const WCHAR *name) { (void)security, (void)owned, (void)name; return door; }
+static BOOL fake_front(HWND window) { fronted = window; return TRUE; }
+
+static DWORD WINAPI first_copy(void *unused) {
+    (void)unused;
+    assert(bym_glass_only_copy());
+    SetEvent(held);
+    WaitForSingleObject(leave, INFINITE);
+    return 0;
+}
+
+static void a_second_copy_shows_the_first_or_waits_for_it_to_leave(void) {
+    door = CreateMutexExW(NULL, NULL, 0, MUTEX_ALL_ACCESS);
+    held = CreateEventW(NULL, FALSE, FALSE, NULL), leave = CreateEventW(NULL, FALSE, FALSE, NULL);
+    HANDLE first = CreateThread(NULL, 0, first_copy, NULL, 0, NULL);
+    WaitForSingleObject(held, INFINITE);
+    open_copy = (HWND)&fake.main;
+    assert(!bym_glass_only_copy() && fronted == open_copy);
+    open_copy = NULL;
+    SetEvent(leave);
+    assert(bym_glass_only_copy());
+    WaitForSingleObject(first, INFINITE);
+}
+
+static void the_place_is_kept_from_before_full_screen(void) {
+    Place seen;
+    assert(!bym_glass_place(&seen));
+    HWND window = CreateWindowExW(0, L"STATIC", L"", WS_OVERLAPPEDWINDOW, 50, 60, 700, 500, NULL, NULL, NULL, NULL);
+    assert(window && SetWindowSubclass(window, heed, 1, 0));
+    SetWindowLongW(window, GWL_STYLE, 0);
+    SetWindowPos(window, NULL, 0, 0, 1200, 900, SWP_NOZORDER | SWP_NOACTIVATE);
+    DestroyWindow(window);
+    assert(bym_glass_place(&seen) && seen.right - seen.left == 700 && seen.bottom - seen.top == 500 && !seen.full);
+}
+
+static void the_screen_stays_on_only_while_asked(void) {
+    bym_glass_stay_lit(1);
+    assert(SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED) & ES_DISPLAY_REQUIRED);
+    bym_glass_stay_lit(0);
+    assert(!(SetThreadExecutionState(ES_CONTINUOUS) & ES_DISPLAY_REQUIRED));
+}
+
 static void calm_follows_the_animation_setting(void) {
     fake.knows_setting = TRUE;
     assert(bym_glass_calm());
@@ -122,5 +208,10 @@ int main(void) {
     a_floating_panel_alone_is_not_the_main_window();
     calm_follows_the_animation_setting();
     the_title_bar_is_set_only_when_it_changes();
+    the_place_is_kept_from_before_full_screen();
+    back_and_forward_buttons_turn_pages();
+    a_pinch_does_not_scroll();
+    the_screen_stays_on_only_while_asked();
+    a_second_copy_shows_the_first_or_waits_for_it_to_leave();
     return 0;
 }

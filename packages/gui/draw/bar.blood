@@ -189,5 +189,5 @@ fn draw_volume(mut v: ui.View<Msg>, at: f32, w: f32) {
             v.rect("k", ui.Box { w: px(10.0), h: px(10.0), style: v.style(ui.Style { corners: .Circle, bg: .Some(ink(TEXT)) }) })
         }
     }
-    v.on_input { move e => if e.kind is .Wheel { dy, .. } { .Send(.Core(.VolumeBy(if dy > 0.0 { -4 } else { 4 }))) } else { .Pass } }
+    v.on_input { move e => if e.kind is .Wheel { dy, precise, .. } { .Send(.Louder(louder_by(dy, precise))) } else { .Pass } }
 }

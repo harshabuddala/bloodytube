@@ -32,8 +32,8 @@ fn draw_rack(mut v: ui.View<Msg>, look: Covers, s: State, i: u64) {
         }
     }
     v.on_input { move e =>
-        let .Wheel { dx, dy, .. } = e.kind else { return .Pass }
-        if dx.abs() > dy.abs() { .Send(.Slip { key: key.clone(), by: dx / r.step(), most: r.most() }) } else { .Send(.Scroll(dy)) }
+        let .Wheel { dx, dy, precise } = e.kind else { return .Pass }
+        if dx.abs() > dy.abs() { .Send(.Slip { key: key.clone(), by: dx / r.step(), most: r.most() }) } else { .Send(wheel_msg(.Page, dy, precise)) }
     }
 }
 

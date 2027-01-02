@@ -287,14 +287,16 @@ priv fn on_tube_ask(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     }
 }
 
+fn State.roll_tube(mut s: State, by: f32) {
+    s.tube.here.off = roll(s.tube.here.off, by, s.tube_most())
+    s.grow_tube()
+}
+
 fn on_tube_turn(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
         .Back => wander_tube(mut s, true, mut cmds)
         .Ahead => wander_tube(mut s, false, mut cmds)
-        .Scroll(by) => {
-            s.tube.here.off = roll(s.tube.here.off, by, s.tube_most())
-            s.grow_tube()
-        }
+        .Scroll(by) => s.roll_tube(by)
         .Stage => show_playing(mut s)
         other => on_tube_size(mut s, move other, mut cmds)
     }
