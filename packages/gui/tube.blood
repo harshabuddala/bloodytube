@@ -124,15 +124,15 @@ pub fn topics() -> Vec<Topic> {
     [
         Topic { name: "Music", sign: "note", id: "UC-9-kyTW8ZkZNDHQJ6FgpwQ" },
         Topic { name: "Gaming", sign: "game", id: "UCOpNcN46UbXVtpKMrmU4Abg" },
-        Topic { name: "News", sign: "topic" },
-        Topic { name: "Sports", sign: "topic" },
-        Topic { name: "Technology", sign: "topic" },
-        Topic { name: "Science", sign: "topic" },
-        Topic { name: "Comedy", sign: "topic" },
-        Topic { name: "Cooking", sign: "topic" },
-        Topic { name: "Travel", sign: "topic" },
-        Topic { name: "Podcasts", sign: "topic" },
-        Topic { name: "Movies", sign: "topic" },
+        Topic { name: "News", sign: "news" },
+        Topic { name: "Sports", sign: "trophy" },
+        Topic { name: "Technology", sign: "chip" },
+        Topic { name: "Science", sign: "flask" },
+        Topic { name: "Comedy", sign: "laugh" },
+        Topic { name: "Cooking", sign: "pot" },
+        Topic { name: "Travel", sign: "place" },
+        Topic { name: "Podcasts", sign: "mic" },
+        Topic { name: "Movies", sign: "clapper" },
     ]
 }
 

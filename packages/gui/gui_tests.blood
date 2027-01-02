@@ -259,6 +259,15 @@ test "cover addresses ask for the size that is drawn and share one name" {
     assert(cover_key(url) == cover_key("https://lh3.googleusercontent.com/abc=w544-h544-l90-rj"))
 }
 
+test "every explore topic draws its own icon" {
+    let seen: Vec<Vec<u8>> = []
+    for t in topics() {
+        let art = raster_sign(t.sign, TEXT, 32)
+        assert art != raster_sign("no such sign", TEXT, 32) && !seen.contains(art)
+        seen.push(art.clone())
+    }
+}
+
 test "signs have smooth edges, a clear corner and a solid middle" {
     let px_ = raster_sign("play", TEXT, 32)
     assert(px_.len() == 32 * 32 * 4)
