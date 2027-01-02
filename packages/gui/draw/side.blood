@@ -55,7 +55,7 @@ priv fn draw_side_words(mut v: ui.View<Msg>, look: Covers, x: Thing, here: bool,
     v.row("r", ui.Box { gap: 8.0, align: .Center }) { v =>
         v.col("w", ui.Box { gap: 0.0 }) { v =>
             line(mut v, "n", x.title, .Fill, type_of(15.5, if here { HALF } else { REGULAR }, if here { 0xffffff } else { x.name_ink() }))
-            line(mut v, "b", x.note, .Fill, type_of(13.5, REGULAR, if here { 0xffdce0 } else { DIM }))
+            if !x.note.is_empty() { line(mut v, "b", x.note, .Fill, type_of(13.5, REGULAR, if here { 0xffffff } else { DIM })) }
         }
         if live { sign(mut v, look, "p", "loud", 20.0, 17.0, if here { 0xffffff } else { BLOOD }) }
     }

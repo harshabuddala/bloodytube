@@ -6,7 +6,7 @@ struct Standing { title: str, note: str }
 
 priv fn waiting_standing(door: Door) -> Standing {
     match door {
-        .Entering => Standing { title: "Signing in", note: "Finish in the sign-in window" }
+        .Entering => Standing { title: "Signing in", note: if on_windows() { "Finish in the browser or close it" } else { "Finish in the sign-in window" } }
         .Leaving | .Expired => Standing { title: "Signing out", note: "One moment" }
         _ => Standing { title: "One moment", note: "Looking for your account" }
     }

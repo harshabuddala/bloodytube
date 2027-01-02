@@ -238,7 +238,7 @@ In the desktop app, `⌘` on a Mac is `Ctrl` on Windows and Linux:
 | `I` | Now Playing page |
 | `Q` / `L` | Queue / lyrics drawer |
 
-On Windows, `Alt+←` / `Alt+→` and a mouse's back and forward buttons also go back and forward. Media keys, the media panel, the lock screen and the buttons under the taskbar preview control what plays, and the taskbar button shows how far it is. The screen stays on while a video plays. When other windows hide the app completely, or the PC is locked, the picture stops after ten seconds and the sound goes on. Opening the app again brings up the copy that is already running. The window opens where you left it; a new `window_width` or `window_height` in the settings counts again once.
+On Windows, `Alt+←` / `Alt+→` and a mouse's back and forward buttons also go back and forward. `F11` is full screen, `Esc` leaves it, and `Ctrl+F` searches. Media keys, the media panel, the lock screen and the buttons under the taskbar preview control what plays, and the taskbar button shows how far it is. The screen stays on while a video plays. When other windows hide the app completely, or the PC is locked, the picture stops after ten seconds and the sound goes on. Opening the app again brings up the copy that is already running. The window opens where you left it; a new `window_width` or `window_height` in the settings counts again once.
 
 `Space`, `N`, `P`, `S`, `R`, `M`, `F` and `B` work as in the terminal:
 

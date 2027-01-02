@@ -1,9 +1,14 @@
 namespace gui
 
+fn flip_full(mut s: State, mut cmds: ui.Cmds<Msg>) {
+    cmds.fullscreen()
+    s.tube.full = !s.tube.full
+}
+
 fn close_broad(mut s: State, mut cmds: ui.Cmds<Msg>) {
+    if !s.film.broad { return }
     s.film.broad = false
-    if s.tube.full { cmds.fullscreen() }
-    s.tube.full = false
+    if s.tube.full { flip_full(mut s, mut cmds) }
 }
 
 priv fn switch_side(mut s: State, mut cmds: ui.Cmds<Msg>) {
@@ -155,10 +160,7 @@ priv fn on_tube_page(mut s: State, told: TubeMsg) {
             s.tube.here.spot.params = params.clone()
             s.load_spot()
         }
-        .Retry => {
-            s.load_spot()
-            s.hurry_own()
-        }
+        .Retry => s.try_again()
         other => on_tube_look(mut s, other)
     }
 }
@@ -264,7 +266,10 @@ priv fn State.settle_here(mut s: State) {
 }
 
 fn set_tube_broad(mut s: State, mut cmds: ui.Cmds<Msg>, full: bool) {
-    if !s.tube.here.is_film() { return }
+    if !s.tube.here.is_film() {
+        if full { flip_full(mut s, mut cmds) }
+        return
+    }
     if s.film.broad && s.tube.full == full { return close_broad(mut s, mut cmds) }
     if s.tube.full != full { cmds.fullscreen() }
     s.tube.full = full
@@ -305,6 +310,7 @@ fn on_tube_turn(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 priv fn escape_tube(mut s: State, mut cmds: ui.Cmds<Msg>) {
     if s.tube.player.menu != .Shut { s.tube.player.menu = .Shut; return }
     if s.film.broad { return close_broad(mut s, mut cmds) }
+    if s.tube.full { flip_full(mut s, mut cmds) }
     cmds.focus(ui.Id.none())
 }
 

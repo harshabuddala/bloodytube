@@ -62,6 +62,9 @@ priv fn draw_arrows(mut v: ui.View<Msg>, look: Covers, s: State) {
     }
 }
 
+/// The Command key is only on a Mac keyboard.
+fn command_sign() -> str { if on_mac() { "command" } else { "prompt" } }
+
 priv fn brand_spot(open: f32) -> (f32, f32) {
     let top = strip_h()
     (between(ICON_MID - MARK_W * 0.5, 66.0, open), between(top + BRAND_H + 1.0, top + 13.0, open))
@@ -116,7 +119,7 @@ fn draw_shared_head(mut v: ui.View<Msg>, look: Covers, s: State) {
         draw_brand(mut v, look, s, s.column_open(), s.column_w())
         put(mut v, "ways", s.column_w() + 18.0, 0.0, 70.0, TOP_H) { v => draw_arrows(mut v, look, s) }
         put(mut v, "ask", at.ask_x, low, at.ask_w, SWITCH_TALL) { v => draw_ask(mut v, look, s) }
-        if !s.tube.on { put(mut v, "tool", at.tool_x, (TOP_H - TOOL) * 0.5, TOOL, TOOL) { v => icon(mut v, look, "cmd", "command", "Commands", Glyph { box: TOOL, size: 18.0 }, .OpenPalette) } }
+        if !s.tube.on { put(mut v, "tool", at.tool_x, (TOP_H - TOOL) * 0.5, TOOL, TOOL) { v => icon(mut v, look, "cmd", command_sign(), "Commands", Glyph { box: TOOL, size: 18.0 }, .OpenPalette) } }
         put(mut v, "switch", at.switch_x, low, s.switch_w(), SWITCH_TALL + 28.0) { v => draw_switch(mut v, s) }
     }
 }

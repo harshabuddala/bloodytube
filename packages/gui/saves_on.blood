@@ -157,6 +157,7 @@ pub fn State.hear_saves(mut s: State, news: SaveNews) {
     let done = s.saves.hear(news)
     s.stirs += 1
     if !done { return }
+    if news.step == .Failed { s.core.toast = "A download failed. ${news.trouble}" }
     s.core.files = s.saves.sounds()
     s.saves.start_next()
 }

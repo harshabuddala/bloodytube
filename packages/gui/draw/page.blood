@@ -173,11 +173,15 @@ priv fn draw_start(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<u32>, 
 
 priv fn State.bare_words(s: State) -> (str, str, str) {
     match s.core.page {
+        .Search if s.core.search_failed => ("", "search", "The search did not work")
+        .Mix if s.core.lib.mix.failed => (s.core.page_title(), "note", "This playlist would not load")
         .Search => ("", "search", if s.core.query.is_empty() { "Any song, artist or album on YouTube Music" } else { "Nothing found for “${s.core.query}”" })
         .Liked => ("Liked Songs", "hollow", s.likes_note())
         _ => (s.core.page_title(), "note", "Nothing in here yet")
     }
 }
+
+priv fn State.came_to_nothing(s: State) -> bool { (s.core.page == .Search && s.core.search_failed) || (s.core.page == .Mix && s.core.lib.mix.failed) }
 
 priv fn State.awaits_songs(s: State) -> bool {
     (s.core.page == .Mix && s.core.lib.mix.loading) || (s.core.page == .Liked && s.core.lib.likes == .Loading)
@@ -194,6 +198,7 @@ priv fn draw_bare_head(mut v: ui.View<Msg>, look: Covers, s: State) {
             if s.awaits_songs() { return spinner(mut v, "s", 48.0, BLOOD) }
             sign(mut v, look, "i", name, 64.0, 52.0, 0x6a5f61)
             v.text("w", words, v.style(ui.Style { color: .Some(ink(DIM)), font: ui.Font.aligned(15.5, REGULAR, .Center) }))
+            if s.came_to_nothing() { pill(mut v, "again", "Try again", .Reload) }
         }
     }
 }

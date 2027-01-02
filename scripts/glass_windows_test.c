@@ -185,7 +185,7 @@ static void another_desktop_or_a_locked_pc_hides_it(void) {
 static int times_set;
 static uint32_t last_count;
 uint32_t blood_win_set_titlebar(void *window, float height, uint32_t flags, const float *patches, uint32_t count) {
-    assert(window == &fake.main && height == 56.f && !flags && (!count || patches[2] == 30.f));
+    assert(window == &fake.main && height == 56.f && flags == 4 && (!count || patches[2] == 30.f));
     times_set++;
     last_count = count;
     return 1;

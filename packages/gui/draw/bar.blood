@@ -123,12 +123,12 @@ priv fn draw_big_play(mut v: ui.View<Msg>, look: Covers, s: State) {
 priv fn draw_transport(mut v: ui.View<Msg>, look: Covers, s: State) {
     let mode = s.core.queue.repeat
     v.row("transport", ui.Box { w: .Hug, gap: 10.0, align: .Center }) { v =>
-        if !s.slim() { switch(mut v, look, "mix", "shuffle", "Shuffle", s.core.queue.shuffle, .Core(.ToggleShuffle)) }
+        if !s.slim() { switch(mut v, look, "mix", "shuffle", if s.core.queue.shuffle { "Shuffle is on" } else { "Shuffle" }, s.core.queue.shuffle, .Core(.ToggleShuffle)) }
         icon(mut v, look, "back", "prev", "Previous", Glyph { box: 40.0, size: 24.0, rgb: TEXT }, .Core(.Prev))
         draw_big_play(mut v, look, s)
         icon(mut v, look, "next", "next", "Next", Glyph { box: 40.0, size: 24.0, rgb: TEXT }, .Core(.Next))
         if s.slim() { return }
-        switch(mut v, look, "again", if mode == .One { "repeat-one" } else { "repeat" }, "Repeat", mode != .Off, .Core(.CycleRepeat))
+        switch(mut v, look, "again", if mode == .One { "repeat-one" } else { "repeat" }, if mode == .One { "Repeating this song" } else if mode == .All { "Repeat is on" } else { "Repeat" }, mode != .Off, .Core(.CycleRepeat))
     }
 }
 
@@ -166,7 +166,7 @@ priv fn draw_time(mut v: ui.View<Msg>, s: State) {
 
 priv fn draw_loudness(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.spacer("s2", px(6.0), px(1.0))
-    icon(mut v, look, "mute", loud_sign(s), "Mute", Glyph { box: 32.0, size: 21.0 }, .Core(.ToggleMute))
+    icon(mut v, look, "mute", loud_sign(s), if s.core.play.muted { "Unmute" } else { "Mute" }, Glyph { box: 32.0, size: 21.0 }, .Core(.ToggleMute))
     draw_volume(mut v, if s.core.play.muted { 0.0 } else { s.core.play.volume.to_f32() / 100.0 }, if s.w < 1200.0 { 60.0 } else { 92.0 })
 }
 

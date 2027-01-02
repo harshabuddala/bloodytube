@@ -87,7 +87,7 @@ pub fn cards(w: f32, least: f32) -> (u64, f32) {
 
 pub fn State.slim(s: State) -> bool { s.w < 860.0 }
 
-pub fn strip_h() -> f32 { if on_mac() { 34.0 } else { 6.0 } }
+pub fn strip_h() -> f32 { if on_mac() { 34.0 } else { 3.0 } }
 
 pub fn brand_h(open: f32) -> f32 { BRAND_H + BRAND_MORE * (1.0 - open) }
 

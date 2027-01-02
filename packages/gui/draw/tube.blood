@@ -226,7 +226,7 @@ fn draw_theatre(mut v: ui.View<Msg>, look: Covers, s: State) {
 }
 
 priv fn tube_chords() -> Vec<(ui.KeyIn, Msg)> {
-    [(ch('l'), .FocusAsk), (ch('k'), .FocusAsk), (ch('q'), .Core(.Quit)), (ch('['), .Back), (ch(']'), .Ahead), (ch('1'), .Tube(.Visit(Spot {}))), (ch('3'), .Save(.Show)), (ch('f'), .FullScreen), (.Left, .Back), (.Right, .Ahead)]
+    [(ch('l'), .FocusAsk), (ch('k'), .FocusAsk), (ch('q'), .Core(.Quit)), (ch('['), .Back), (ch(']'), .Ahead), (ch('1'), .Tube(.Visit(Spot {}))), (ch('3'), .Save(.Show)), (ch('f'), if on_mac() { .FullScreen } else { .FocusAsk }), (.Left, .Back), (.Right, .Ahead)]
 }
 
 priv fn State.tall_keys(s: State) -> (Msg, Msg) {
@@ -264,7 +264,7 @@ priv fn State.tube_keys(s: State) -> Vec<(ui.KeyIn, Msg)> {
 }
 
 fn bind_tube_keys(mut v: ui.View<Msg>, s: State) {
-    let mods = if on_mac() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } }
+    let mods = chord_mods()
     for (key, msg) in tube_chords() { v.key(key, mods, msg.clone()) }
     if s.core.palette is .Some(_) { return }
     for (key, msg) in s.tube_keys() { v.key(key, ui.Mods {}, msg.clone()) }

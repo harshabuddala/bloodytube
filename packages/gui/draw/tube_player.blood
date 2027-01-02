@@ -127,15 +127,15 @@ priv fn draw_buttons(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
     let live = s.sounding()
     v.row("buttons", ui.Box { h: px(44.0), gap: 4.0, align: .Center }) { v =>
         icon(mut v, look, "play", if live { "pause" } else { "play" }, if live { "Pause video" } else { "Play video" }, Glyph { box: 40.0, size: 22.0, rgb: 0xffffff }, .Tube(.Press))
-        icon(mut v, look, "next", "next", "Next video", Glyph { box: 40.0, size: 20.0, rgb: 0xffffff }, .Core(.Next))
-        icon(mut v, look, "mute", loud_sign(s), "Mute", Glyph { box: 40.0, size: 21.0, rgb: 0xffffff }, .Core(.ToggleMute))
+        if w >= 430.0 { icon(mut v, look, "next", "next", "Next video", Glyph { box: 40.0, size: 20.0, rgb: 0xffffff }, .Core(.Next)) }
+        icon(mut v, look, "mute", loud_sign(s), if s.core.play.muted { "Unmute" } else { "Mute" }, Glyph { box: 40.0, size: 21.0, rgb: 0xffffff }, .Core(.ToggleMute))
         if w >= 620.0 { draw_volume(mut v, s.loudness(), 70.0) }
         v.spacer("g", px(6.0), px(1.0))
-        if s.core.on_air() { draw_air_button(mut v, s) } else { word(mut v, "time", s.clock(), digits(14.0, 0xffffff, .Left)) }
+        if s.core.on_air() { draw_air_button(mut v, s) } else if w >= 386.0 { word(mut v, "time", s.clock(), digits(14.0, 0xffffff, .Left)) }
         draw_chapter_name(mut v, s, w)
         v.space()
         draw_choices(mut v, look, s, w)
-        draw_size_buttons(mut v, look, s)
+        draw_size_buttons(mut v, look, s, w)
     }
 }
 
@@ -194,17 +194,25 @@ priv fn draw_choices(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
 
 priv fn State.loudness(s: State) -> f32 { if s.core.play.muted { 0.0 } else { s.core.play.volume.to_f32() / 100.0 } }
 
-priv fn draw_size_buttons(mut v: ui.View<Msg>, look: Covers, s: State) {
+priv fn draw_size_buttons(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
     let (shape, tip) = if s.film.broad { ("shrink", "Default view") } else { ("wide", "Theatre mode") }
-    icon(mut v, look, "broad", shape, tip, Glyph { box: 40.0, size: 20.0, rgb: 0xffffff }, .Broad)
-    icon(mut v, look, "full", "expand", if s.tube.full { "Leave full screen" } else { "Full screen" }, Glyph { box: 40.0, size: 18.0, rgb: 0xffffff }, .FullScreen)
+    if w >= 300.0 { icon(mut v, look, "broad", shape, tip, Glyph { box: 40.0, size: 20.0, rgb: 0xffffff }, .Broad) }
+    icon(mut v, look, "full", "expand", if s.tube.full && s.film.broad { "Leave full screen" } else { "Full screen" }, Glyph { box: 40.0, size: 18.0, rgb: 0xffffff }, .FullScreen)
 }
 
 priv fn draw_controls(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
-    let fade = ui.Gradient { from: ink_a(0x000000, 0.0), to: ink_a(0x000000, 0.72), vertical: true }
-    v.col("controls", ui.Box { h: px(76.0), gap: 0.0, justify: .End, pad: pad(12.0, 14.0, 12.0, 2.0), style: v.style(ui.Style { gradient: .Some(fade) }) }) { v =>
+    v.col("controls", ui.Box { h: px(76.0), gap: 0.0, justify: .End, pad: pad(12.0, 14.0, 12.0, 2.0) }) { v =>
         draw_progress(mut v, s, w - 24.0)
         draw_buttons(mut v, look, s, w)
+    }
+}
+
+/// Darkens the foot of the picture, so white controls can be read over a bright one.
+priv fn draw_foot_shade(mut v: ui.View<Msg>, h: f32) {
+    let fade = ui.Gradient { from: ink_a(0x000000, 0.0), to: ink(0x000000), vertical: true }
+    v.col("foot", ui.Box { h: .Fill, justify: .End }) { v =>
+        v.decorative()
+        v.rect("f", ui.Box { h: px(std.f32.min(180.0, h)), style: v.style(ui.Style { gradient: .Some(fade) }) })
     }
 }
 
@@ -273,6 +281,7 @@ fn draw_player(mut v: ui.View<Msg>, look: Covers, s: State, w: f32, h: f32, radi
     let bar: f32 = if shown { 76.0 } else { 0.0 }
     v.stack("player", ui.Box { w: px(w), h: px(h), style: v.style(ui.Style { radius, clip_children: true, bg: .Some(ink(0x000000)) }) }) { v =>
         draw_player_picture(mut v, look, s, w, h, radius)
+        if shown { draw_foot_shade(mut v, h) }
         if !s.tube.pip { draw_caption(mut v, s, w, h, bar) }
         draw_fast(mut v, look, s)
         draw_flash(mut v, look, s)

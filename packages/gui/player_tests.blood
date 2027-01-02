@@ -560,7 +560,7 @@ test "escape closes the menu, then the theatre, then lets the field go" {
     assert !s.film.broad && s.tube.here.spot.kind == .Watch
     let d = Desk.open(move s)
     defer d.close()
-    d.input(.Key { key: ch('l'), mods: if on_mac() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } } })
+    d.input(.Key { key: ch('l'), mods: chord_mods() })
     say(mut d.state, .Menu(.Main))
     d.rest()
     d.type_key(27, false)

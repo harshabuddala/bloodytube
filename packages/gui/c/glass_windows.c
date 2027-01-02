@@ -258,7 +258,7 @@ int bym_glass_only_copy(void) {
 // From the UI toolkit, which draws the caption buttons and answers the hit tests.
 uint32_t blood_win_set_titlebar(void *window, float height, uint32_t flags, const float *patches, uint32_t count);
 
-enum { PATCHES = 8 };
+enum { PATCHES = 8, GIVE_US_F11 = 4 };
 typedef struct { float deep; uint32_t count; float patches[PATCHES][4]; } TitleBar;
 static TitleBar wanted, set;
 
@@ -271,7 +271,7 @@ void bym_glass_title_patch(float x, float y, float w, float h) {
 void bym_glass_title_bar(float deep) {
     wanted.deep = deep;
     HWND window = memcmp(&wanted, &set, sizeof set) ? windows().main : NULL;
-    if (window && blood_win_set_titlebar(window, deep, 0, wanted.patches[0], wanted.count)) {
+    if (window && blood_win_set_titlebar(window, deep, GIVE_US_F11, wanted.patches[0], wanted.count)) {
         set = wanted;
         DWORD_PTR known;
         if (!GetWindowSubclass(window, heed, 1, &known)) WTSRegisterSessionNotification(window, NOTIFY_FOR_THIS_SESSION);

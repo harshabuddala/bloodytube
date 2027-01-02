@@ -43,7 +43,7 @@ priv fn Bench.click(mut b: Bench, x: f32, y: f32) {
 }
 
 priv fn Bench.chord(mut b: Bench, c: u8) {
-    let mods = if on_mac() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } }
+    let mods = chord_mods()
     b.send(.Key { key: .Char { ch: c.to_u32() }, mods })
 }
 
@@ -1471,4 +1471,22 @@ test "the wheel scrolls the music library beside the account" {
             assert b.state.side_off == 0.0 && b.state.off == 0.0
         }
     }
+}
+
+test "a playlist that would not load can be asked for again" {
+    let s = State {}
+    on(mut s, .Open(core.Card { id: "PL1", title: "Mine" }), mut ui.Cmds.new<Msg>())
+    hear(mut s, .MixLoaded { id: "PL1", tracks: [] })
+    hear(mut s, .MixFailed("PL1"))
+    assert s.core.lib.mix.failed && !s.core.lib.mix.loading
+    s.errands = []
+    on(mut s, .Reload, mut ui.Cmds.new<Msg>())
+    assert !s.core.lib.mix.failed && s.core.lib.mix.loading && s.errands.len() == 1
+}
+
+test "a notice that was there at the start goes away too" {
+    let s = State {}
+    s.core.toast = "settings.json could not be read"
+    settle_toast(mut s, s.core.toast.clone(), mut ui.Cmds.new<Msg>())
+    assert s.toast_rev == 1
 }

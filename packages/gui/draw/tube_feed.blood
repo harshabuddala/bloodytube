@@ -190,8 +190,8 @@ priv fn State.empty_words(s: State) -> str {
 priv fn draw_feed_end(mut v: ui.View<Msg>, s: State, h: f32) {
     v.col("end", ui.Box { h: px(h), gap: 14.0, align: .Center, justify: .Center }) { v =>
         if s.tube.here.loading { return spinner(mut v, "w", 48.0, GREY) }
-        if !s.tube.here.items.is_empty() { return }
         let bad = s.tube.here.trouble
+        if !s.tube.here.items.is_empty() && bad.is_empty() { return }
         word(mut v, "n", if bad.is_empty() { s.empty_words() } else { bad }, type_of(16.0, MEDIUM, GREY))
         if !bad.is_empty() { draw_chip(mut v, "again", "Try again", false, 36.0, .Tube(.Retry)) }
     }

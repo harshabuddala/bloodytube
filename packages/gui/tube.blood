@@ -36,6 +36,7 @@ pub struct Shown {
     pub loading: bool = false
     pub asked: bool = false
     pub trouble: str = ""
+    pub pulled: Option<Source> = .None
     pub video: core.Video = core.Video {}
     pub sift: Sift = Sift {}
 }
@@ -63,7 +64,9 @@ pub struct TubeSide {
     pub playing: str = ""
     pub watch: innertube.TubeWatch = innertube.TubeWatch {}
     pub watch_loading: bool = false
+    pub watch_failed: bool = false
     pub more_loading: bool = false
+    pub more_asked: str = ""
     pub talk: innertube.TubeTalk = innertube.TubeTalk {}
     pub talk_state: Talk = .Unasked
     pub line: Vec<core.Video> = []
@@ -224,13 +227,15 @@ fn State.pull(mut s: State) {
     if s.tube.here.loading { return }
     let .Some(source) = s.tube.here.next_source() else { return }
     s.tube.here.loading = true
+    s.tube.here.trouble = ""
+    s.tube.here.pulled = .Some(source.clone())
     s.tube.asks.push(TubeAsk { slot: .Page, turn: s.tube.page_turn, want: .Load(source) })
 }
 
 pub fn State.grow_tube(mut s: State) {
     let near = s.tube_most() - s.tube.here.off <= 900.0
     if s.tube.here.is_film() { return s.grow_watch(near && s.tube.here.spot.kind == .Watch) }
-    if near || s.tube.here.gathers() { s.pull() }
+    if s.tube.here.trouble.is_empty() && (near || s.tube.here.gathers()) { s.pull() }
 }
 
 priv fn State.grow_watch(mut s: State, near: bool) {
@@ -242,6 +247,7 @@ priv fn State.ask_more_videos(mut s: State) {
     if s.tube.more_loading || s.tube.watch.ahead.next.is_empty() || s.tube.here.off <= 0.0 { return }
     s.tube.more_loading = true
     let next = std.mem.replace(mut s.tube.watch.ahead.next, "")
+    s.tube.more_asked = next.clone()
     s.tube.asks.push(TubeAsk { slot: .More, turn: s.tube.watch_turn, want: .Load(.Token(next)) })
 }
 
@@ -296,7 +302,22 @@ priv fn State.mix_bare_home(mut s: State) {
 priv fn State.miss_page(mut s: State, why: str) {
     s.tube.here.loading = false
     if !s.tube.here.sources.is_empty() { return s.pull() }
-    if s.tube.here.items.is_empty() { s.tube.here.trouble = why.clone() }
+    s.tube.here.trouble = why.clone()
+    if s.tube.here.items.is_empty() { return }
+    if s.tube.here.pulled is .Some(source) { s.tube.here.sources.push(source.clone()) }
+}
+
+fn State.try_again(mut s: State) {
+    if s.tube.watch_failed && s.is_live_page() { return s.ask_watch() }
+    if !s.tube.here.trouble.is_empty() && !s.tube.here.items.is_empty() { return s.pull() }
+    s.load_spot()
+    s.hurry_own()
+}
+
+priv fn State.ask_watch(mut s: State) {
+    s.tube.watch_loading = true
+    s.tube.watch_failed = false
+    s.tube.asks.push(TubeAsk { slot: .Watch, turn: s.tube.watch_turn, want: .Watch(s.tube.playing.clone()) })
 }
 
 priv fn State.take_watch(mut s: State, move w: innertube.TubeWatch) {
@@ -414,7 +435,10 @@ priv fn State.miss_watch(mut s: State, slot: Slot) {
     match slot {
         .Talk => s.tube.talk_state = .Failed
         .Words => s.miss_captions()
-        _ => s.tube.watch_loading = false
+        _ => {
+            s.tube.watch_loading = false
+            s.tube.watch_failed = true
+        }
     }
 }
 
@@ -422,7 +446,10 @@ priv fn State.miss_news(mut s: State, slot: Slot, why: str) {
     match slot {
         .Page => s.miss_page(why)
         .Talk | .Words | .Watch => s.miss_watch(slot)
-        .More => s.tube.more_loading = false
+        .More => {
+            s.tube.more_loading = false
+            s.tube.watch.ahead.next = s.tube.more_asked.clone()
+        }
         _ => s.miss_aside(slot, why)
     }
 }
@@ -436,14 +463,13 @@ pub fn State.follow_video(mut s: State) {
     s.tube.playing = video.id.clone()
     s.tube.watch_turn += 1
     s.tube.watch = innertube.TubeWatch { video: video.clone() }
-    s.tube.watch_loading = true
     s.tube.more_loading = false
     s.tube.talk = innertube.TubeTalk {}
     s.tube.talk_state = .Unasked
     s.tube.open_about = false
     s.tube.player.start_over()
     s.core.queue.repeat = .Off
-    s.tube.asks.push(TubeAsk { slot: .Watch, turn: s.tube.watch_turn, want: .Watch(video.id.clone()) })
+    s.ask_watch()
     if s.tube.here.spot.kind == .Watch { s.tube.here = Shown { spot: Spot { kind: .Watch, id: video.id.clone() }, video, asked: true } }
 }
 
@@ -454,6 +480,14 @@ pub fn State.watched_id(s: State) -> str {
 pub fn State.likes_video(s: State, id: str) -> bool {
     for x in s.tube.kept.likes { if x.id == id { return true } }
     false
+}
+
+/// YouTube refused a like, or its removal, that is already shown.
+fn State.undo_like(mut s: State, id: str, liked: bool) {
+    if s.likes_video(id) != liked { return }
+    s.core.toast = "YouTube did not save that. Try again"
+    if liked { s.tube.kept.likes = without(s.tube.kept.likes, id) } else if id == s.tube.playing { put_first(mut s.tube.kept.likes, s.shown_video()) }
+    s.tube.owes = true
 }
 
 fn without(list: Vec<core.Video>, id: str) -> Vec<core.Video> { [x.clone() for x in list if x.id != id] }

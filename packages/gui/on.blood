@@ -198,6 +198,7 @@ priv fn hear_rest(mut s: State, move msg: core.Msg) {
         tell_core(mut s, move msg)
         return play_loaded(mut s, wanted, songs)
     }
+    if msg is .LikeSaved { video_id, liked, ok: false } && !s.core.lib.ratings.contains(video_id) { s.undo_like(video_id, liked) }
     if msg is .MixMore { id, tracks } && id == s.from { queue_more(mut s, tracks) }
     let found = msg is .SearchFound { .. }
     tell_core(mut s, move msg)
@@ -290,7 +291,8 @@ priv fn on_vein(mut s: State, move msg: Msg) {
 priv fn escape(mut s: State, mut cmds: ui.Cmds<Msg>) {
     cmds.focus(ui.Id.none())
     if s.core.palette is .Some(_) { return tell_core(mut s, .CloseOverlay) }
-    if s.film.broad { s.film.broad = false; return }
+    if s.film.broad { return close_broad(mut s, mut cmds) }
+    if s.tube.full { return flip_full(mut s, mut cmds) }
     if s.staged() { set_stage(mut s) }
 }
 
@@ -376,7 +378,7 @@ priv fn on_rest(mut s: State, move msg: Msg) {
     match move msg {
         .Core(told) => s.pass_on(move told)
         .ToastGone(rev) => forget_toast(mut s, rev)
-        .Reload => reload(mut s)
+        .Reload => load_again(mut s)
         .Sing(i) => s.sing_from(i)
         .Louder(by) => s.turn_louder(by)
         other => on_shelf(mut s, move other)
@@ -392,6 +394,18 @@ priv fn forget_toast(mut s: State, rev: u64) { if rev == s.toast_rev { s.core.to
 
 pub fn reload(mut s: State) {
     tell_core(mut s, .LoadHome)
+}
+
+priv fn load_again(mut s: State) {
+    match s.core.page {
+        .Search => ask_now(mut s)
+        .Mix => {
+            s.core.lib.mix.loading = true
+            s.core.lib.mix.failed = false
+            s.errands.push(.Mix { id: s.core.lib.mix.card.id.clone() })
+        }
+        _ => reload(mut s)
+    }
 }
 
 priv fn knock(mut s: State, door: Door, move errand: Errand) {
@@ -427,7 +441,7 @@ priv fn on_account(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
         .Account => press_account(mut s, mut cmds)
         .AccountKept => s.leaving = false
-        .FullScreen => cmds.fullscreen()
+        .FullScreen => flip_full(mut s, mut cmds)
         other => on_update(mut s, move other, mut cmds)
     }
 }
@@ -514,7 +528,7 @@ pub fn State.carry_on(mut s: State, mut cmds: ui.Cmds<Msg>) {
 }
 
 pub fn settle_toast(mut s: State, was: str, mut cmds: ui.Cmds<Msg>) {
-    if s.core.toast == was || s.core.toast.is_empty() { return }
+    if s.core.toast.is_empty() || (s.core.toast == was && s.toast_rev > 0) { return }
     s.toast_rev += 1
     cmds.after(std.time.millis(2600), .ToastGone(s.toast_rev))
 }
