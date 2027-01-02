@@ -11,6 +11,12 @@ Package {
             c_flags: ["-fobjc-arc", "-O2", "-Wall", "-Wextra"]
             frameworks: ["Cocoa", "MediaPlayer", "QuartzCore"]
         }
+        windows: Link {
+            c_sources: ["c/bell_windows.c", "c/glass_windows.c", "c/now_playing_none.c"]
+            include_dirs: ["c"]
+            c_flags: ["-std=c17", "-O2", "-Wall", "-Wextra"]
+            libs: ["user32"]
+        }
     }
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }

@@ -15,4 +15,5 @@ check() {
 }
 
 check bell_windows_test
-echo "checked windows window: waking once for many rings"
+check glass_windows_test
+echo "checked windows window: waking once for many rings, and being seen framed, in full screen and minimised"
