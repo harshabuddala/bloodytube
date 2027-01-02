@@ -28,8 +28,8 @@ fn draw_side(mut v: ui.View<Msg>, look: Covers, s: State) {
         }
         draw_update(mut v, look, s, open)
         draw_account(mut v, look, s, open)
-        rolls(mut v) { dy => .SideScroll(dy) }
     }
+    rolls(mut v) { dy => .SideScroll(dy) }
 }
 
 priv fn draw_side_row(mut v: ui.View<Msg>, look: Covers, s: State, i: u64, x: Thing, open: f32) {

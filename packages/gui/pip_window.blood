@@ -76,7 +76,19 @@ priv fn pull_float(mut s: State, facts: FloatFacts) needs { Glass } {
     if facts.held == 0 { s.floating.pulling = false }
     if !s.floating.pulling { s.let_float_go(facts); s.floating.grab = .None; return }
     if s.floating.grab is .Some(g) { return place_float(mut s, g.moved(facts.px, facts.py, facts.area)) }
-    s.floating.grab = .Some(Grab { corner: s.floating.pull, px: facts.px, py: facts.py, frame: facts.frame })
+    let corner = if std.os.target() is .Windows { s.floating.pull.flipped_y() } else { s.floating.pull }
+    s.floating.grab = .Some(Grab { corner, px: facts.px, py: facts.py, frame: facts.frame })
+}
+
+// Grab uses a bottom-left origin. Win32 desktop coordinates grow downwards.
+fn Corner.flipped_y(c: Corner) -> Corner {
+    match c {
+        .Middle => .Middle
+        .TopLeft => .LowLeft
+        .TopRight => .LowRight
+        .LowLeft => .TopLeft
+        .LowRight => .TopRight
+    }
 }
 
 priv fn move_float(mut s: State) needs { Glass } {

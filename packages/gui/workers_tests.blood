@@ -1,6 +1,11 @@
 namespace gui
 
 @target(os: "windows")
+test "Windows helpers are resolved from the executable directory even with spaces" {
+    assert binary_dir(r"C:\Program Files\BloodyTube\app.exe") == r"C:\Program Files\BloodyTube"
+}
+
+@target(os: "windows")
 test "rings before the window hears them count as one, and the next ring is heard again" {
     provide { Bell } {
         let wake = Wake.open()

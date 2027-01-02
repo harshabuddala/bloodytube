@@ -156,8 +156,8 @@ fn draw_guide(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
     v.col("guide", ui.Box { w: px(w), h: .Fill, gap: 0.0, pad: pad(SIDE_EDGE, s.guide_top(), SIDE_EDGE, 0.0), style: v.style(ui.Style { bg: .Some(ink(SIDE)), clip_children: true }) }) { v =>
         if small { draw_small_list(mut v, look, s) } else { draw_guide_list(mut v, look, s) }
         draw_tube_foot(mut v, look, s, small)
-        rolls(mut v) { dy => .SideScroll(dy) }
     }
+    rolls(mut v) { dy => .SideScroll(dy) }
 }
 
 fn guide_id() -> ui.Id { ui.key("window").child("tube").child("low").child("guide") }

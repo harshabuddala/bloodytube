@@ -114,6 +114,15 @@ test "a tall video turns the window and keeps its corner" {
     assert reshaped(tall, 16.0 / 9.0, DESK) == up
 }
 
+test "Windows resizing anchors the opposite corner in downward screen coordinates" {
+    let f = Frame { x: 300.0, y: 200.0, w: 400.0, h: 225.0 }
+    let grab = Grab { corner: Corner.TopLeft.flipped_y(), px: f.x, py: f.y, frame: f }
+    assert grab.moved(220.0, 155.0, DESK) == Frame { x: 220.0, y: 155.0, w: 480.0, h: 270.0 }
+    let lower = Grab { corner: Corner.LowRight.flipped_y(), px: 700.0, py: 425.0, frame: f }
+    assert lower.moved(780.0, 470.0, DESK) == Frame { w: 480.0, h: 270.0, ..f }
+    assert Corner.Middle.flipped_y() == .Middle
+}
+
 test "dragging moves the window and its corners resize it in shape" {
     let f = Frame { x: 1000.0, y: 100.0, w: 400.0, h: 225.0 }
     let g = Grab { corner: .Middle, px: 1100.0, py: 200.0, frame: f }

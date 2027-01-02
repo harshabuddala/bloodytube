@@ -7,6 +7,11 @@ pub struct HomeDesk {
     next: str = ""
 }
 
+fn joined(move first: Vec<core.Msg>, move rest: Vec<core.Msg>) -> Vec<core.Msg> {
+    first.append_move(move rest)
+    first
+}
+
 pub fn HomeDesk.resting(d: HomeDesk) -> bool { d.next.is_empty() }
 
 pub fn home_from_fixture(dir: str) -> innertube.HomePage needs { std.sys.Fs } {
@@ -27,7 +32,7 @@ pub fn HomeDesk.open(mut d: HomeDesk, mood: str) -> Vec<core.Msg> needs { http.C
             d.next = page.next.clone()
             [.HomeLoaded { mood: mood.clone(), moods: page.moods.clone(), shelves: page.shelves.clone() }]
         }
-        .Err(e) => [.NetworkError { detail: e.explain("Home feed unavailable") }]
+        .Err(e) => joined(innertube.session_news(d.account, e), [.NetworkError { detail: e.explain("Home feed unavailable") }])
     }
 }
 
@@ -39,6 +44,6 @@ pub fn HomeDesk.turn_page(mut d: HomeDesk) -> Vec<core.Msg> needs { http.Client,
             d.next = page.next.clone()
             if page.shelves.is_empty() { [] } else { [.HomeMore { mood: d.mood.clone(), shelves: page.shelves.clone() }] }
         }
-        .Err(e) => e.warning()
+        .Err(e) => joined(innertube.session_news(d.account, e), e.warning())
     }
 }

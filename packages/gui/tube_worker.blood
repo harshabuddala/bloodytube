@@ -83,15 +83,18 @@ priv fn trouble_for(slot: Slot, e: innertube.Error) -> str {
     e.explain(if slot == .Act { "YouTube did not take the change" } else { "This page would not load" })
 }
 
-priv fn do_ask(account: innertube.Account, ask: TubeAsk) -> TubeNews needs { http.Client, std.sys.Clock } {
+priv fn do_ask(account: innertube.Account, ask: TubeAsk, inbox: std.sync.Channel<core.Msg>) -> TubeNews needs { http.Client, std.sys.Clock } {
     let got: TubeGot = match try answer(account, ask.want) {
         .Ok(got) => got
-        .Err(e) => .Failed(trouble_for(ask.slot, e))
+        .Err(e) => {
+            for msg in innertube.session_news(account, e) { let _ = inbox.try_send(msg.clone()) }
+            .Failed(trouble_for(ask.slot, e))
+        }
     }
     TubeNews { slot: ask.slot, turn: ask.turn, got }
 }
 
-pub fn tube_worker(asks: std.sync.Channel<TubeAsk>, news: std.sync.Channel<TubeNews>, wake: Wake) needs { http.Client, std.sys.Clock, Bell } {
+pub fn tube_worker(asks: std.sync.Channel<TubeAsk>, news: std.sync.Channel<TubeNews>, inbox: std.sync.Channel<core.Msg>, wake: Wake) needs { http.Client, std.sys.Clock, Bell } {
     let account = innertube.Account {}
     let line: Vec<TubeAsk> = []
     while true {
@@ -103,7 +106,7 @@ pub fn tube_worker(asks: std.sync.Channel<TubeAsk>, news: std.sync.Channel<TubeN
         let .Some(ask) = (try line.remove(0)).ok() else { break }
         if ask.want is .Session(known) { account = known.clone(); continue }
         if is_stale(line, ask) { continue }
-        let _ = news.try_send(do_ask(account, ask))
+        let _ = news.try_send(do_ask(account, ask, inbox))
         wake.ring()
     }
 }

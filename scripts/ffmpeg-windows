@@ -36,7 +36,12 @@ trap 'rm -rf "$work"' EXIT
 curl -fsSL --retry 5 --retry-all-errors -o "$work/ffmpeg.zip" \
   "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-31-12-43/$BUILD.zip"
 echo "$SHA256  $work/ffmpeg.zip" | sha256sum -c - >/dev/null
-unzip -q "$work/ffmpeg.zip" -d "$work"
+if command -v unzip >/dev/null; then
+  unzip -q "$work/ffmpeg.zip" -d "$work"
+else
+  # Git for Windows can ship without unzip. Windows includes bsdtar.
+  "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$work/ffmpeg.zip" -C "$work"
+fi
 
 rm -rf "$PREFIX"
 mkdir -p "$PREFIX/bin" "$PREFIX/include" "$PREFIX/lib"

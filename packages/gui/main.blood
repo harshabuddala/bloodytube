@@ -1,8 +1,13 @@
 namespace gui
 
+priv fn binary_dir(exe: str) -> str {
+    if std.os.target() is .Windows { return std.path.parent_in(.Windows, exe) ?? "" }
+    std.path.parent(exe) ?? "."
+}
+
 priv fn exe_dir() -> str needs { std.sys.Process } {
     let exe = (try std.sys.Process.self_path()).ok() ?? "bloodytube-gui"
-    std.path.parent(exe) ?? "."
+    binary_dir(exe)
 }
 
 priv fn font_dir() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
@@ -15,7 +20,9 @@ priv fn font_dir() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
 }
 
 priv fn helper_path(name: str) -> str needs { std.sys.Fs, std.sys.Process } {
-    let path = "${exe_dir()}/$name"
+    let base = exe_dir()
+    if base.is_empty() { return "" }
+    let path = if std.os.target() is .Windows { std.path.join_in(.Windows, base, "$name.exe") } else { "$base/$name" }
     if std.sys.Fs.exists(path) ?? false { path } else { "" }
 }
 

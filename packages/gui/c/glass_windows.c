@@ -36,17 +36,79 @@ int bym_glass_calm(void) {
     return SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animates, 0) && !animates;
 }
 
-void bym_glass_look_again(void) {}
+#include <dwmapi.h>
+#include <stdint.h>
+#include <math.h>
 
-void bym_glass_float_dress(void) {}
+typedef struct { float x, y, w, h; } Frame;
+typedef struct { float px, py; uint32_t held; Frame frame, area; } FloatFacts;
 
-int bym_glass_float_look(void *out) {
-    (void)out;
-    return 0;
+typedef struct { HWND main, panel; } Panes;
+
+static BOOL CALLBACK collect(HWND w, LPARAM data) {
+    Panes *p = (Panes *)data;
+    WCHAR title[64];
+    if (!GetWindowTextW(w, title, 64)) return TRUE;
+    if (!lstrcmpW(title, L"BloodyTube")) p->main = w;
+    if (!lstrcmpW(title, L"Picture in picture")) p->panel = w;
+    return TRUE;
+}
+
+static Panes windows(void) {
+    Panes p = {0};
+    EnumThreadWindows(GetCurrentThreadId(), collect, (LPARAM)&p);
+    return p;
+}
+
+void bym_glass_look_again(void) {
+    HWND w = windows().main;
+    HIGHCONTRASTW contrast = { .cbSize = sizeof contrast };
+    if (!w || !SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof contrast, &contrast, 0)
+        || (contrast.dwFlags & HCF_HIGHCONTRASTON)) return;
+    // Numeric IDs allow builds with Windows 10 SDKs. Unsupported attributes
+    // leave native frame colours intact. Keep the OS hit testing and Snap menu.
+    BOOL dark = TRUE;
+    COLORREF bar = RGB(14,10,11), text = RGB(246,240,240);
+    if (FAILED(DwmSetWindowAttribute(w, 20, &dark, sizeof dark)))
+        DwmSetWindowAttribute(w, 19, &dark, sizeof dark);
+    DwmSetWindowAttribute(w, 35, &bar, sizeof bar);
+    DwmSetWindowAttribute(w, 36, &text, sizeof text);
+}
+
+void bym_glass_float_dress(void) {
+    HWND panel = windows().panel;
+    if (panel) SetWindowPos(panel, HWND_TOPMOST, 0,0,0,0, SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+}
+
+static Frame frame(RECT r, float scale) {
+    return (Frame){r.left/scale, r.top/scale, (r.right-r.left)/scale, (r.bottom-r.top)/scale};
+}
+
+int bym_glass_float_look(FloatFacts *out) {
+    HWND panel = windows().panel;
+    RECT rect;
+    POINT point;
+    MONITORINFO m = { .cbSize = sizeof m };
+    if (!panel || !out || !GetWindowRect(panel,&rect) || !GetCursorPos(&point) ||
+        !GetMonitorInfoW(MonitorFromWindow(panel,MONITOR_DEFAULTTONEAREST),&m)) return 0;
+    float scale = GetDpiForWindow(panel) / 96.f;
+    if (!scale) return 0;
+    *out = (FloatFacts){point.x/scale,point.y/scale,!!(GetAsyncKeyState(VK_LBUTTON)&0x8000),
+                        frame(rect,scale),frame(m.rcWork,scale)};
+    return 1;
 }
 
 void bym_glass_float_place(float x, float y, float w, float h) {
-    (void)x, (void)y, (void)w, (void)h;
+    HWND panel = windows().panel;
+    if (!panel) return;
+    float scale = GetDpiForWindow(panel) / 96.f;
+    if (scale) SetWindowPos(panel, HWND_TOPMOST, lroundf(x*scale), lroundf(y*scale),
+                            lroundf(w*scale), lroundf(h*scale), SWP_NOACTIVATE);
 }
 
-void bym_glass_float_home(void) {}
+void bym_glass_float_home(void) {
+    HWND w = windows().main;
+    if (!w) return;
+    if (IsIconic(w)) ShowWindow(w, SW_RESTORE);
+    SetForegroundWindow(w);
+}

@@ -38,6 +38,7 @@ pub enum Msg {
     MixLoaded { id: str, tracks: Vec<Track> },
     MixMore { id: str, tracks: Vec<Track> },
     AccountChanged(Account),
+    SessionEnded(str),
     PlanFound(Plan),
     ProfileFound(Profile),
     ChannelsFound(Vec<Channel>),
@@ -620,6 +621,7 @@ pub fn on(mut s: State, move msg: Msg) {
         s.orders.push(.Stop)
         return
     }
+    if msg is .SessionEnded(_) { return }
     route(mut s, move msg)
     prepare_ahead(mut s)
 }

@@ -323,6 +323,7 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
             { mut s, move m, mut c => l.turn(mut s, move m, mut c, mut ear, launch.save) },
         )
         if !more || !r.is_open(Pane.Main) { break }
+        if !dressed && std.os.target() is .Windows { Glass.look_again() }
         Bell.hang(r.window_handle(Pane.Main))
         if Bell.rung() != 0 { let _ = r.send(mut s, Pane.Main, .Pump, { mut s, move m, mut c => l.turn(mut s, move m, mut c, mut ear, launch.save) }) }
         if s.listens() != hears { hears = !hears; audio.listen(hears) }
@@ -347,7 +348,7 @@ priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Windo
             let door = fork { account_worker(launch.helper, l) }
             let upkeep = fork { update_worker(launch.updater, l) }
             let words = fork { lanes.words_worker(l.lanes) }
-            let tubes = fork { tube_worker(l.tube_asks, l.tube_news, l.wake) }
+            let tubes = fork { tube_worker(l.tube_asks, l.tube_news, l.lanes.inbox, l.wake) }
             let hints = fork { hints_worker(l.hint_asks, l.hint_news, l.wake) }
             let saves = fork { save_worker(if launch.save.is_empty() { "" } else { "${launch.save}/saved" }, l.saves, l.wake) }
             let films = fork { film_worker(l.booth.asks, l.booth.news, l.wake) }

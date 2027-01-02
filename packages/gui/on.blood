@@ -173,7 +173,9 @@ priv fn door_news(door: Door, account: core.Account) -> str {
 
 priv fn meet(mut s: State, account: core.Account) {
     s.leaving = false
-    let news = door_news(s.door, account)
+    if account == .In || s.door == .Leaving { s.expired = false }
+    if account == .Out && s.door == .Expired { s.expired = true }
+    let news = if s.expired && (s.door == .Expired || s.door == .Restoring) { "Your YouTube session expired. Sign in again" } else { door_news(s.door, account) }
     s.door = .Idle
     if !news.is_empty() { s.core.toast = news }
     tell_core(mut s, .AccountChanged(account))
@@ -182,6 +184,11 @@ priv fn meet(mut s: State, account: core.Account) {
 
 pub fn hear(mut s: State, move msg: core.Msg) {
     rewind(mut s, msg)
+    if msg is .SessionEnded(stamp) {
+        if s.core.account == .In { knock(mut s, .Expired, .EndSession(stamp.clone())) }
+        if s.door == .Restoring { s.expired = true }
+        return
+    }
     if msg is .AccountChanged(account) { meet(mut s, account) } else { hear_rest(mut s, move msg) }
 }
 

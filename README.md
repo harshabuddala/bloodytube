@@ -76,7 +76,7 @@ It needs macOS 15 or newer on a Mac with Apple silicon.
 
 ### Windows
 
-There is no ready-made download yet. [Build it from source](#windows-1). It needs Windows 10 or 11 on a 64-bit Intel or AMD processor, and works as a guest.
+There is no ready-made download yet. [Build it from source](#windows-1) on Windows 10 or 11 with a 64-bit Intel or AMD processor. Guest mode is the default. An optional sign-in helper adds experimental account support.
 
 ### Linux
 
@@ -173,11 +173,16 @@ Install these, then open Git Bash in the repository:
 
 ```sh
 scripts/ffmpeg-windows
+powershell.exe -NoProfile -File scripts/signin-windows.ps1 -Test
 blood build gui.main --opt 3 -o out/bloodytube-gui && ./out/bloodytube-gui
 blood build bloodytube.main --opt 3 -o out/bloodytube && ./out/bloodytube
 ```
 
 The first line downloads FFmpeg (about 80 MB) and puts its DLLs next to the apps. That build holds nearly every codec, so the DLLs take about 120 MB. Keep them together if you move the apps to another folder.
+
+The second line builds the optional sign-in helper with the .NET Framework compiler and tests it with synthetic data. It needs Google Chrome, Microsoft Edge or Brave. Keep `bloodytube-signin.exe` alongside the desktop app. Skip this step for a guest-only build.
+
+Choose **Sign in** and sign in to Google in the browser window that opens. It uses a temporary profile, separate from your own browsing, and closes when YouTube Music appears. If it stays open after you have signed in, close it yourself. Closing it earlier cancels. The temporary profile is then deleted. The session is encrypted for the current Windows user and restored on startup for up to 30 days. YouTube can revoke it earlier. Either way the account section then says that the session expired. Signing out removes the saved session from this PC; to end it at Google as well, use **Your devices** in your Google account.
 
 ### Android
 
