@@ -155,6 +155,7 @@ fn draw_guide(mut v: ui.View<Msg>, look: Covers, s: State, w: f32) {
     let small = s.guide_small()
     v.col("guide", ui.Box { w: px(w), h: .Fill, gap: 0.0, pad: pad(SIDE_EDGE, s.guide_top(), SIDE_EDGE, 0.0), style: v.style(ui.Style { bg: .Some(ink(SIDE)), clip_children: true }) }) { v =>
         if small { draw_small_list(mut v, look, s) } else { draw_guide_list(mut v, look, s) }
+        draw_update(mut v, look, s, if small { 0.0 } else { 1.0 })
         draw_tube_foot(mut v, look, s, small)
     }
     scrolls(mut v, .Side)
@@ -167,6 +168,7 @@ priv fn find_guide_tip(mut v: ui.View<Msg>, s: State) -> Option<(str, f32)> {
     for i in 0..list.len() {
         if v.hover_within(guide_id().child("list").child(list[i].key)) { return .Some((list[i].label.clone(), s.guide_top() + i.to_f32() * ENTRY_H + NAV_ROW * 0.5)) }
     }
+    if v.hover_within(guide_id().child("update").child("me")) { return .Some((update_tip(s), s.h - s.foot_h() - UPDATE_H * 0.5)) }
     if v.hover_within(guide_id().child("foot").child("me")) { .Some((account_tip(s), s.h - s.foot_h() * 0.5)) } else { .None }
 }
 

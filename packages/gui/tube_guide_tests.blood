@@ -83,6 +83,13 @@ test "signing in on the youtube side loads the member's own home and lists" {
     assert asked_for(s) == "guide" && s.tube.on
 }
 
+test "the youtube sidebar makes room for the update button" {
+    let s = a_guest()
+    let tall = s.guide_h()
+    s.update = .Offered
+    assert s.guide_h() == tall - UPDATE_H
+}
+
 test "the lists are not asked for before the youtube side is opened" {
     let s = State {}
     hear(mut s, .AccountChanged(.In))
