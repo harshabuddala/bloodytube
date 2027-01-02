@@ -51,6 +51,12 @@ Copy-Item -LiteralPath $BinaryPath -Destination (Join-Path $OutputDirectory 'Blo
 $editbin=(Get-Command editbin.exe -ErrorAction Stop).Source
 & $editbin /nologo /SUBSYSTEM:WINDOWS (Join-Path $OutputDirectory 'BloodyTube.exe')
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao configurar o subsistema gráfico do executável.' }
+$icon=Join-Path $project 'packages\gui\icon.ico'
+& (Join-Path $PSScriptRoot 'set-windows-icon.ps1') -Icon $icon -Executable (Join-Path $OutputDirectory 'BloodyTube.exe')
+$csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if (!(Test-Path $csc)) { throw 'Compilador .NET Framework 4.x não encontrado.' }
+& $csc /nologo /target:winexe /platform:x64 "/out:$(Join-Path $OutputDirectory 'bloodytube-signin.exe')" "/win32icon:$icon" /reference:System.Windows.Forms.dll,System.Drawing.dll,System.Security.dll,System.Net.Http.dll,System.Web.dll,System.Web.Extensions.dll (Join-Path $PSScriptRoot 'windows-signin.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o auxiliar de login.' }
 Copy-Item -Path (Join-Path $ff.FullName 'bin\*.dll') -Destination $OutputDirectory
 Copy-Item -LiteralPath (Join-Path $project 'assets') -Destination $OutputDirectory -Recurse
 Copy-Item -LiteralPath (Join-Path $project 'LICENSE'),(Join-Path $project 'THIRD-PARTY.md') -Destination $OutputDirectory

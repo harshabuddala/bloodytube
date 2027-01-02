@@ -10,7 +10,8 @@ struct Spread { ask_x: f32, ask_w: f32, tool_x: f32, switch_x: f32 }
 fn State.spread(s: State) -> Spread {
     let left = s.column_w()
     let switch_x = s.w - EDGE - s.switch_w()
-    let tool_x = switch_x - TOOL - 8.0
+    let room = if s.core.account == .Out && s.w >= 900.0 { 96.0 } else { 0.0 }
+    let tool_x = switch_x - TOOL - 8.0 - room
     let (from, to) = (left + ARROWS_W + 10.0, tool_x - 8.0)
     let ask_w = std.f32.clamp(to - from, 120.0, 540.0)
     let mid = left + (s.w - left - ask_w) * 0.5
@@ -106,6 +107,9 @@ fn draw_shared_head(mut v: ui.View<Msg>, look: Covers, s: State) {
         put(mut v, "ways", s.column_w() + 18.0, 0.0, 70.0, TOP_H) { v => draw_arrows(mut v, look, s) }
         put(mut v, "ask", at.ask_x, low, at.ask_w, SWITCH_TALL) { v => draw_ask(mut v, look, s) }
         if !s.tube.on { put(mut v, "tool", at.tool_x, (TOP_H - TOOL) * 0.5, TOOL, TOOL) { v => icon(mut v, look, "cmd", "command", "Commands", Glyph { box: TOOL, size: 18.0 }, .OpenPalette) } }
+        if s.core.account == .Out && s.w >= 900.0 {
+            put(mut v, "signin", at.switch_x - 96.0, low, 88.0, SWITCH_TALL - 6.0) { v => draw_press(mut v, "enter", "Sign in", strong(), .Account) }
+        }
         put(mut v, "switch", at.switch_x, low, s.switch_w(), SWITCH_TALL + 28.0) { v => draw_switch(mut v, s) }
     }
 }

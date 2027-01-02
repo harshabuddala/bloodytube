@@ -37,6 +37,14 @@ clang -std=c17 -I packages/audio/c scripts/windows-audio-test.c packages/audio/c
 
 ## Limitações desta versão
 
-O port inclui reprodução de áudio via WinMM e decodificação de vídeo por software. O login de conta, os controles de mídia do sistema e o atualizador ainda não têm auxiliares Windows. A versão funciona como convidado. O desbloqueio de streams Premium e a aceleração de vídeo específica do macOS também não estão disponíveis.
+O port inclui reprodução de áudio via WinMM e decodificação de vídeo por software. Os controles de mídia do sistema, o atualizador e o desbloqueio de streams Premium ainda não estão disponíveis. A aceleração de vídeo específica do macOS também não está disponível.
 
 As bibliotecas e os avisos de licença do FFmpeg acompanham o pacote. Consulte também `LICENSE`, `THIRD-PARTY.md` e `assets\licenses`.
+
+## Entrar com Google
+
+Clique na conta na barra lateral e escolha entrar. Uma janela solicita o ID de um cliente OAuth do tipo **Aplicativo para computador** no Google Cloud, com a YouTube Data API v3 habilitada. Se o Google fornecer um segredo de cliente, informe-o também. Configure a tela de consentimento e, se o aplicativo estiver em teste, inclua sua conta entre os usuários de teste. Use seu próprio projeto Google Cloud.
+
+O login abre o navegador padrão e usa OAuth com PKCE e retorno local em `127.0.0.1`. A senha é inserida somente no Google. O token de atualização é protegido pelo DPAPI do usuário em `%LOCALAPPDATA%\BloodyTube\google-oauth.dat`. Sair da conta remove a sessão local. A autorização solicitada é somente leitura.
+
+Neste port, a sessão OAuth identifica o canal. A navegação e a reprodução públicas continuam como convidado. A biblioteca pessoal, músicas curtidas, inscrições e alterações de conta ainda não foram integradas à API oficial. O login não habilita reprodução Premium. O login interativo exige um cliente Google válido e não foi verificado com uma conta real.
