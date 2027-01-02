@@ -8,7 +8,7 @@ trap 'rm -rf "$dir"' EXIT
 build() { clang -std=c17 -Wall -Wextra -pthread -Ipackages/audio/c "$@"; }
 
 build scripts/engine_test.c packages/audio/c/chunk_io.c packages/audio/c/air_io.c \
-  $(pkg-config --cflags --libs libavformat libavcodec libavutil libswresample) -o "$dir/engine_test"
+  $(scripts/ffmpeg-flags libavformat libavcodec libavutil libswresample) -o "$dir/engine_test"
 if [ "$(uname)" = Darwin ]; then
   build -Iscripts/fakes scripts/sink_linux_test.c -o "$dir/sink_linux_test"
 else
