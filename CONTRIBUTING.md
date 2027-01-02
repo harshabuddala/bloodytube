@@ -19,6 +19,8 @@ Open an issue and say what you did, what happened and what you expected. Never p
    scripts/test-macos
    ```
 
+   For the Android app, run `./gradlew :app:testDebugUnitTest` in `android`.
+
    `scripts/test-macos` needs a Mac. On Linux, `scripts/quality` runs the whole set in the dev container.
 4. Open a pull request that says what changes for the person using the app. Add a picture if it changes how something looks.
 

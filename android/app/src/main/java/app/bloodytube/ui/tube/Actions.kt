@@ -30,7 +30,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.bloodytube.data.Dislikes
 import app.bloodytube.data.Keep
+import app.bloodytube.data.Verdict
 import app.bloodytube.data.YouTube
 import app.bloodytube.engine.Video
 import app.bloodytube.ui.Ink
@@ -103,6 +105,7 @@ private fun VideoMenu(v: Video, onClose: () -> Unit) {
         Column(Modifier.padding(bottom = 12.dp)) {
             MenuLine(if (on) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp, if (on) "Unlike" else "Like") {
                 then {
+                    Dislikes.judge(v.id, if (on) Verdict.None else Verdict.Liked)
                     if (mine == null) Keep.likeVideo(v, !on)
                     else attempt(context, { if (on) mine.drop(item) else mine.put(item) }, { if (on) mine.put(item) else mine.drop(item) }) { YouTube.rate(v.id, !on) }
                 }

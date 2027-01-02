@@ -12,19 +12,23 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** What stays on this phone: history, and a guest's likes and subscriptions. */
+/** What stays on this phone: history, dislikes, and a guest's likes and subscriptions. */
 object Keep {
     private const val MOST = 200
+    private const val MOST_DISLIKED = 300
     private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private lateinit var file: File
 
     private val watchedNow = MutableStateFlow(emptyList<Video>())
     private val likedVideosNow = MutableStateFlow(emptyList<Video>())
+    private val dislikedNow = MutableStateFlow(emptyList<String>())
     private val followsNow = MutableStateFlow(emptyList<Video>())
     private val heardNow = MutableStateFlow(emptyList<Track>())
     private val likedSongsNow = MutableStateFlow(emptyList<Track>())
     val watched: StateFlow<List<Video>> = watchedNow
     val likedVideos: StateFlow<List<Video>> = likedVideosNow
+    /** Ids of videos. YouTube is not told about them. */
+    val disliked: StateFlow<List<String>> = dislikedNow
     /** Channels, as videos of kind Channel. */
     val follows: StateFlow<List<Video>> = followsNow
     val heard: StateFlow<List<Track>> = heardNow
@@ -35,6 +39,7 @@ object Keep {
         val all = runCatching { JSONObject(file.readText()) }.getOrNull() ?: return
         watchedNow.value = all.optJSONArray("watched").read { it.video() }
         likedVideosNow.value = all.optJSONArray("liked_videos").read { it.video() }
+        dislikedNow.value = all.optJSONArray("disliked").let { a -> List(a?.length() ?: 0) { a!!.getString(it) } }
         followsNow.value = all.optJSONArray("follows").read { it.video() }
         heardNow.value = all.optJSONArray("heard").read { it.track() }
         likedSongsNow.value = all.optJSONArray("liked_songs").read { it.track() }
@@ -43,6 +48,7 @@ object Keep {
     fun sawVideo(v: Video) { watchedNow.value = (listOf(v) + watchedNow.value.filter { it.id != v.id }).take(MOST); save() }
     fun heardSong(t: Track) { heardNow.value = (listOf(t) + heardNow.value.filter { it.id != t.id }).take(MOST); save() }
     fun likeVideo(v: Video, on: Boolean) { likedVideosNow.value = likedVideosNow.value.filter { it.id != v.id }.let { if (on) listOf(v) + it else it }; save() }
+    fun dislike(id: String, on: Boolean) { if (on != (id in dislikedNow.value)) { dislikedNow.value = (if (on) listOf(id) + dislikedNow.value else dislikedNow.value - id).take(MOST_DISLIKED); save() } }
     fun likeSong(t: Track, on: Boolean) { likedSongsNow.value = likedSongsNow.value.filter { it.id != t.id }.let { if (on) listOf(t) + it else it }; save() }
     fun follow(channel: Video, on: Boolean) { followsNow.value = followsNow.value.filter { it.id != channel.id }.let { if (on) listOf(channel) + it else it }; save() }
     fun clearHistory() { watchedNow.value = emptyList(); heardNow.value = emptyList(); save() }
@@ -50,7 +56,7 @@ object Keep {
     private fun save() {
         writer.launch {
             val all = JSONObject()
-                .put("watched", videos(watchedNow.value)).put("liked_videos", videos(likedVideosNow.value)).put("follows", videos(followsNow.value))
+                .put("watched", videos(watchedNow.value)).put("liked_videos", videos(likedVideosNow.value)).put("disliked", JSONArray(dislikedNow.value)).put("follows", videos(followsNow.value))
                 .put("heard", tracks(heardNow.value)).put("liked_songs", tracks(likedSongsNow.value)).toString()
             val fresh = File(file.path + ".new")
             fresh.writeText(all)

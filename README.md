@@ -116,6 +116,15 @@ The Mac app opens on YouTube. The **YouTube | Music** switch at the top right, o
 - `low_memory`: keeps fewer pictures and turns the previews off.
 - `check_updates`: looks for a new version on GitHub. It works only in a build that includes the updater; the download here does not.
 
+## Skipping sponsors and seeing dislikes
+
+In the Android app, for videos:
+
+- **[SponsorBlock](https://sponsor.ajay.app)** knows where sponsors, intros and other parts are, because viewers mark them. Sponsors are skipped once; most other parts get a **Skip** button. Settings → Skipping changes that for each kind. It works in the small window and with the screen off too, but not in Shorts, live streams or music.
+- **[Return YouTube Dislike](https://returnyoutubedislike.com)** puts the number of dislikes next to the likes, also in Shorts. The number is an estimate.
+
+What they learn: SponsorBlock gets only the start of a hash, which many videos share, unless you turn on **Count my skips**. Return YouTube Dislike gets the id of each video you open, and your likes and dislikes under a random name. Neither gets your Google account. Both can be turned off in the settings. YouTube itself is not told about a dislike.
+
 ## Speed
 
 Measured on an Apple M4 with `scripts/perf-desktop`, the middle of three runs:

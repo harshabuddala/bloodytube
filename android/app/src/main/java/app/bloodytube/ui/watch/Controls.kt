@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import app.bloodytube.play.Now
 import app.bloodytube.play.Play
+import app.bloodytube.play.Skips
+import app.bloodytube.data.Part
 import app.bloodytube.ui.*
 
 /** The buttons over the picture. [stir] is told of every press, so they stay a little longer. [extras] lie under the line in full screen. */
@@ -126,9 +128,15 @@ private fun Bottom(now: Now, place: Place, full: Boolean, zoom: Zoom, acts: Stag
             if (full && zoom.canFill) Disc(if (zoom.filled) Icons.Rounded.ZoomInMap else Icons.Rounded.ZoomOutMap, if (zoom.filled) "Show the whole picture" else "Fill the screen", 36.dp, 20.dp) { stir(); zoom.toggle() }
             Disc(if (full) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (full) "Leave full screen" else "Full screen", 36.dp, 24.dp, onPress = acts.full)
         }
-        if (now.durationMs > 0) SeekBar(place, now.durationMs, if (full) 14.dp else 1.5.dp, onScrub, Modifier.fillMaxWidth().height(if (full) 30.dp else 26.dp))
+        if (now.durationMs > 0) SeekBar(place, now.durationMs, marksOf(now), if (full) 14.dp else 1.5.dp, onScrub, Modifier.fillMaxWidth().height(if (full) 30.dp else 26.dp))
         if (full) extras()
     }
+}
+
+@Composable
+private fun marksOf(now: Now): List<Part> {
+    val marks by Skips.marks.collectAsState()
+    return if (marks.id == now.item?.id && !now.live) marks.parts else emptyList()
 }
 
 /** Red while the picture is what is on now; grey further back, where a tap returns to it. */
@@ -156,7 +164,7 @@ private fun Times(place: Place, durationMs: Long) {
 
 /** A thin red line, [low] above the end of its touch area; upright it lies on the edge of the picture. Dragging shows the time above the finger and seeks on letting go. */
 @Composable
-private fun SeekBar(place: Place, durationMs: Long, low: Dp, onScrub: (Boolean) -> Unit, modifier: Modifier) {
+private fun SeekBar(place: Place, durationMs: Long, marks: List<Part>, low: Dp, onScrub: (Boolean) -> Unit, modifier: Modifier) {
     var scrub by remember { mutableFloatStateOf(-1f) }
     val latest by rememberUpdatedState(durationMs)
     DisposableEffect(Unit) { onDispose { onScrub(false) } }
@@ -191,7 +199,7 @@ private fun SeekBar(place: Place, durationMs: Long, low: Dp, onScrub: (Boolean) 
                 },
         ) {
             val whole = durationMs.coerceAtLeast(1).toFloat()
-            line(if (scrub >= 0) scrub else place.at / whole, place.loaded / whole, scrub >= 0, low.toPx())
+            line(if (scrub >= 0) scrub else place.at / whole, place.loaded / whole, scrub >= 0, low.toPx(), marks, whole)
         }
         if (scrub >= 0) {
             Text(
@@ -206,12 +214,17 @@ private fun SeekBar(place: Place, durationMs: Long, low: Dp, onScrub: (Boolean) 
     }
 }
 
-private fun DrawScope.line(played: Float, loaded: Float, held: Boolean, low: Float) {
+private fun DrawScope.line(played: Float, loaded: Float, held: Boolean, low: Float, marks: List<Part>, whole: Float) {
     val thick = (if (held) 5.dp else 3.dp).toPx()
     val y = size.height - low
     fun bar(part: Float, color: Color) = drawRoundRect(color, Offset(0f, y - thick / 2), Size(size.width * part.coerceIn(0f, 1f), thick), CornerRadius(thick / 2))
     bar(1f, Color.White.copy(alpha = 0.25f))
     bar(loaded, Color.White.copy(alpha = 0.35f))
     bar(played, Ink.Blood)
+    for (m in marks) {
+        val from = (m.from / whole).coerceIn(0f, 1f) * size.width
+        val to = (m.to / whole).coerceIn(0f, 1f) * size.width
+        drawRect(Color(m.kind.color), Offset(from, y - thick / 2), Size((to - from).coerceAtLeast(2.dp.toPx()), thick))
+    }
     drawCircle(Ink.Blood, (if (held) 8.dp else 6.dp).toPx(), Offset(size.width * played.coerceIn(0f, 1f), y))
 }

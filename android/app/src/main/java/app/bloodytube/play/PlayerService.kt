@@ -60,6 +60,7 @@ class PlayerService : MediaSessionService() {
             // Paused for longer than a live stream can be wound back: go on with what is on now.
             override fun onPlayerError(error: PlaybackException) { if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) { player.seekToDefaultPosition(); player.prepare() } }
         })
+        Skips.attach(player)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         session = MediaSession.Builder(this, player).setSessionActivity(open).setCallback(Rebuild).build()
     }
@@ -72,6 +73,7 @@ class PlayerService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        Skips.detach()
         session?.run { player.release(); release() }
         session = null
         super.onDestroy()

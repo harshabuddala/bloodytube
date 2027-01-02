@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.bloodytube.BuildConfig
 import app.bloodytube.data.Account
 import app.bloodytube.data.Keep
+import app.bloodytube.data.PartKind
 import app.bloodytube.data.Setting
 import app.bloodytube.data.Settings
 import app.bloodytube.data.Who
@@ -49,6 +50,7 @@ private enum class Asking { SignOut, ClearHistory, Quality, Licences }
 @Composable
 fun SettingsScreen(pad: PaddingValues) {
     var asking by remember { mutableStateOf<Asking?>(null) }
+    var kind by remember { mutableStateOf<PartKind?>(null) }
     val context = LocalContext.current
     val canShrink = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) }
     Column(Modifier.fillMaxSize()) {
@@ -69,6 +71,8 @@ fun SettingsScreen(pad: PaddingValues) {
                 val tallest by Settings.tallest.flow.collectAsState()
                 PlainRow("Video quality", "Up to ${tallest}p") { asking = Asking.Quality }
             }
+            item("skips", "section") { Section("Skipping"); SkipRows { kind = it } }
+            item("dislikes", "section") { Section("Dislikes"); DislikeRows() }
             item("look", "section") {
                 Section("Look")
                 SwitchRow("Blood effects", "Blood when you switch between video and music", Settings.bloodEffects)
@@ -85,6 +89,7 @@ fun SettingsScreen(pad: PaddingValues) {
             }
         }
     }
+    kind?.let { DeedSheet(it) { kind = null } }
     val close = { asking = null }
     when (asking) {
         Asking.SignOut -> Confirm("Sign out?", "Your subscriptions, playlists and likes stay in your Google account.", "Sign out", close) { Account.signOut() }
@@ -238,7 +243,7 @@ private fun licences(context: Context) = context.assets.list("licenses").orEmpty
 private fun Section(name: String) = Text(name, Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp).semantics { heading() }, style = Type.Label, color = Ink.Bright)
 
 @Composable
-private fun RowWords(title: String, note: String, modifier: Modifier = Modifier) {
+internal fun RowWords(title: String, note: String, modifier: Modifier = Modifier) {
     Column(modifier, Arrangement.spacedBy(2.dp)) {
         Text(title, style = Type.Head)
         if (note.isNotEmpty()) Text(note, style = Type.Body, color = Ink.Dim)
@@ -247,13 +252,13 @@ private fun RowWords(title: String, note: String, modifier: Modifier = Modifier)
 
 /** A line of the page; it can be pressed only when [onPress] is given. */
 @Composable
-private fun PlainRow(title: String, note: String = "", onPress: (() -> Unit)? = null) {
+internal fun PlainRow(title: String, note: String = "", onPress: (() -> Unit)? = null) {
     val touch = if (onPress != null) Modifier.clickable(role = Role.Button, onClick = onPress) else Modifier
     Box(Modifier.fillMaxWidth().then(touch).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 10.dp), Alignment.CenterStart) { RowWords(title, note) }
 }
 
 @Composable
-private fun SwitchRow(title: String, note: String, setting: Setting<Boolean>) {
+internal fun SwitchRow(title: String, note: String, setting: Setting<Boolean>) {
     val on by setting.flow.collectAsState()
     Row(
         Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = setting::set).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 10.dp),
@@ -265,7 +270,7 @@ private fun SwitchRow(title: String, note: String, setting: Setting<Boolean>) {
 }
 
 @Composable
-private fun SheetTitle(title: String, note: String) = Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp), Arrangement.spacedBy(4.dp)) {
+internal fun SheetTitle(title: String, note: String) = Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp), Arrangement.spacedBy(4.dp)) {
     Text(title, Modifier.semantics { heading() }, style = Type.Title)
     Text(note, style = Type.Body, color = Ink.Dim)
 }
