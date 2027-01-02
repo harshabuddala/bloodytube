@@ -1,0 +1,56 @@
+namespace gui
+
+const SHORTS_PICK: u64 = 1
+priv const SHORTS_TAB: str = "Shorts"
+
+pub fn State.hides_shorts(s: State) -> bool { s.tube.kept.hide_shorts }
+
+fn State.may_show(s: State, items: Vec<core.Video>) -> Vec<core.Video> {
+    if s.hides_shorts() { [x.clone() for x in items if x.kind != .Short] } else { items.clone() }
+}
+
+fn State.shown_tabs(s: State) -> Vec<innertube.TubeTab> {
+    [t.clone() for t in s.tube.here.head.tabs if !s.hides_shorts() || t.name != SHORTS_TAB]
+}
+
+priv fn Shown.asks_shorts(x: Shown) -> bool {
+    if x.spot.kind != .Channel { return false }
+    for t in x.head.tabs { if t.name == SHORTS_TAB && t.params == x.spot.params { return true } }
+    false
+}
+
+priv fn Shown.turn_from_shorts(mut x: Shown) {
+    if x.asks_shorts() { x.spot.params = VIDEOS_TAB }
+    if !x.sift.on.contains(SHORTS_PICK) { return }
+    x.sift.on = [i for i in x.sift.on if i != SHORTS_PICK]
+    x.spot.params = if x.sift.is_plain() { "" } else { x.sift.params() }
+}
+
+priv fn without_reels(list: Vec<Shown>) -> Vec<Shown> {
+    let out: Vec<Shown> = []
+    for x in list {
+        if x.spot.kind == .Shorts { continue }
+        out.push(x.clone())
+        out[out.len() - 1].turn_from_shorts()
+    }
+    out
+}
+
+priv fn State.clear_shorts(mut s: State) {
+    s.tube.back = without_reels(s.tube.back)
+    s.tube.ahead = without_reels(s.tube.ahead)
+    s.tube.here.turn_from_shorts()
+    if s.tube.here.spot.kind == .Shorts { s.tube.here = Shown {} }
+    s.tube.watch.ahead.items = s.may_show(s.tube.watch.ahead.items)
+    if s.core.tube.on { s.line_up_videos() }
+}
+
+fn State.flip_shorts(mut s: State) {
+    s.tube.kept.hide_shorts = !s.tube.kept.hide_shorts
+    s.tube.owes = true
+    if s.hides_shorts() { s.clear_shorts() }
+    forget_pages(mut s.tube.back)
+    forget_pages(mut s.tube.ahead)
+    if !(s.tube.here.spot.kind is .Watch | .Shorts) { s.load_spot() }
+    s.settle_guide()
+}

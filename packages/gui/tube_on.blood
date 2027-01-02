@@ -177,6 +177,7 @@ priv fn on_tube_rest(mut s: State, told: TubeMsg) {
         .Unfold(crew) => s.unfold(crew)
         .PlayAll(mixed) => play_whole(mut s, mixed)
         .Sift(by) => on_sift(mut s, by)
+        .HideShorts => s.flip_shorts()
         other => on_reel(mut s, other)
     }
 }

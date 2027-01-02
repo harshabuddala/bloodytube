@@ -121,6 +121,8 @@ fn tube_guide_scene(mut s: State, name: str, dir: str) needs { std.sys.Fs } {
         core.on(mut s.core, .OpenChannels)
     }
     if name == "tube-guide-waiting" { s.core.account = .Waiting; s.door = .Entering }
+    if name.contains("no-shorts") { s.flip_shorts(); tube_scene(mut s, "tube", dir) }
+    if name == "tube-guide-no-shorts-end" { return s.roll_guide(9_999.0) }
     if name != "tube-guide-end" { return }
     s.unfold(.Channels)
     s.roll_guide(330.0)

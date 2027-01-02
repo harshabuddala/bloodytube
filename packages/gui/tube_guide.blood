@@ -41,7 +41,7 @@ pub struct Own {
 pub enum Crew { Lists, Channels }
 
 @derive(Eq)
-pub enum GuideRow { Head(str), First(u64), List(u64), Channel(u64), Topic(u64), More(Crew), Invite }
+pub enum GuideRow { Head(str), First(u64), List(u64), Channel(u64), Topic(u64), More(Crew), Invite, HideShorts }
 
 pub fn GuideRow.height(r: GuideRow) -> f32 {
     match r {
@@ -248,7 +248,7 @@ priv fn turned_back(list: Vec<core.Video>, x: Change) -> Vec<core.Video> {
 
 priv fn is_personal(kind: SpotKind) -> bool { kind is .Home | .Follows | .Past | .Likes | .List }
 
-priv fn forget_pages(mut list: Vec<Shown>) {
+fn forget_pages(mut list: Vec<Shown>) {
     for i in 0..list.len() {
         if list[i].spot.kind == .Watch { continue }
         list[i] = Shown { spot: list[i].spot.clone(), asked: true }
@@ -282,8 +282,10 @@ priv fn State.push_crew(s: State, mut out: Vec<GuideRow>, title: str, crew: Crew
     if n > s.prefs.guide_rows.to_u64() { out.push(.More(crew)) }
 }
 
+fn State.guide_ways(s: State) -> u64 { if s.hides_shorts() { 5 } else { 6 } }
+
 pub fn State.guide_rows(s: State) -> Vec<GuideRow> {
-    let out: Vec<GuideRow> = [GuideRow.First(i) for i in 0u64..6]
+    let out: Vec<GuideRow> = [GuideRow.First(i) for i in 0u64..s.guide_ways()]
     if s.core.account == .Out {
         out.push(.Head("Playlists"))
         out.push(.Invite)
@@ -292,6 +294,8 @@ pub fn State.guide_rows(s: State) -> Vec<GuideRow> {
     s.push_crew(mut out, "Subscriptions", .Channels)
     out.push(.Head("Explore"))
     for i in 0..topics().len() { out.push(.Topic(i)) }
+    out.push(.Head("Settings"))
+    out.push(.HideShorts)
     out
 }
 

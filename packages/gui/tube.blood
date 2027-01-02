@@ -6,7 +6,7 @@ priv const MIXED_MOST: u64 = 10
 priv const AHEAD_MOST: u64 = 8
 priv const ONLY_VIDEOS: str = "EgIQAQ%3D%3D"
 priv const THIS_WEEK: str = "EgQIAxAB"
-priv const VIDEOS_TAB: str = "EgZ2aWRlb3PyBgQKAjoA"
+const VIDEOS_TAB: str = "EgZ2aWRlb3PyBgQKAjoA"
 
 @derive(Copy, Eq, Show)
 pub enum SpotKind { Home, Topic, Found, Channel, List, Watch, Shorts, Follows, Past, Likes, Saved }
@@ -47,6 +47,7 @@ pub struct TubeKept {
     pub follows: Vec<core.Video> = []
     pub autoplay: bool = true
     pub dislikes: Vec<str> = []
+    pub hide_shorts: bool = false
     pub captions: bool = false
     pub caption_lang: str = "en"
 }
@@ -107,6 +108,7 @@ pub enum TubeMsg {
     Pip,
     Unfold(Crew),
     CheckOwn,
+    HideShorts,
     PlayAll(bool),
     Reel(i64),
     Wheel(f32),
@@ -201,7 +203,7 @@ pub fn State.load_spot(mut s: State) {
     s.tube.page_turn += 1
     s.tube.here = Shown {
         spot: spot.clone()
-        items: s.tube.kept_items(spot.kind)
+        items: s.may_show(s.tube.kept_items(spot.kind))
         head: if s.tube.here.head.id == spot.id { s.tube.here.head.clone() } else { innertube.TubeHead {} }
         sources: s.tube.sources_for(spot, member)
         mixed: !member && spot.kind is .Home | .Follows
@@ -279,8 +281,9 @@ priv fn State.take_page(mut s: State, move head: innertube.TubeHead, move feed: 
     let was = s.tube.here.items.len()
     s.tube.here.loading = false
     if !head.name.is_empty() { s.tube.here.head = move head }
-    s.tube.here.take(feed.items)
-    let fresh = s.tube.here.items.len() > was
+    let shown = s.may_show(feed.items)
+    s.tube.here.take(shown)
+    let fresh = s.tube.here.items.len() > was || shown.len() < feed.items.len()
     s.tube.here.next = if fresh { feed.next.clone() } else { "" }
     if s.tube.here.items.is_empty() { s.mix_bare_home() }
     s.lengthen_line()
@@ -302,6 +305,7 @@ priv fn State.miss_page(mut s: State, why: str) {
 priv fn State.take_watch(mut s: State, move w: innertube.TubeWatch) {
     if w.video.title.is_empty() { w.video.title = s.tube.watch.video.title.clone() }
     w.video.length = s.tube.watch.video.length.clone()
+    w.ahead.items = s.may_show(w.ahead.items)
     s.tube.watch = move w
     s.tube.watch_loading = false
     s.tube.player.chapters = chapters_of(s.tube.watch.video.about)
@@ -399,7 +403,7 @@ priv fn State.take_words(mut s: State, slot: Slot, move got: TubeGot) {
 priv fn State.take_more(mut s: State, feed: innertube.TubeFeed) {
     s.tube.more_loading = false
     s.tube.watch.ahead.next = if feed.items.is_empty() { "" } else { feed.next.clone() }
-    for x in feed.items { s.tube.watch.ahead.items.push(x.clone()) }
+    for x in s.may_show(feed.items) { s.tube.watch.ahead.items.push(x.clone()) }
 }
 
 priv fn State.take_talk(mut s: State, move talk: innertube.TubeTalk) {

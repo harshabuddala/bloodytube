@@ -85,6 +85,7 @@ There is no ready-made download yet. [Build it from source](#linux-1), which als
 The Mac app opens on YouTube. The **YouTube | Music** switch at the top right, or `Y`, goes to the other side. Each side keeps its place, and a song plays on until you start a video. Going back to Music picks the song up where it stopped.
 
 - Recommendations grow from what you watch here. History, likes, subscriptions and the autoplay choice stay on your computer, in `~/.config/bloodytube/youtube.json`.
+- **Hide Shorts**, at the end of the left column, takes Shorts out of the column, search, channels, playlists, history, likes and what comes next.
 - One sign in serves both sides. Signed in, the left column of the YouTube side lists your playlists and subscribed channels. `guide_rows` in `settings.json` sets how many show before "Show more".
 - Signed in, likes and subscriptions are also sent to your account. What you watch here is not added to YouTube's own history.
 - The gear on the picture holds speed, quality, captions, loop and autoplay. Hold `Space` or the mouse button on the picture to play at double speed; let go to return.
