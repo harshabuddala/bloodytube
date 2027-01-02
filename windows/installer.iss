@@ -29,12 +29,15 @@ SolidCompression=yes
 
 [Tasks]
 Name: desktop; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+Name: updates; Description: "Check GitHub for new versions"
 
 [InstallDelete]
 Type: files; Name: "{app}\bin\*.dll"
+Type: files; Name: "{app}\bin\updates-on"
 
 [Files]
 Source: "*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "..\..\windows\updates-on"; DestDir: "{app}\bin"; Tasks: updates
 
 [Icons]
 Name: "{autoprograms}\BloodyTube"; Filename: "{app}\bin\BloodyTube.exe"; AppUserModelID: "{#AppId}"

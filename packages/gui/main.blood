@@ -22,8 +22,11 @@ priv fn font_dir() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
 priv fn helper_path(name: str) -> str needs { std.sys.Fs, std.sys.Process } {
     let base = exe_dir()
     if base.is_empty() { return "" }
-    let path = if std.os.target() is .Windows { std.path.join_in(.Windows, base, "$name.exe") } else { "$base/$name" }
-    if std.sys.Fs.exists(path) ?? false { path } else { "" }
+    let paths = if std.os.target() is .Windows { [std.path.join_in(.Windows, base, "$name.exe"), std.path.join_in(.Windows, base, name)] } else { ["$base/$name", "$base/$name"] }
+    for path in paths {
+        if std.sys.Fs.exists(path) ?? false { return path.clone() }
+    }
+    ""
 }
 
 priv fn config_dir() -> str needs { std.sys.Env } { "${std.sys.config_dir() ?? std.sys.temp_dir()}/bloodytube" }
@@ -58,7 +61,8 @@ priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, st
     s.load_saves(dir)
     s.core.clips.on = s.prefs.start_with_video
     let helper = helper_path("bloodytube-signin")
-    let updater = if s.prefs.check_updates { helper_path("bloodytube-update") } else { "" }
+    let asked = s.prefs.check_updates || !helper_path("updates-on").is_empty()
+    let updater = if asked { helper_path("bloodytube-update") } else { "" }
     if !updater.is_empty() { s.update = .Idle }
     s.tube.on = s.prefs.start_side != "music"
     if s.tube.on && helper.is_empty() { s.load_spot() }
