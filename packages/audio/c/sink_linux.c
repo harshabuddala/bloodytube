@@ -94,7 +94,7 @@ static size_t writable_bytes(BymSink *s) {
 }
 
 static int32_t has_room(BymSink *s) {
-    return writable_bytes(s) > 0;
+    return !s->held && writable_bytes(s) > 0;
 }
 
 static int32_t is_drained(BymSink *s) {
@@ -155,6 +155,13 @@ BymSink *bym_sink_open(int32_t sample_rate, BymStop stop, char *err_buf, int32_t
 }
 
 static int32_t write_some(BymSink *s, const uint8_t *src, size_t len) {
+    if (s->held) {
+        while (s->held && is_alive(s) && !is_stopped(s)) {
+            pa_context_rttime_restart(s->ctx, s->tick, pa_rtclock_now() + BYM_TICK_US);
+            pa_threaded_mainloop_wait(s->loop);
+        }
+        if (!is_alive(s) || is_stopped(s)) return -1;
+    }
     if (await(s, has_room, BYM_STALL_US) < 0) return -1;
     size_t room = writable_bytes(s);
     size_t n = len < room ? len : room;

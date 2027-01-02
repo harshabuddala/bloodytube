@@ -159,7 +159,7 @@ static int is_interrupted(void *opaque) {
 
 static int is_sink_interrupted(void *opaque) {
     BymEngine *e = (BymEngine *)opaque;
-    return is_aborted(e) || has_seek(e);
+    return is_aborted(e) || (atomic_load(&e->opened) && has_seek(e));
 }
 
 static void bump_state(BymEngine *e, int32_t state) {
