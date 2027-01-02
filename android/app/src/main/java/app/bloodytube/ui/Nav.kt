@@ -35,9 +35,9 @@ sealed interface Spot {
 }
 
 object Nav {
-    /** False hides the Shorts page until it is finished; a Short then opens like any video. */
-    const val SHORTS = true
-    val tubeTabs = if (SHORTS) listOf(Spot.TubeHome, Spot.Shorts, Spot.Subscriptions, Spot.Downloads) else listOf(Spot.TubeHome, Spot.Subscriptions, Spot.Downloads)
+    /** False while the owner hides Shorts; a Short that is still met, such as a download, then opens like any video. */
+    var shorts by mutableStateOf(true); private set
+    val tubeTabs: List<Spot> get() = if (shorts) listOf(Spot.TubeHome, Spot.Shorts, Spot.Subscriptions, Spot.Downloads) else listOf(Spot.TubeHome, Spot.Subscriptions, Spot.Downloads)
     val musicTabs = listOf(Spot.MusicHome, Spot.MusicExplore, Spot.MusicLibrary, Spot.Downloads)
 
     var side by mutableStateOf(Side.Tube); private set
@@ -58,7 +58,14 @@ object Nav {
     /** The pages on the bar of the side that is open. */
     val tabs: List<Spot> get() = if (side == Side.Tube) tubeTabs else musicTabs
 
-    fun start() { side = if (Settings.startOnMusic.value) Side.Music else Side.Tube; heading = side }
+    /** Follows the setting. A Shorts page that is open, or lies under another, gives way to the home page. */
+    fun showShorts(on: Boolean) {
+        shorts = on
+        val tube = stacks.getValue(Side.Tube)
+        if (!on && Spot.Shorts in tube) stacks[Side.Tube] = listOf(tube.first().takeIf { it != Spot.Shorts } ?: Spot.TubeHome) + tube.drop(1).filter { it != Spot.Shorts }
+    }
+
+    fun start() { showShorts(!Settings.hideShorts.value); side = if (Settings.startOnMusic.value) Side.Music else Side.Tube; heading = side }
     fun go(spot: Spot) { if (here != spot) stacks[side] = stack + spot; playerOpen = false }
     /** Replaces the page on top, e.g. the search page by its results. */
     fun instead(spot: Spot) { stacks[side] = stack.dropLast(1).ifEmpty { listOf(tab) }.let { if (stack.size == 1) listOf(tab, spot) else it + spot } }

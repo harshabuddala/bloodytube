@@ -33,12 +33,15 @@ import app.bloodytube.play.Play
 import app.bloodytube.ui.*
 import kotlinx.coroutines.launch
 
+private const val SHORTS_TAB = "Shorts"
+
 @Composable
 fun ChannelPage(id: String, name: String, pad: PaddingValues) {
     var params by rememberSaveable(id) { mutableStateOf(YouTube.VIDEOS_TAB) }
     // A channel's own page does not repeat its name on every video, but the player needs it.
     // Held apart from [params]: the kept list may load later, when another tab is open.
     val asked = params
+    val tabs = { top: Head -> if (Nav.shorts) top.tabs else top.tabs.filter { it.name != SHORTS_TAB } }
     val feed = rememberFeed("channel $id $asked", fix = { v, head -> if (v.kind == VideoKind.Channel) v else v.copy(by = v.by.ifEmpty { head?.name.orEmpty().ifEmpty { name } }, byId = v.byId.ifEmpty { id }, face = v.face.ifEmpty { head?.face.orEmpty() }) }) { give ->
         val (head, page) = YouTube.page(id, asked)
         give(page, head)
@@ -46,12 +49,14 @@ fun ChannelPage(id: String, name: String, pad: PaddingValues) {
     // Stays while another tab loads.
     var head by remember(id) { mutableStateOf(feed.head) }
     LaunchedEffect(feed.head) { feed.head?.let { head = it } }
+    // Its Shorts may have been open when they were hidden.
+    LaunchedEffect(Nav.shorts, head) { if (!Nav.shorts && head?.tabs?.any { it.name == SHORTS_TAB && it.params == params } == true) params = YouTube.VIDEOS_TAB }
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val onlyShorts = feed.items.isNotEmpty() && feed.items.all { it.kind == VideoKind.Short }
     val across = if (onlyShorts) across(170.dp, 3, 6) else across(340.dp, most = 3)
     val lines = remember(feed.items, across) { feed.items.chunked(across) }
-    KeepPlace(state, across, lines, (feed.head ?: head).let { if (it == null) 0 else if (it.tabs.isEmpty()) 1 else 2 })
+    KeepPlace(state, across, lines, (feed.head ?: head).let { if (it == null) 0 else if (tabs(it).isEmpty()) 1 else 2 })
     MoreNearEnd(state, feed)
     WithMenu { onMenu ->
         Column(Modifier.fillMaxSize()) {
@@ -60,7 +65,7 @@ fun ChannelPage(id: String, name: String, pad: PaddingValues) {
                 // Together with the first videos: added later, it would stay out of sight above them.
                 (feed.head ?: head)?.let { top ->
                     item("head") { ChannelHead(id, top, name) }
-                    if (top.tabs.isNotEmpty()) stickyHeader("tabs") { Tabs(top.tabs, params) { params = it } }
+                    if (tabs(top).isNotEmpty()) stickyHeader("tabs") { Tabs(tabs(top), params) { params = it } }
                 }
                 if (onlyShorts) shortsGrid(lines, across, onMenu) else smallRows(lines, across, onMenu, showBy = false)
                 feedEnd(feed, "Nothing here yet", "", { scope.launch { feed.again() } }, { scope.launch { feed.more() } })
@@ -116,8 +121,8 @@ private fun Tabs(tabs: List<Tab>, on: String, onPick: (String) -> Unit) {
 fun VideoListPage(id: String, name: String, pad: PaddingValues) {
     val guest = !isMember()
     when {
-        guest && id == "FEhistory" -> { val all by Keep.watched.collectAsState(); KeptList(name, all, "Videos you watch show here", pad) }
-        guest && id == "LL" -> { val all by Keep.likedVideos.collectAsState(); KeptList(name, all, "Videos you like show here", pad, "LL") }
+        guest && id == "FEhistory" -> { val all by Keep.watched.collectAsState(); KeptList(name, all.shown(), "Videos you watch show here", pad) }
+        guest && id == "LL" -> { val all by Keep.likedVideos.collectAsState(); KeptList(name, all.shown(), "Videos you like show here", pad, "LL") }
         else -> LoadedList(id, rememberList(id), name, pad)
     }
 }

@@ -43,7 +43,7 @@ fun open(v: Video) {
     when (v.kind) {
         VideoKind.Channel -> Nav.go(Spot.Channel(v.id, v.title))
         VideoKind.List -> Nav.go(Spot.VideoList(v.id, v.title))
-        VideoKind.Short if Nav.SHORTS -> { ShortsHeld.begin(v); Nav.go(Spot.Shorts) }
+        VideoKind.Short if Nav.shorts -> { ShortsHeld.begin(v); Nav.go(Spot.Shorts) }
         else -> { Play.video(v); Nav.playerOpen = true }
     }
 }

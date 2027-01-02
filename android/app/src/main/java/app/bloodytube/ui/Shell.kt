@@ -2,6 +2,8 @@ package app.bloodytube.ui
 
 import app.bloodytube.ui.saved.DownloadsPage
 import app.bloodytube.ui.saved.SavedListPage
+import app.bloodytube.data.Settings
+import app.bloodytube.play.Heads
 import app.bloodytube.ui.shorts.ShortsHeld
 import androidx.compose.ui.platform.LocalContext
 import android.net.ConnectivityManager
@@ -48,7 +50,8 @@ fun Shell(small: Boolean) = BloodTheme {
     ForgetClosed(held)
     val context = LocalContext.current
     // Once the first page has settled, so Shorts open at once later. Costs little, and only the list on a paid connection.
-    LaunchedEffect(Unit) { delay(2500); ShortsHeld.warm(!context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered) }
+    LaunchedEffect(Unit) { Settings.hideShorts.flow.collect { Nav.showShorts(!it) } }
+    LaunchedEffect(Nav.shorts) { if (!Nav.shorts) Heads.clear() else { delay(2500); ShortsHeld.warm(!context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered) } }
     KeepTurned()
     if (small) BarePicture(Modifier.fillMaxSize()) else CompositionLocalProvider(LocalCrease provides rememberCrease()) { Whole(held) }
 }

@@ -28,7 +28,9 @@ typealias Give = (page: VideoFeed, head: Head?) -> Unit
 /** An endless list of videos. [load] gives the first page; [fix] completes an item or leaves it out. Use from the main thread. */
 @Stable
 class Feed(private val fix: (Video, Head?) -> Video?, private val load: suspend (Give) -> Unit) {
-    var items by mutableStateOf(emptyList<Video>()); private set
+    private var all by mutableStateOf(emptyList<Video>())
+    /** What has loaded, without Shorts while they are hidden. */
+    val items by derivedStateOf { all.shown() }
     var head by mutableStateOf<Head?>(null); private set
     /** The first page has arrived, even if it was empty. */
     var done by mutableStateOf(false); private set
@@ -64,7 +66,7 @@ class Feed(private val fix: (Video, Head?) -> Video?, private val load: suspend 
         if (!done) nexts.clear()
         try {
             load { page, top ->
-                if (replace) { items = emptyList(); seen.clear(); nexts.clear(); moreTrouble = ""; replace = false }
+                if (replace) { all = emptyList(); seen.clear(); nexts.clear(); moreTrouble = ""; replace = false }
                 if (top != null) head = top
                 add(page.items)
                 if (page.next.isNotEmpty()) nexts += page.next
@@ -91,20 +93,23 @@ class Feed(private val fix: (Video, Head?) -> Video?, private val load: suspend 
 
     /** Loads page after page to the end, or until [most] are here. */
     suspend fun rest(most: Int = 2000) {
-        while (canMore && moreTrouble.isEmpty() && items.size < most) loading.launch { more() }.join()
+        while (canMore && moreTrouble.isEmpty() && all.size < most) loading.launch { more() }.join()
     }
 
-    private fun add(all: List<Video>): Boolean {
-        val fresh = all.mapNotNull { fix(it, head) }.filter { seen.add(it.key) }
-        items = items + fresh
+    private fun add(more: List<Video>): Boolean {
+        val fresh = more.mapNotNull { fix(it, head) }.filter { seen.add(it.key) }
+        all = all + fresh
         return fresh.isNotEmpty()
     }
 
-    fun put(v: Video) { if (seen.add(v.key)) items = listOf(v) + items }
-    fun drop(v: Video) { if (seen.remove(v.key)) items = items.filter { it.key != v.key } }
+    fun put(v: Video) { if (seen.add(v.key)) all = listOf(v) + all }
+    fun drop(v: Video) { if (seen.remove(v.key)) all = all.filter { it.key != v.key } }
 }
 
 val Video.key: String get() = "$kind $id"
+/** Leaves out Shorts while the owner hides them. */
+fun List<Video>.shown(): List<Video> = if (Nav.shorts) this else filter { it.kind != VideoKind.Short }
+
 val Video.plays: Boolean get() = kind == VideoKind.Video || kind == VideoKind.Short
 
 fun words(e: Exception): String = (e as? Trouble)?.message?.takeIf { it.isNotBlank() } ?: "Something went wrong"
