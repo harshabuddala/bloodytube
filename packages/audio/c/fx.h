@@ -134,9 +134,9 @@ static inline void bym_fx_space(BymFx *fx, uint64_t code, float *l, float *r) {
     int32_t reverb = bym_fx_reverb(code);
     if (stereo == 1) {
         float mid = (*l + *r) * 0.5f;
-        float far = (*l - *r) * 0.8f;
-        *l = mid + far;
-        *r = mid - far;
+        float apart = (*l - *r) * 0.8f;
+        *l = mid + apart;
+        *r = mid - apart;
     }
     if (stereo == 2) {
         float where = sinf(fx->turn) * 0.9f;
