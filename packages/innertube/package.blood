@@ -4,7 +4,7 @@ Package {
     caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler]
     ffi: Ffi {
         symbols: ["bym_jsc_*"]
-        linux: Link { c_sources: ["c/jsc_unlock_linux.c"], include_dirs: ["c"] }
+        linux: Link { c_sources: ["c/jsc_unlock_none.c"], include_dirs: ["c"] }
         macos: Link {
             c_sources: ["c/jsc_unlock_macos.m"]
             include_dirs: ["c"]
