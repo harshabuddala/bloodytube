@@ -1373,13 +1373,13 @@ test "the mouse opens downloads from the sidebar on both sides" {
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
-        b.click(100.0, 196.0)
+        b.click(100.0, strip_h() + 162.0)
         assert(b.state.core.page == .Saved)
         b.state.tube.on = true
         b.redraw()
-        b.click(100.0, 322.0)
+        b.click(100.0, strip_h() + 288.0)
         assert(b.state.tube.here.spot.kind == .Saved)
-        b.click(100.0, 154.0)
+        b.click(100.0, strip_h() + 120.0)
         assert(b.state.tube.here.spot.kind == .Shorts)
     }
 }
