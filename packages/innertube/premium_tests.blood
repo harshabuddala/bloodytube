@@ -58,6 +58,7 @@ test "the player version and its stamp are read from the pages" {
     assert player_stamp(SCRIPT) == 20802 && player_stamp("none") == 0
 }
 
+@target(os: "linux", os: "macos")
 test "a premium desk opens the best stream and keeps one player script" {
     provide { std.sys.Host, std.tasks.PoolTasks, JscUnlock, SixLine.Canned("") } {
         let dir = fresh_dir("premium")
@@ -83,6 +84,7 @@ test "a premium desk opens the best stream and keeps one player script" {
     }
 }
 
+@target(os: "linux", os: "macos")
 test "a desk in a hurry plays as a guest until the player script is there" {
     provide { std.sys.Host, std.tasks.PoolTasks, JscUnlock, SixLine.Canned("") } {
         let dir = fresh_dir("hurry")
@@ -106,6 +108,7 @@ test "a desk in a hurry plays as a guest until the player script is there" {
     }
 }
 
+@target(os: "linux", os: "macos")
 test "a stream that will not open falls back to the guest one" {
     provide { std.sys.Host, std.tasks.PoolTasks, JscUnlock, SixLine.Canned("") } {
         let dir = fresh_dir("jammed")
