@@ -67,6 +67,7 @@ pub enum Visit {
 }
 
 pub struct State {
+    pub win_pump: bool = false
     pub core: core.State = core.State {}
     pub w: f32 = 1280.0
     pub h: f32 = 820.0

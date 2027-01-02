@@ -4,6 +4,7 @@ Package {
     entry: "gui.main"
     ffi: Ffi {
         symbols: ["bym_glass_*", "bym_now_*"]
+        windows: Link { c_sources: ["c/glass_windows.c", "c/now_playing_linux.c"], include_dirs: ["c"] }
         linux: Link { c_sources: ["c/glass_linux.c", "c/title_bar_linux.c", "c/now_playing_linux.c"], include_dirs: ["c"], libs: ["wayland-client", "xcb"] }
         macos: Link {
             c_sources: ["c/glass_macos.m", "c/now_playing_macos.m"]

@@ -3,6 +3,9 @@
 
 #include <stdint.h>
 #include <time.h>
+#ifdef _WIN32
+#include "windows/pthread.h"
+#endif
 
 static inline struct timespec bym_deadline(int64_t ms) {
     struct timespec at;

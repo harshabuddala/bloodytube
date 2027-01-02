@@ -8,6 +8,12 @@ Package {
             include_dirs: ["c"]
             c_flags: ["-std=c17", "-O2", "-Wall", "-Wextra"]
         }
+        windows: Link {
+            c_sources: ["c/sink_windows.c"]
+            include_dirs: ["c/windows", "vendor/ffmpeg/include"]
+            lib_dirs: ["vendor/ffmpeg/lib"]
+            libs: ["avformat", "avcodec", "avutil", "swresample", "winmm", "psapi"]
+        }
         linux: Link {
             c_sources: ["c/sink_linux.c"]
             libs: ["avformat", "avcodec", "avutil", "swresample", "pulse-simple", "pulse"]

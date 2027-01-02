@@ -5,6 +5,7 @@ Package {
     ffi: Ffi {
         symbols: ["bym_chip_*"]
         common: Link { include_dirs: ["c"] }
+        windows: Link { c_sources: ["c/chip_none.c"], c_flags: ["-std=c17", "-O2"] }
         linux: Link { c_sources: ["c/chip_none.c"], c_flags: ["-std=c17", "-O2", "-Wall", "-Wextra"] }
         macos: Link {
             c_sources: ["c/chip_macos.m"]

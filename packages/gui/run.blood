@@ -169,6 +169,12 @@ priv fn Lines.pump(l: Lines, mut s: State, mut cmds: ui.Cmds<Msg>) needs { NowCe
 }
 
 priv fn Lines.turn(l: Lines, mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>, mut ear: audio.Ear, save: str) needs { audio.Native, NowCenter, std.os.Libc, std.sys.Clock, std.sys.Fs } {
+    if std.os.target() is .Windows {
+        if !s.win_pump || msg is .Pump {
+            s.win_pump = true
+            cmds.after(std.time.millis(32), .Pump)
+        }
+    }
     s.now_ns = std.sys.Clock.now()
     s.core.wall_s = std.time.wall_ns().to_u64() / 1_000_000_000
     if msg is .Frame && s.listens() { s.record.beat = ear.hear() }
@@ -315,7 +321,7 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
     let hears = false
     while !s.core.quit {
         note_visibility(l, mut s, mut was_seen)
-        r.set_idle_wait_ms(if s.floating.pulling { PULL_NAP_MS } else { std.num.min(show.nap_ms(l.booth), peek.nap_ms(std.sys.Clock.now())) })
+        r.set_idle_wait_ms(if std.os.windows() { 16 } else if s.floating.pulling { PULL_NAP_MS } else { std.num.min(show.nap_ms(l.booth), peek.nap_ms(std.sys.Clock.now())) })
         let more = r.next(
             mut s,
             { s, mut sh => declare_windows(mut sh, s, opening, l.wake.read) },
