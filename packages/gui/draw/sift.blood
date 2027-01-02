@@ -25,7 +25,7 @@ priv fn draw_sift_group(mut v: ui.View<Msg>, look: Covers, s: State, g: u64) {
         draw_sift_row(mut v, look, "rel", "Relevance", !f.popular, true, .Tube(.Sift(.Popular(false))))
         draw_sift_row(mut v, look, "pop", "Popularity", f.popular, true, .Tube(.Sift(.Popular(true))))
     }
-    for i in 0..picks.len() { if picks[i].group == g { draw_sift_row(mut v, look, "p$i", picks[i].label, f.on.contains(i), f.allows(i), .Tube(.Sift(.Press(i)))) } }
+    for i in 0..picks.len() { if picks[i].group == g && (i != SHORTS_PICK || !s.hides_shorts()) { draw_sift_row(mut v, look, "p$i", picks[i].label, f.on.contains(i), f.allows(i), .Tube(.Sift(.Press(i)))) } }
     v.spacer("after$g", px(1.0), px(12.0))
 }
 

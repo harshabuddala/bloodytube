@@ -162,7 +162,7 @@ priv fn draw_channel_head(mut v: ui.View<Msg>, look: Covers, s: State) {
             }
         }
         v.row("tabs", ui.Box { h: px(48.0), gap: 10.0, align: .Center }) { v =>
-            for t in s.tube.here.head.tabs { draw_chip(mut v, t.name, t.name, t.params == s.tube.here.spot.params, 32.0, .Tube(.Tab(t.params.clone()))) }
+            for t in s.shown_tabs() { draw_chip(mut v, t.name, t.name, t.params == s.tube.here.spot.params, 32.0, .Tube(.Tab(t.params.clone()))) }
         }
     }
 }

@@ -330,3 +330,80 @@ test "a short in a channel opens among the shorts of that channel" {
     tell_tube(mut s, .Tube(.Open(a_video("v1"))))
     assert s.core.now_id() == "v1" && !s.loops()
 }
+
+priv fn mixed_page(next: str) -> TubeGot { .Page { head: innertube.TubeHead {}, feed: innertube.TubeFeed { items: [a_video("v1"), a_short("s1"), a_video("v2")], next: next.clone() } } }
+
+priv fn here_ids(s: State) -> Vec<str> { [x.id.clone() for x in s.tube.here.items] }
+
+test "hiding shorts takes them out of search, channels, playlists and the kept pages, and brings them back" {
+    let s = on_side()
+    s.tube.kept.past = [a_short("s1"), a_video("v1")]
+    for spot in [Spot { kind: .Found, id: "cats" }, channel_spot("UCx", "Maker"), Spot { kind: .List, id: "PL1" }] {
+        tell_tube(mut s, .Tube(.Visit(spot.clone())))
+        give(mut s, .Page, mixed_page(""))
+        assert here_ids(s) == ["v1", "s1", "v2"]
+        tell_tube(mut s, .Tube(.HideShorts))
+        give(mut s, .Page, mixed_page(""))
+        assert here_ids(s) == ["v1", "v2"] && s.tube.owes
+        tell_tube(mut s, .Tube(.HideShorts))
+        give(mut s, .Page, mixed_page(""))
+        assert here_ids(s) == ["v1", "s1", "v2"]
+    }
+    tell_tube(mut s, .Tube(.HideShorts))
+    tell_tube(mut s, .Tube(.Visit(Spot { kind: .Past })))
+    assert here_ids(s) == ["v1"] && s.tube.kept.past.len() == 2
+}
+
+test "hiding shorts takes their entry from the guide and leaves the switch" {
+    let s = on_side()
+    assert s.guide_rows().contains(.First(5)) && s.guide_rows().contains(.HideShorts)
+    tell_tube(mut s, .Tube(.HideShorts))
+    assert !s.guide_rows().contains(.First(5)) && s.guide_rows().contains(.HideShorts)
+}
+
+test "hiding shorts while one plays goes home, stops it and forgets their page" {
+    let s = on_reels()
+    tell_tube(mut s, .Tube(.Visit(Spot { kind: .Found, id: "cats" })))
+    tell_tube(mut s, .Back)
+    assert s.on_shorts() && s.sounding()
+    tell_tube(mut s, .Tube(.HideShorts))
+    assert s.tube.here.spot.kind == .Home && s.tube.here.asked && !s.sounding() && s.screen() == .Away
+    for x in s.tube.back { assert x.spot.kind != .Shorts }
+    tell_tube(mut s, .Ahead)
+    assert s.tube.here.spot.kind == .Found
+}
+
+test "hiding shorts drops them from what comes next and keeps the video playing" {
+    let s = on_side()
+    tell_tube(mut s, .Tube(.Open(a_video("v1"))))
+    let ahead = innertube.TubeFeed { items: [a_short("s1"), a_video("v2")] }
+    give(mut s, .Watch, .Watch(innertube.TubeWatch { video: a_video("v1"), ahead }))
+    assert s.core.queue.upcoming(9).len() == 2
+    tell_tube(mut s, .Tube(.HideShorts))
+    assert s.core.now_id() == "v1" && s.tube.here.spot.kind == .Watch
+    assert s.tube.watch.ahead.items.len() == 1 && s.core.queue.upcoming(9).len() == 1
+}
+
+test "hiding shorts leaves the shorts tab of a channel and the shorts filter of a search" {
+    let s = on_side()
+    tell_tube(mut s, .Tube(.Visit(channel_spot("UCx", "Maker"))))
+    let tabs: Vec<innertube.TubeTab> = [innertube.TubeTab { name: "Videos", params: VIDEOS_TAB }, innertube.TubeTab { name: "Shorts", params: "sh" }]
+    give(mut s, .Page, .Page { head: innertube.TubeHead { id: "UCx", name: "Maker", tabs }, feed: innertube.TubeFeed {} })
+    tell_tube(mut s, .Tube(.Tab("sh")))
+    tell_tube(mut s, .Tube(.HideShorts))
+    assert s.tube.here.spot.params == VIDEOS_TAB && s.shown_tabs().len() == 1
+    tell_tube(mut s, .Tube(.HideShorts))
+    tell_tube(mut s, .Tube(.Visit(Spot { kind: .Found, id: "cats" })))
+    tell_tube(mut s, .Tube(.Sift(.Press(SHORTS_PICK))))
+    assert !s.tube.here.spot.params.is_empty() && sift_picks()[SHORTS_PICK].label == "Shorts"
+    tell_tube(mut s, .Tube(.HideShorts))
+    assert s.tube.here.spot.params.is_empty() && s.tube.here.sift.on.is_empty()
+}
+
+test "a page of nothing but hidden shorts still leads to the next page" {
+    let s = on_side()
+    tell_tube(mut s, .Tube(.HideShorts))
+    tell_tube(mut s, .Tube(.Visit(Spot { kind: .Found, id: "cats" })))
+    give(mut s, .Page, shorts_of(["a", "b"], "more"))
+    assert s.tube.here.items.is_empty() && s.tube.asks[s.tube.asks.len() - 1].want is .Load(.Token(_))
+}

@@ -50,7 +50,7 @@ priv fn State.entry(s: State, key: str, sign: str, label: str, spot: Spot) -> En
 }
 
 priv fn State.guide_first(s: State) -> Vec<Entry> {
-    [
+    let all = [
         s.entry("home", "home", "Home", Spot { kind: .Home }),
         s.entry("shorts", "shorts", "Shorts", Spot { kind: .Shorts }),
         s.entry("follows", "follows", "Subscriptions", Spot { kind: .Follows }),
@@ -58,6 +58,7 @@ priv fn State.guide_first(s: State) -> Vec<Entry> {
         s.entry("likes", "thumb", "Liked videos", Spot { kind: .Likes }),
         s.entry("saved", "save", "Downloads", Spot { kind: .Saved }),
     ]
+    [e.clone() for e in all if !s.hides_shorts() || e.key != "shorts"]
 }
 
 priv fn State.guide_topics(s: State) -> Vec<Entry> { [s.entry(t.name, t.sign, t.name, t.spot()) for t in topics()] }
@@ -86,6 +87,21 @@ priv fn draw_invite(mut v: ui.View<Msg>, look: Covers) {
     }
 }
 
+priv fn draw_flip(mut v: ui.View<Msg>, on: bool) {
+    v.row("switch", ui.Box { w: px(34.0), h: px(20.0), align: .Center, justify: if on { .End } else { .Start }, pad: ui.Insets.xy(3.0, 0.0), style: v.style(ui.Style { corners: .Capsule, bg: .Some(if on { ink(BLOOD) } else { white(0.2) }) }) }) { v =>
+        v.rect("knob", ui.Box { w: px(14.0), h: px(14.0), style: v.style(ui.Style { corners: .Circle, bg: .Some(ink(0xffffff)) }) })
+    }
+}
+
+priv fn draw_hide_shorts(mut v: ui.View<Msg>, look: Covers, on: bool) {
+    let e = Entry { key: "hide-shorts", sign: "shorts", label: "Hide Shorts" }
+    press_box(mut v, e.key, ui.Box { h: px(NAV_ROW) }, if on { "Hide Shorts is on" } else { "Hide Shorts is off" }, choice(false), .Tube(.HideShorts)) { v =>
+        draw_entry_words(mut v, look, e, 1.0)
+        draw_flip(mut v, on)
+        v.spacer("z", px(12.0), px(1.0))
+    }
+}
+
 priv fn State.row_entry(s: State, row: GuideRow) -> Option<Entry> {
     match row {
         .First(i) => .Some(s.guide_first()[i].clone())
@@ -101,6 +117,7 @@ priv fn draw_guide_row(mut v: ui.View<Msg>, look: Covers, s: State, row: GuideRo
         .Head(title) => draw_column_title(mut v, title, 21.0 - SIDE_EDGE, 1.0)
         .More(crew) => draw_entry(mut v, look, s.more_entry(crew), 1.0)
         .Invite => draw_invite(mut v, look)
+        .HideShorts => draw_hide_shorts(mut v, look, s.hides_shorts())
         other => if s.row_entry(other) is .Some(e) { draw_entry(mut v, look, e, 1.0) }
     }
 }
