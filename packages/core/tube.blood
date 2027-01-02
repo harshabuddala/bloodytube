@@ -35,8 +35,10 @@ pub struct Tube {
     pub kept: Session = Session {}
 }
 
+pub fn on_disk(place: str) -> bool { std.path.is_abs_in(std.path.host_flavor(), place) }
+
 pub fn still_of(id: str) -> str {
-    if id.starts_with("/") { return id.clone() }
+    if on_disk(id) { return id.clone() }
     if id.is_empty() { "" } else { "https://i.ytimg.com/vi/$id/hq720.jpg" }
 }
 

@@ -46,7 +46,7 @@ priv fn look_up(mut guest: str, ask: FilmAsk) -> FilmNews needs { http.Client, i
     }
 }
 
-pub fn film_worker(asks: std.sync.Channel<FilmAsk>, news: std.sync.Channel<FilmNews>, wake: Wake) needs { http.Client, innertube.SixLine, std.tasks.Tasks, std.os.Libc } {
+pub fn film_worker(asks: std.sync.Channel<FilmAsk>, news: std.sync.Channel<FilmNews>, wake: Wake) needs { http.Client, innertube.SixLine, std.tasks.Tasks, Bell } {
     let guest = ""
     while (try asks.recv()).ok() is .Some(first) {
         let waiting: Vec<FilmAsk> = [move first]

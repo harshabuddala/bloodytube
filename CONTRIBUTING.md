@@ -19,7 +19,7 @@ Open an issue and say what you did, what happened and what you expected. Never p
    scripts/test-macos
    ```
 
-   `scripts/test-macos` needs a Mac. On Linux, `scripts/quality` runs the whole set in the dev container.
+   `scripts/test-macos` needs a Mac. On Windows, write `python` instead of `python3`, and run `scripts/test-windows` in Git Bash in place of `blood test`; it runs the C checks and the tests. On Linux, `scripts/quality` runs the whole set in the dev container.
 4. Open a pull request that says what changes for the person using the app. Add a picture if it changes how something looks.
 
 `./out/bloodytube-gui --shot out/shots home stage tube` saves pictures of the screens with sample data. `scripts/live-check` plays a few seconds of a real song without sound, which shows whether YouTube changed something.

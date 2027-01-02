@@ -26,7 +26,7 @@ struct Lines {
     wake: Wake
 }
 
-fn Lines.open(k: Launch) -> Lines needs { std.os.Libc, std.sys.ProcSys, std.tasks.Tasks, video.Chip } {
+fn Lines.open(k: Launch) -> Lines needs { Bell, std.tasks.Tasks, video.Chip } {
     Lines {
         lanes: lanes.Lanes.open()
         doors: std.sync.Channel.unbounded()
@@ -150,7 +150,7 @@ priv fn Lines.heed_tube(l: Lines, mut s: State) {
     for x in hints { s.hear_hints(x) }
 }
 
-priv fn Lines.pump(l: Lines, mut s: State, mut cmds: ui.Cmds<Msg>) needs { NowCenter, std.os.Libc } {
+priv fn Lines.pump(l: Lines, mut s: State, mut cmds: ui.Cmds<Msg>) needs { NowCenter, Bell } {
     l.wake.hush()
     let was = s.core.toast.clone()
     let news: Vec<core.Msg> = []
@@ -168,7 +168,7 @@ priv fn Lines.pump(l: Lines, mut s: State, mut cmds: ui.Cmds<Msg>) needs { NowCe
     s.carry_on(mut cmds)
 }
 
-priv fn Lines.turn(l: Lines, mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>, mut ear: audio.Ear, save: str) needs { audio.Native, NowCenter, std.os.Libc, std.sys.Clock, std.sys.Fs } {
+priv fn Lines.turn(l: Lines, mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>, mut ear: audio.Ear, save: str) needs { audio.Native, NowCenter, Bell, std.sys.Clock, std.sys.Fs } {
     s.now_ns = std.sys.Clock.now()
     s.core.wall_s = std.time.wall_ns().to_u64() / 1_000_000_000
     if msg is .Frame && s.listens() { s.record.beat = ear.hear() }
@@ -243,7 +243,7 @@ priv fn Launch.lock(k: Launch, patient: bool) -> innertube.Lock {
     innertube.Lock { helper: k.unlocker.clone(), dir: k.player.clone(), patient }
 }
 
-priv fn note_visibility(l: Lines, mut s: State, mut was_seen: bool) needs { Glass, std.os.Libc } {
+priv fn note_visibility(l: Lines, mut s: State, mut was_seen: bool) needs { Glass, Bell } {
     let seen = Glass.seen() != 0
     if seen && !was_seen { let _ = l.lanes.orders.try_send(.Wake) }
     s.wet.seen = Glass.main_seen() != 0
@@ -294,7 +294,7 @@ priv fn show_film(mut r: ui.app.Runner<Pane, Msg>, b: Booth, mut look: Covers, m
     if changed || s.film.lost != was { r.invalidate(s.floating.at) }
 }
 
-priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, audio.Native, Glass, NowCenter, std.os.Libc, std.sys.Clock, std.sys.Fs } {
+priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, audio.Native, Glass, NowCenter, Bell, std.sys.Clock, std.sys.Fs } {
     Glass.settle()
     let show = Projector {}
     s.calm = Glass.calm() != 0
@@ -323,6 +323,8 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
             { mut s, move m, mut c => l.turn(mut s, move m, mut c, mut ear, launch.save) },
         )
         if !more || !r.is_open(Pane.Main) { break }
+        Bell.hang(r.window_handle(Pane.Main))
+        if Bell.rung() != 0 { let _ = r.send(mut s, Pane.Main, .Pump, { mut s, move m, mut c => l.turn(mut s, move m, mut c, mut ear, launch.save) }) }
         if s.listens() != hears { hears = !hears; audio.listen(hears) }
         sync_window(mut r, l, mut look, mut s, mut dressed)
         tend_float(mut r, mut s, mut small)
@@ -332,7 +334,7 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
     if dressed { 0 } else { 2 }
 }
 
-priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
+priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.os.Libc, Bell, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
     let status: u8 = 0
     provide { FromWindow(l.wake) } {
         scope {
@@ -375,7 +377,7 @@ priv fn run_lanes(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Windo
     status
 }
 
-pub fn run_window(move s: State, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
+pub fn run_window(move s: State, launch: Launch) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.os.Libc, Bell, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
     Glass.keep_title_bar()
     let l = Lines.open(launch)
     defer l.release()

@@ -147,7 +147,7 @@ fn fixture_picture(dir: str, want: Want) -> Option<Painted> needs { std.sys.Fs }
 pub fn kept_path(cache: str, want: Want) -> str { "$cache/${cover_key(want.url)}-${want.side}${if want.tall() == want.side { "" } else { "x${want.tall()}" }}.cover" }
 
 priv fn saved_picture(want: Want) -> Option<Painted> needs { std.sys.Fs } {
-    if !want.url.starts_with("/") || !want.url.ends_with(".art") { return .None }
+    if !core.on_disk(want.url) || !want.url.ends_with(".art") { return .None }
     let .Some(bytes) = (try std.sys.Fs.read(want.url)).ok() else { return .None }
     (try paint_bytes(bytes.view_of(), want)).ok()
 }
@@ -196,7 +196,7 @@ priv fn paint_cover_gated(dir: str, cache: str, want: Want, gate: CoverGate) -> 
     paint_cover(dir, cache, want)?
 }
 
-pub fn cover_worker(dir: str, cache: str, wants: std.sync.Channel<Want>, out: std.sync.Channel<Painted>, wake: Wake, gate: CoverGate) needs { http.Client, std.sys.Fs, std.sys.Clock, std.os.Libc } {
+pub fn cover_worker(dir: str, cache: str, wants: std.sync.Channel<Want>, out: std.sync.Channel<Painted>, wake: Wake, gate: CoverGate) needs { http.Client, std.sys.Fs, std.sys.Clock, Bell } {
     while (try wants.recv()).ok() is .Some(want) {
         let made = try { paint_cover_gated(dir, cache, want, gate)? } catch { NoPicture {} => Painted { want: want.clone() } }
         let _ = out.try_send(move made)

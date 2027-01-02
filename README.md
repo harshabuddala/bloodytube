@@ -74,17 +74,21 @@ It needs macOS 15 or newer on a Mac with Apple silicon.
 
 <br clear="right">
 
+### Windows
+
+There is no ready-made download yet. [Build it from source](#windows-1). It needs Windows 10 or 11 on a 64-bit Intel or AMD processor, and works as a guest.
+
 ### Linux
 
-There is no ready-made download yet. [Build it from source](#linux-1), which also covers the version for the terminal. Linux gets less testing than the other two.
+There is no ready-made download yet. [Build it from source](#linux-1), which also covers the version for the terminal. Linux and Windows get less testing than Android and the Mac.
 
 ## YouTube and Music side by side
 
 ![The YouTube and Music switch, with blood running from one side to the other](docs/images/switch.jpg)
 
-The Mac app opens on YouTube. The **YouTube | Music** switch at the top right, or `Y`, goes to the other side. Each side keeps its place, and a song plays on until you start a video. Going back to Music picks the song up where it stopped.
+The desktop app opens on YouTube. The **YouTube | Music** switch at the top right, or `Y`, goes to the other side. Each side keeps its place, and a song plays on until you start a video. Going back to Music picks the song up where it stopped.
 
-- Recommendations grow from what you watch here. History, likes, subscriptions and the autoplay choice stay on your computer, in `~/.config/bloodytube/youtube.json`.
+- Recommendations grow from what you watch here. History, likes, subscriptions and the autoplay choice stay on your computer, in `~/.config/bloodytube/youtube.json` (`%APPDATA%\bloodytube\youtube.json` on Windows).
 - One sign in serves both sides. Signed in, the left column of the YouTube side lists your playlists and subscribed channels. `guide_rows` in `settings.json` sets how many show before "Show more".
 - Signed in, likes and subscriptions are also sent to your account. What you watch here is not added to YouTube's own history.
 - The gear on the picture holds speed, quality, captions, loop and autoplay. Hold `Space` or the mouse button on the picture to play at double speed; let go to return.
@@ -107,10 +111,10 @@ The Mac app opens on YouTube. The **YouTube | Music** switch at the top right, o
 
 ### Settings
 
-`~/.config/bloodytube/settings.json` is written on the first start and read on each one. It holds the keys, the window size, the tallest video to fetch (`tallest_video`), whether the video chip is used, and:
+`~/.config/bloodytube/settings.json`, or `%APPDATA%\bloodytube\settings.json` on Windows, is written on the first start and read on each one. It holds the keys, the window size, the tallest video to fetch (`tallest_video`), whether the video chip is used, and:
 
 - `start_side`: `"youtube"` or `"music"`, the side the app opens on.
-- `blood_effects`: `false` stops the dripping blood on the switch and the logo. It also stops with `low_memory` and with the Mac's Reduce Motion.
+- `blood_effects`: `false` stops the dripping blood on the switch and the logo. It also stops with `low_memory` and with the Mac's Reduce Motion or with animation effects off in Windows.
 - `skip_seconds`: how far the left and right arrow keys jump, on both sides.
 - `hover_previews`: `false` stops the short silent preview of the video under the pointer.
 - `low_memory`: keeps fewer pictures and turns the previews off.
@@ -141,11 +145,11 @@ BloodyTube does not hand playback to a browser or a media player. Its engine is 
 - **Never waits for the network to obey.** Pause, skip and seek interrupt whatever it is doing.
 - **Keeps honest time.** The clock subtracts the delay of your sound device, so lyrics match what you hear.
 
-It plays straight to AudioToolbox on the Mac and PulseAudio or PipeWire on Linux. The tests break streams, stall servers and take sound devices away on purpose.
+It plays straight to AudioToolbox on the Mac, WASAPI on Windows and PulseAudio or PipeWire on Linux. The tests break streams, stall servers and take sound devices away on purpose.
 
 ## Build from source
 
-The Mac and Linux apps are written in [Blood](https://blood-lang.org) `0.0.29`. The Android app has its own interface in Kotlin and shares the Blood code that talks to YouTube.
+The Mac, Windows and Linux apps are written in [Blood](https://blood-lang.org) `0.0.29`. The Android app has its own interface in Kotlin and shares the Blood code that talks to YouTube.
 
 ### Mac
 
@@ -157,6 +161,23 @@ blood build bloodytube.main --opt 3 -o out/bloodytube && ./out/bloodytube
 ```
 
 The first line is the desktop app, the second the terminal one. Signing in needs the packaged app: `scripts/package-macos` makes `out/BloodyTube.dmg`, the same installer as the download.
+
+### Windows
+
+Install these, then open Git Bash in the repository:
+
+- Blood
+- the Visual Studio Build Tools with **Desktop development with C++**
+- [LLVM](https://github.com/llvm/llvm-project/releases), with its `bin` folder on your `PATH`
+- [Git for Windows](https://gitforwindows.org)
+
+```sh
+scripts/ffmpeg-windows
+blood build gui.main --opt 3 -o out/bloodytube-gui && ./out/bloodytube-gui
+blood build bloodytube.main --opt 3 -o out/bloodytube && ./out/bloodytube
+```
+
+The first line downloads FFmpeg (about 80 MB) and puts its DLLs next to the apps. That build holds nearly every codec, so the DLLs take about 120 MB. Keep them together if you move the apps to another folder.
 
 ### Android
 
@@ -200,7 +221,7 @@ If [yt-dlp](https://github.com/yt-dlp/yt-dlp) is installed, BloodyTube falls bac
 
 ## Keys
 
-In the desktop app, `⌘` on a Mac is `Ctrl` on Linux:
+In the desktop app, `⌘` on a Mac is `Ctrl` on Windows and Linux:
 
 | Key | Action |
 | --- | --- |

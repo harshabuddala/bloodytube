@@ -91,7 +91,7 @@ priv fn do_ask(account: innertube.Account, ask: TubeAsk) -> TubeNews needs { htt
     TubeNews { slot: ask.slot, turn: ask.turn, got }
 }
 
-pub fn tube_worker(asks: std.sync.Channel<TubeAsk>, news: std.sync.Channel<TubeNews>, wake: Wake) needs { http.Client, std.sys.Clock, std.os.Libc } {
+pub fn tube_worker(asks: std.sync.Channel<TubeAsk>, news: std.sync.Channel<TubeNews>, wake: Wake) needs { http.Client, std.sys.Clock, Bell } {
     let account = innertube.Account {}
     let line: Vec<TubeAsk> = []
     while true {
