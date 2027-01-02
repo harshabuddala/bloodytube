@@ -1,0 +1,30 @@
+namespace gui
+
+@target(os: "windows")
+test "rings before the window hears them count as one, and the next ring is heard again" {
+    provide { Bell } {
+        let wake = Wake.open()
+        assert Bell.rung() == 0
+        wake.ring()
+        wake.ring()
+        assert Bell.rung() == 1
+        wake.hush()
+        assert Bell.rung() == 0
+        wake.ring()
+        assert Bell.rung() == 1
+        wake.hush()
+    }
+}
+
+@target(os: "linux", os: "macos")
+test "a ring can be read from the pipe the window watches, until it is hushed" {
+    provide { Bell, std.os.Libc } {
+        let wake = Wake.open()
+        let heard: [u8; 1] = [9]
+        wake.ring()
+        assert (std.os.Libc.read(wake.read, mut heard) ?? 0) == 1
+        for _ in 0u64..100 { wake.ring() }
+        wake.hush()
+        assert (std.os.Libc.read(wake.read, mut heard) ?? -1) <= 0
+    }
+}

@@ -196,7 +196,7 @@ priv fn paint_cover_gated(dir: str, cache: str, want: Want, gate: CoverGate) -> 
     paint_cover(dir, cache, want)?
 }
 
-pub fn cover_worker(dir: str, cache: str, wants: std.sync.Channel<Want>, out: std.sync.Channel<Painted>, wake: Wake, gate: CoverGate) needs { http.Client, std.sys.Fs, std.sys.Clock, std.os.Libc } {
+pub fn cover_worker(dir: str, cache: str, wants: std.sync.Channel<Want>, out: std.sync.Channel<Painted>, wake: Wake, gate: CoverGate) needs { http.Client, std.sys.Fs, std.sys.Clock, Bell } {
     while (try wants.recv()).ok() is .Some(want) {
         let made = try { paint_cover_gated(dir, cache, want, gate)? } catch { NoPicture {} => Painted { want: want.clone() } }
         let _ = out.try_send(move made)

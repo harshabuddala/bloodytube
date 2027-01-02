@@ -55,7 +55,7 @@ pub fn LikesDesk.take(mut d: LikesDesk, call: lanes.Call) -> Vec<core.Msg> needs
     }
 }
 
-pub fn likes_worker(calls: std.sync.Channel<lanes.Call>, inbox: std.sync.Channel<core.Msg>, wake: Wake) needs { http.Client, std.sys.Clock, std.os.Libc } {
+pub fn likes_worker(calls: std.sync.Channel<lanes.Call>, inbox: std.sync.Channel<core.Msg>, wake: Wake) needs { http.Client, std.sys.Clock, Bell } {
     let desk = LikesDesk {}
     while true {
         let call = if desk.resting() { (try calls.recv()).ok() } else { calls.try_recv().ok() }

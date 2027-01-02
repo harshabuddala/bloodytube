@@ -494,7 +494,7 @@ test "a folded sidebar can be opened again with the mouse" {
 }
 
 test "songs to play and songs ahead go to their own lanes, and the rest to the library" {
-    provide { std.sys.Host, std.sys.ProcSys, std.os.Libc, std.tasks.PoolTasks, innertube.JscUnlock, innertube.SixLine.Canned(""), video.Chip } {
+    provide { std.sys.Host, Bell, std.tasks.PoolTasks, innertube.JscUnlock, innertube.SixLine.Canned(""), video.Chip } {
         provide { http.Client.Stub(.empty()) } {
             let format = "{\"url\":\"https://media.example.invalid/play?clen=5000\",\"mimeType\":\"audio/webm\",\"bitrate\":1000}"
             http.ClientStubCtrl.on_post("/youtubei/v1/visitor_id", 200, "{\"responseContext\":{\"visitorData\":\"g1\"}}")
