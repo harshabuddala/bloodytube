@@ -57,6 +57,7 @@ pub enum Msg {
     Pip(PipMsg),
     Hint(HintMsg),
     Save(SaveMsg),
+    Settings(SettingsMsg),
     Slip { key: str, by: f32, most: f32 },
 }
 
@@ -113,6 +114,8 @@ pub struct State {
     pub deck: Deck = Deck {}
     pub film: Film = Film {}
     pub prefs: Prefs = Prefs {}
+    pub settings: Option<Tab> = .None
+    pub chosen: Vec<Chosen> = []
     pub tube: TubeSide = TubeSide {}
     pub wet: Wet = Wet {}
     pub calm: bool = false

@@ -1,0 +1,63 @@
+namespace gui
+
+priv const PANEL_W: f32 = 640.0
+priv const SETTING_H: f32 = 60.0
+priv const SETTINGS_TOP: f32 = 112.0
+
+priv fn set_msg(what: Choice, to: u64) -> Msg { .Settings(.Choose(Chosen { what, to })) }
+
+priv fn draw_toggle(mut v: ui.View<Msg>, on: bool) {
+    let st = ui.Style { corners: .Capsule, bg: .Some(if on { ink(BLOOD) } else { white(0.22) }) }
+    v.row("toggle", ui.Box { w: px(40.0), h: px(22.0), align: .Center, justify: if on { .End } else { .Start }, pad: ui.Insets.xy(3.0, 0.0), style: v.style(st) }) { v =>
+        v.rect("k", ui.Box { w: px(16.0), h: px(16.0), style: v.style(ui.Style { corners: .Circle, bg: .Some(ink(0xffffff)) }) })
+    }
+}
+
+priv fn draw_setting_words(mut v: ui.View<Msg>, x: SettingRow) {
+    v.col("w", ui.Box { gap: 1.0 }) { v =>
+        line(mut v, "n", x.name, .Fill, type_of(15.0, MEDIUM, PALE))
+        line(mut v, "b", x.note, .Fill, type_of(13.0, REGULAR, GREY))
+    }
+}
+
+priv fn draw_setting(mut v: ui.View<Msg>, i: u64, x: SettingRow, now: u64) {
+    if x.options.is_empty() {
+        let over = ui.Style { radius: 10.0, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(0.05)), pressed_bg: .Some(white(0.09)) }
+        return press_box(mut v, "set$i", ui.Box { h: px(SETTING_H) }, "${x.name}, ${if now != 0 { "on" } else { "off" }}", over, set_msg(x.what, if now != 0 { 0 } else { 1 })) { v =>
+            v.row("r", ui.Box { h: .Fill, gap: 12.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
+                draw_setting_words(mut v, x)
+                draw_toggle(mut v, now != 0)
+            }
+        }
+    }
+    v.row("set$i", ui.Box { h: px(SETTING_H), gap: 6.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
+        draw_setting_words(mut v, x)
+        for (name, to) in x.options { draw_chip(mut v, name, name, now == to, 30.0, set_msg(x.what, to)) }
+    }
+}
+
+priv fn draw_settings_head(mut v: ui.View<Msg>, look: Covers, tab: Tab) {
+    v.row("head", ui.Box { h: px(52.0), align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
+        line(mut v, "t", "Settings", .Fill, type_of(21.0, BOLD, PALE))
+        icon(mut v, look, "x", "close", "Close the settings", Glyph { box: 36.0, size: 17.0, rgb: TEXT }, .Settings(.Hide))
+    }
+    v.row("tabs", ui.Box { h: px(44.0), gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
+        for (name, to) in [("Playback", Tab.Playback), ("Look", Tab.Look), ("General", Tab.General)] { draw_chip(mut v, name, name, tab == to, 32.0, .Settings(.Show(to))) }
+    }
+}
+
+fn draw_settings(mut v: ui.View<Msg>, look: Covers, s: State, tab: Tab) {
+    v.col("dim", ui.Box { h: .Fill, style: v.style(ui.Style { overlay: true, bg: .Some(ink_a(0x050304, 0.72)) }) }) { v => unseen(mut v, "b", "Close the settings", bare(), .Settings(.Hide)) }
+    let rows = setting_rows(tab)
+    let w = std.f32.min(PANEL_W, s.w - 40.0)
+    // As tall as the longest tab, so that the tabs stay in place.
+    let h = SETTINGS_TOP + setting_rows(.Playback).len().to_f32() * SETTING_H
+    float(mut v, "settings", (s.w - w) * 0.5, std.f32.max((s.h - h) * 0.4, 16.0), w, h) { v =>
+        v.col("in", ui.Box { h: .Fill, gap: 0.0, pad: ui.Insets.xy(8.0, 6.0) }) { v =>
+            // The dimmed window behind takes the other keys away, Escape too.
+            v.key(.Escape, ui.Mods {}, .Settings(.Hide))
+            draw_settings_head(mut v, look, tab)
+            for i in 0..rows.len() { draw_setting(mut v, i, rows[i], s.prefs.value(rows[i].what)) }
+        }
+    }
+}

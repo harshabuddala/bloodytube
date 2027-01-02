@@ -482,6 +482,9 @@ priv fn State.turns_tube(s: State, msg: Msg) -> bool {
 }
 
 priv fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    if msg is .Settings(told) { return on_settings(mut s, told, mut cmds) }
+    if msg is .Escape && s.settings is .Some(_) { s.settings = .None; return }
+    if is_leaving(msg) { s.settings = .None }
     if s.shut_aside(msg) { return }
     if msg is .Tube(told) { s.heed_ask(msg); return on_tube(mut s, told, mut cmds) }
     if msg is .Hint(told) { return on_hint(mut s, told, mut cmds) }

@@ -66,10 +66,8 @@ priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, st
     let restored = s.core.now_id()
     if !restored.is_empty() { s.errands.push(.Core(.Prefetch { video_id: restored })) }
     let by_hand = !s.prefs.use_video_chip
-    let tallest = s.prefs.tallest_video
     run_window(move s, Launch {
         by_hand,
-        tallest,
         fonts: font_dir(),
         save: dir,
         helper,

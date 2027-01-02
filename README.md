@@ -111,7 +111,7 @@ The desktop app opens on YouTube. The **YouTube | Music** switch at the top righ
 
 ### Settings
 
-`~/.config/bloodytube/settings.json`, or `%APPDATA%\bloodytube\settings.json` on Windows, is written on the first start and read on each one. It holds the keys, the window size, the tallest video to fetch (`tallest_video`), whether the video chip is used, and:
+The gear in the header, or `⌘,` (`Ctrl+,`), opens the settings. They are kept in `~/.config/bloodytube/settings.json`, or `%APPDATA%\bloodytube\settings.json` on Windows, which is read on each start. The file holds the keys, the window size, the tallest video to fetch (`tallest_video`), whether the video chip is used, and:
 
 - `start_side`: `"youtube"` or `"music"`, the side the app opens on.
 - `blood_effects`: `false` stops the dripping blood on the switch and the logo. It also stops with `low_memory` and with the Mac's Reduce Motion or with animation effects off in Windows.

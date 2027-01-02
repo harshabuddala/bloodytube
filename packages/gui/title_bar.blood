@@ -27,7 +27,7 @@ priv fn State.head_patches(s: State) -> Vec<Patch> {
 
 /// How deep the title bar reaches, and what in it is not for dragging.
 pub fn State.title_bar(s: State) -> (f32, Vec<Patch>) {
-    if s.core.palette is .Some(_) || s.hints_shown() || s.laid_out() { return (0.0, []) }
+    if s.core.palette is .Some(_) || s.settings is .Some(_) || s.hints_shown() || s.laid_out() { return (0.0, []) }
     if !s.head_shown() { return (CAPTION_H, []) }
     if s.staged() { return (TOP_H, [Patch { x: 14.0, y: 0.0, w: 48.0, h: TOP_H }, Patch { x: s.w - caption_w() - 300.0, y: 0.0, w: 300.0, h: TOP_H }]) }
     (TOP_H, s.head_patches())

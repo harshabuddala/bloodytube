@@ -14,6 +14,7 @@ pub fn draw(mut v: ui.View<Msg>, look: Covers, s: State) {
         draw_aside(mut v, look, s)
         draw_curtain(mut v, s)
         if s.core.palette is .Some(p) { draw_palette(mut v, look, s, p) }
+        if s.settings is .Some(tab) { draw_settings(mut v, look, s, tab) }
         draw_toast(mut v, s)
         bind_keys(mut v, s)
     }
@@ -142,7 +143,8 @@ fn bind_keys(mut v: ui.View<Msg>, s: State) {
     }
     if s.tube.on { return bind_tube_keys(mut v, s) }
     let mods = chord_mods()
+    v.key(ch(','), mods, .Settings(.Show(.Playback)))
     for (key, msg) in chords() { v.key(key, mods, msg.clone()) }
-    if s.core.palette is .Some(_) { return }
+    if s.core.palette is .Some(_) || s.settings is .Some(_) { return }
     for (key, msg) in plain_keys(s) { v.key(key, ui.Mods {}, msg.clone()) }
 }

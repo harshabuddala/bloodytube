@@ -178,6 +178,7 @@ priv fn Lines.turn(l: Lines, mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>
     s.core.keep_likes(save)
     s.tube.save(save)
     s.saves.keep(save)
+    save_prefs(mut s, save)
     settle_toast(mut s, was, mut cmds)
     l.pass(mut s)
     l.publish(mut s)
@@ -236,7 +237,6 @@ pub struct Launch {
     pub player: str = ""
     pub silent: bool = false
     pub by_hand: bool = false
-    pub tallest: u64 = 2160
 }
 
 priv fn Launch.lock(k: Launch, patient: bool) -> innertube.Lock {
@@ -284,6 +284,7 @@ priv fn sync_window(mut r: ui.app.Runner<Pane, Msg>, l: Lines, mut look: Covers,
 }
 
 priv fn show_film(mut r: ui.app.Runner<Pane, Msg>, b: Booth, mut look: Covers, mut p: Projector, mut s: State, seen: bool) needs { ui.WindowHost, ui.MacUnsafeHost, std.sys.Clock, video.Chip } {
+    b.deck.use_chip(s.prefs.use_video_chip)
     look.thin(s.prefs.low_memory || s.has_picture())
     s.film.room = s.film_room()
     b.deck.fit_window(s.film.room)

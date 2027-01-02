@@ -5,16 +5,19 @@ priv const TOOL: f32 = 34.0
 priv const EDGE: f32 = 16.0
 
 @derive(Copy)
-struct Spread { ask_x: f32, ask_w: f32, tool_x: f32, switch_x: f32 }
+struct Spread { ask_x: f32, ask_w: f32, tool_x: f32, switch_x: f32, both: bool }
 
 fn State.spread(s: State) -> Spread {
     let left = s.column_w()
     let switch_x = s.w - caption_w() - EDGE - s.switch_w()
-    let tool_x = switch_x - TOOL - 8.0
-    let (from, to) = (left + ARROWS_W + 10.0, tool_x - 8.0)
+    let from = left + ARROWS_W + 10.0
+    // The commands button gives way to the search field. Its key still works.
+    let both = switch_x - TOOL * 2.0 - 18.0 - from >= 130.0
+    let tool_x = switch_x - if both { TOOL * 2.0 + 10.0 } else { TOOL + 8.0 }
+    let to = tool_x - 8.0
     let ask_w = std.f32.clamp(to - from, 80.0, 540.0)
     let mid = left + (s.w - left - ask_w) * 0.5
-    Spread { ask_x: std.f32.round(std.f32.max(std.f32.min(mid, to - ask_w), from)), ask_w, tool_x, switch_x }
+    Spread { ask_x: std.f32.round(std.f32.max(std.f32.min(mid, to - ask_w), from)), ask_w, tool_x, switch_x, both }
 }
 
 fn put(mut v: ui.View<Msg>, key: str, x: f32, y: f32, w: f32, h: f32, body: (mut ui.View<Msg>) -> ()) {
@@ -119,7 +122,8 @@ fn draw_shared_head(mut v: ui.View<Msg>, look: Covers, s: State) {
         draw_brand(mut v, look, s, s.column_open(), s.column_w())
         put(mut v, "ways", s.column_w() + 18.0, 0.0, 70.0, TOP_H) { v => draw_arrows(mut v, look, s) }
         put(mut v, "ask", at.ask_x, low, at.ask_w, SWITCH_TALL) { v => draw_ask(mut v, look, s) }
-        if !s.tube.on { put(mut v, "tool", at.tool_x, (TOP_H - TOOL) * 0.5, TOOL, TOOL) { v => icon(mut v, look, "cmd", command_sign(), "Commands", Glyph { box: TOOL, size: 18.0 }, .OpenPalette) } }
+        if !s.tube.on && at.both { put(mut v, "tool", at.tool_x, (TOP_H - TOOL) * 0.5, TOOL, TOOL) { v => icon(mut v, look, "cmd", command_sign(), "Commands", Glyph { box: TOOL, size: 18.0 }, .OpenPalette) } }
+        put(mut v, "gear", at.switch_x - TOOL - 8.0, (TOP_H - TOOL) * 0.5, TOOL, TOOL) { v => icon(mut v, look, "set", "gear", "Settings", Glyph { box: TOOL, size: 19.0 }, .Settings(.Show(.Playback))) }
         put(mut v, "switch", at.switch_x, low, s.switch_w(), SWITCH_TALL + 28.0) { v => draw_switch(mut v, s) }
     }
 }

@@ -24,7 +24,7 @@ pub struct Deck {
     priv bank: std.sync.Mutex<Bank>
     priv room: std.sync.Semaphore
     priv window: std.sync.Atomic<u64>
-    priv by_hand: bool
+    priv by_hand: std.sync.Atomic<u64>
     priv chip: std.sync.Atomic<u64>
 }
 
@@ -46,10 +46,14 @@ pub struct Look {
     pub ahead_bytes: u64 = 0
 }
 
+priv const NOT_LOOKED: u64 = 0
+priv const HAS_CHIP: u64 = 1
+priv const NO_CHIP: u64 = 2
+
 pub fn Deck.open(by_hand: bool) -> Deck {
     Deck {
         orders: std.sync.Channel.unbounded(), parcels: std.sync.Channel.unbounded(), waiting: std.sync.Atomic.new(0u64),
-        shelf: std.sync.Mutex.new(Shelf {}), bank: std.sync.Mutex.new(Bank {}), room: std.sync.Semaphore.new(0), window: std.sync.Atomic.new(0u64), by_hand, chip: std.sync.Atomic.new(0u64),
+        shelf: std.sync.Mutex.new(Shelf {}), bank: std.sync.Mutex.new(Bank {}), room: std.sync.Semaphore.new(0), window: std.sync.Atomic.new(0u64), by_hand: std.sync.Atomic.new(if by_hand { 1u64 } else { 0 }), chip: std.sync.Atomic.new(NOT_LOOKED),
     }
 }
 
@@ -67,9 +71,16 @@ fn drop_parcel(move p: Parcel) {
 }
 
 // Asking the graphics driver takes a while, so the decoder's thread does it before its first piece.
-fn Deck.find_chip(d: Deck) needs { Chip } { if !d.by_hand && Chip.ready() != 0 { d.chip.store(1, .Release) } }
+/// Looks for the chip once, and not before it may be used.
+fn Deck.find_chip(d: Deck) needs { Chip } {
+    if d.by_hand.load(.Acquire) != 0 || d.chip.load(.Acquire) != NOT_LOOKED { return }
+    d.chip.store(if Chip.ready() != 0 { HAS_CHIP } else { NO_CHIP }, .Release)
+}
 
-pub fn Deck.has_chip(d: Deck) -> bool { d.chip.load(.Acquire) != 0 }
+pub fn Deck.has_chip(d: Deck) -> bool { d.chip.load(.Acquire) == HAS_CHIP && d.by_hand.load(.Acquire) == 0 }
+
+/// Takes effect with the next piece of the video.
+pub fn Deck.use_chip(d: Deck, on: bool) { d.by_hand.store(if on { 0 } else { 1 }, .Release) }
 
 pub fn Deck.fit_window(d: Deck, height: u64) { d.window.store(height, .Release) }
 

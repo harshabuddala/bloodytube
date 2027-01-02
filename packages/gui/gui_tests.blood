@@ -1490,3 +1490,28 @@ test "a notice that was there at the start goes away too" {
     settle_toast(mut s, s.core.toast.clone(), mut ui.Cmds.new<Msg>())
     assert s.toast_rev == 1
 }
+
+test "a chord opens the settings, which fit the smallest window" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.chord(',')
+        assert b.state.settings == .Some(.Playback)
+        b.send(.Key { key: .Char { ch: 110u32 } })
+        assert b.state.settings == .Some(.Playback)
+    }
+    assert 112.0 + setting_rows(.Playback).len().to_f32() * 60.0 <= 530.0 - 32.0
+}
+
+test "escape shuts the settings after a click in them" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.click(b.state.spread().switch_x - 25.0, TOP_H * 0.5)
+        assert b.state.settings == .Some(.Playback)
+        b.click(640.0, 355.0)
+        assert !b.state.prefs.use_video_chip
+        b.send(.Key { key: .Escape })
+        assert b.state.settings is .None
+    }
+}

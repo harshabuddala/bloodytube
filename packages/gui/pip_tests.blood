@@ -235,7 +235,7 @@ priv fn Panes.close(move d: Panes) needs { ui.WindowHost } {
 
 test "the second window lives only while picture in picture is on" {
     provide { ui.WindowHost, ui.MacUnsafeHost, video.Chip, Glass, std.sys.Host } {
-        let booth = Booth { deck: video.Deck.open(true), asks: std.sync.Channel.unbounded(), news: std.sync.Channel.unbounded(), cores: 4, tallest: 1080 }
+        let booth = Booth { deck: video.Deck.open(true), asks: std.sync.Channel.unbounded(), news: std.sync.Channel.unbounded(), cores: 4 }
         let d = Panes { runner: ui.app.Runner.open_headless<Pane, Msg>(), booth, look: Covers.new(1.0), small: Covers.new(1.0), show: Projector {}, state: watching() }
         defer d.close()
         d.step()

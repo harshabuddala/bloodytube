@@ -175,6 +175,7 @@ priv fn Deck.roll_chip(d: Deck, r: Roll, chip: ChipHandle, cut: Cut, reel: Reel,
 
 priv fn Deck.play_chip(d: Deck, mut g: Rig, r: Roll, tape: std.sync.Shared<Tape>, reel: Reel, last: bool) -> bool needs { std.sys.Clock, Chip } {
     g.meet(r.epoch)
+    d.find_chip()
     if !d.has_chip() || g.is_tired() { return false }
     let room = d.window_height()
     let .Some(chip) = tape.with { t => g.seat(t, room) } else { return false }
