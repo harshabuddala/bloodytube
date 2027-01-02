@@ -51,7 +51,7 @@ priv fn draw_settings_head(mut v: ui.View<Msg>, look: Covers, tab: Tab) {
     }
 }
 
-priv fn draw_cell(mut v: ui.View<Msg>, x: SettingRow, to: u64, now: u64, w: f32) {
+priv fn draw_level(mut v: ui.View<Msg>, x: SettingRow, to: u64, now: u64, w: f32) {
     let zero = BAND_ZERO.to_u64()
     let lit = to == now || (to >= zero && to < now) || (to <= zero && to > now)
     let over = ui.Style { radius: 6.0, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(0.07)), pressed_bg: .Some(white(0.12)) }
@@ -78,7 +78,7 @@ priv fn draw_graph(mut v: ui.View<Msg>, s: State, bands: Vec<SettingRow>, w: f32
             v.col("band$i", ui.Box { w: px(wide), gap: 0.0 }) { v =>
                 for up in 0..x.options.len() {
                     let (_, to) = x.options[x.options.len() - 1 - up]
-                    draw_cell(mut v, x, to, now, wide)
+                    draw_level(mut v, x, to, now, wide)
                 }
                 draw_small_word(mut v, "n", x.name, wide, 20.0)
             }
