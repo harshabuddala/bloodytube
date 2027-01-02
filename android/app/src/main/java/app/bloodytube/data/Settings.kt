@@ -30,5 +30,14 @@ object Settings {
     val bloodEffects = flag("blood_effects", true)
     val waves = flag("waves", true)
     val tallest = number("tallest", 1080)
+    /** Skip the parts of videos that SponsorBlock knows. */
+    val skips = flag("skips", true)
+    /** Off at first, because a mark gives away which video it belongs to. */
+    val countSkips = flag("count_skips", false)
+    val deeds: Map<PartKind, Setting<Deed>> = PartKind.entries.associateWith { kind ->
+        Setting("skip_${kind.key}", kind.usual, { prefs }, { k, f -> Deed.entries.firstOrNull { it.key == getString(k, null) } ?: f }, { k, v -> putString(k, v.key) })
+    }
+    /** Show dislikes from Return YouTube Dislike and send the owner's own votes there. */
+    val dislikes = flag("dislikes", true)
     val startOnMusic = flag("start_on_music", false)
 }

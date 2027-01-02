@@ -22,6 +22,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
@@ -139,10 +140,18 @@ private fun LikeButton(item: Playing, watch: Watch) = Liking(item, watch) { on, 
 }
 
 @Composable
+private fun DislikeButton(item: Playing) = Disliking(item) { on, count, press ->
+    Bubble(count ?: if (on) "Disliked" else "Dislike", dislikeSign(on), on, says = if (on) "Disliked" else "Not disliked", onPress = press)
+}
+
+internal fun dislikeSign(on: Boolean) = if (on) Icons.Rounded.ThumbDown else Icons.Outlined.ThumbDown
+
+@Composable
 private fun Actions(item: Playing, watch: Watch, now: Now, onSpeed: () -> Unit) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp)) {
         LikeButton(item, watch)
+        DislikeButton(item)
         if (!now.live) Saving(item.video.copy(title = watch.video.title.ifEmpty { item.title }, by = watch.video.by.ifEmpty { item.by }, byId = watch.video.byId.ifEmpty { item.byId })) { saved, press -> Bubble(saved.words(), saved.sign(), saved != null, onPress = press) }
         Bubble("Share", Icons.Rounded.Share) { share(context, item) }
         Bubble("Sound only", Icons.Rounded.Headphones, now.pictureOff, if (now.pictureOff) Ink.Blood else Ink.Chip) { Play.picture(now.pictureOff) }
@@ -156,6 +165,7 @@ internal fun FullActions(item: Playing, watch: Watch?, now: Now, onSpeed: () -> 
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (watch != null) Liking(item, watch) { on, press -> Clear(watch.likes.takeIf { hasNumber(it) } ?: "Like", if (on) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp, if (on) Ink.Bright else Color.White, press) }
+        if (watch != null) Disliking(item) { on, count, press -> Clear(count ?: "Dislike", dislikeSign(on), if (on) Ink.Bright else Color.White, press) }
         Clear("Share", Icons.Rounded.Share) { share(context, item) }
         Clear(if (now.speed == 1f) "Speed" else "${now.speed.toString().removeSuffix(".0")}x", Icons.Rounded.Speed, onPress = onSpeed)
     }
@@ -176,8 +186,29 @@ internal fun Liking(item: Playing, watch: Watch, look: @Composable (on: Boolean,
     val context = LocalContext.current.applicationContext
     val video = item.video.copy(title = watch.video.title.ifEmpty { item.title }, by = watch.video.by.ifEmpty { item.by }, byId = watch.video.byId.ifEmpty { item.byId }, face = watch.video.face, facts = listOf(watch.views, watch.`when`).filter { it.isNotEmpty() }.joinToString(" • "))
     look(on) {
+        Dislikes.judge(item.id, if (on) Verdict.None else Verdict.Liked)
         Keep.likeVideo(video, !on)
         if (Account.signedIn) afterwards.launch { attempt({ Keep.likeVideo(video, on); tell(context, it) }) { YouTube.rate(item.id, !on) } }
+    }
+}
+
+/** [look] gets the number of dislikes when it is known. YouTube itself is told only that a like is taken back. */
+@Composable
+internal fun Disliking(item: Playing, look: @Composable (on: Boolean, count: String?, press: () -> Unit) -> Unit) {
+    val disliked by Keep.disliked.collectAsState()
+    val liked by Keep.likedVideos.collectAsState()
+    val counted by Settings.dislikes.flow.collectAsState()
+    var known by remember(item.id) { mutableStateOf<Disliked?>(null) }
+    LaunchedEffect(item.id, counted) { known = Dislikes.of(item.id) }
+    val on = item.id in disliked
+    val context = LocalContext.current.applicationContext
+    look(on, known?.let { shortCount(it.shown(on)) }) {
+        Dislikes.judge(item.id, if (on) Verdict.None else Verdict.Disliked)
+        val like = liked.firstOrNull { it.id == item.id }
+        if (!on && like != null) {
+            Keep.likeVideo(like, false)
+            if (Account.signedIn) afterwards.launch { attempt({ tell(context, it) }) { YouTube.rate(item.id, false) } }
+        }
     }
 }
 

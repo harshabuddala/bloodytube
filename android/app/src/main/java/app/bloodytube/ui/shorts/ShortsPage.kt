@@ -250,6 +250,7 @@ private fun Buttons(item: Playing, held: WatchHeld, onTell: () -> Unit, onTalk: 
     Column(Modifier.width(66.dp).padding(bottom = 10.dp), Arrangement.spacedBy(11.dp), Alignment.CenterHorizontally) {
         if (watch != null) {
             Liking(item, watch) { on, press -> SideButton(if (on) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp, watch.likes.takeIf { hasNumber(it) } ?: "Like", if (on) Ink.Bright else Color.White, press) }
+            Disliking(item) { on, count, press -> SideButton(dislikeSign(on), count ?: "Dislike", if (on) Ink.Bright else Color.White, press) }
             SideButton(Icons.AutoMirrored.Rounded.Notes, "Description", onPress = onTell)
             if (held.talk != null) SideButton(Icons.AutoMirrored.Rounded.Comment, "Comments", onPress = onTalk)
         }

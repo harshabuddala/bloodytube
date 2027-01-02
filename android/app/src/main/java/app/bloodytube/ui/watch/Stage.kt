@@ -88,6 +88,8 @@ internal fun Stage(now: Now, place: Place, captions: Captions, full: Boolean, ac
         if (!controls && !full && now.durationMs > 0) Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).drawBehind { redLine(place, now.durationMs) })
         if (now.waiting && now.trouble.isEmpty()) CircularProgressIndicator(Modifier.size(46.dp), Color.White, 3.dp)
         if (now.trouble.isNotEmpty()) StageTrouble(now.trouble)
+        // Upright it stands beside the full screen button, clear of Next.
+        if (now.trouble.isEmpty()) SkipOffer(now, controls, Modifier.align(Alignment.BottomEnd).padding(end = if (full) 24.dp else if (controls) 58.dp else 12.dp, bottom = if (!controls) 14.dp else if (full) 136.dp else 26.dp))
         if (s.fast) Pill2x(Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
         if (zoom.words.isNotEmpty()) Said(zoom.words, Modifier.align(Alignment.TopCenter).padding(top = if (controls) 60.dp else 14.dp))
     }
