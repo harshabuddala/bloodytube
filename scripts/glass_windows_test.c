@@ -1,4 +1,5 @@
 #include <windows.h>
+#include <dwmapi.h>
 
 static BOOL fake_each(DWORD thread, WNDENUMPROC note, LPARAM found);
 static BOOL fake_visible(HWND window);
@@ -9,6 +10,8 @@ static int fake_title(HWND window, WCHAR *out, int room);
 static HWND fake_find(HWND parent, HWND after, const WCHAR *class_name, const WCHAR *title);
 static HANDLE fake_door(void *security, BOOL owned, const WCHAR *name);
 static BOOL fake_front(HWND window);
+static BOOL fake_every(WNDENUMPROC note, LPARAM data);
+static HRESULT fake_look(HWND window, DWORD what, void *out, DWORD size);
 
 #define EnumThreadWindows fake_each
 #define IsWindowVisible fake_visible
@@ -23,6 +26,8 @@ static BOOL fake_front(HWND window);
 #undef CreateMutexW
 #define CreateMutexW fake_door
 #define SetForegroundWindow fake_front
+#define EnumWindows fake_every
+#define DwmGetWindowAttribute fake_look
 #include "glass_windows.c"
 #undef NDEBUG
 #include <assert.h>
@@ -31,13 +36,16 @@ static BOOL fake_front(HWND window);
 typedef struct {
     LONG_PTR style;
     int visible, minimised;
+    DWORD cloaked;
+    LONG_PTR ex_style;
+    RECT frame;
 } FakeWindow;
 
 static const LONG_PTR FRAMED = WS_OVERLAPPEDWINDOW;
 static const LONG_PTR FULL_SCREEN = 0;
 
 static struct {
-    FakeWindow main, panel;
+    FakeWindow main, panel, above[2];
     BOOL animates, knows_setting;
 } fake;
 
@@ -50,9 +58,21 @@ static BOOL fake_visible(HWND window) { return ((FakeWindow *)window)->visible; 
 static BOOL fake_minimised(HWND window) { return ((FakeWindow *)window)->minimised; }
 
 static LONG_PTR fake_style(HWND window, int what) {
+    if (what == GWL_EXSTYLE) return ((FakeWindow *)window)->ex_style;
     assert(what == GWL_STYLE);
     if (window != (HWND)&fake.main && window != (HWND)&fake.panel) return GetWindowLongW(window, what);
     return ((FakeWindow *)window)->style;
+}
+
+static BOOL fake_every(WNDENUMPROC note, LPARAM data) {
+    for (int i = 0; i < 2; i++) if (!note((HWND)&fake.above[i], data)) return FALSE;
+    return note((HWND)&fake.panel, data) && note((HWND)&fake.main, data);
+}
+
+static HRESULT fake_look(HWND window, DWORD what, void *out, DWORD size) {
+    FakeWindow *w = (FakeWindow *)window;
+    memcpy(out, what == DWMWA_CLOAKED ? (void *)&w->cloaked : (void *)&w->frame, size);
+    return S_OK;
 }
 
 static BOOL fake_setting(UINT what, UINT size, PVOID out, UINT save) {
@@ -68,8 +88,11 @@ static int fake_title(HWND window, WCHAR *out, int room) {
 }
 
 static void show(FakeWindow main, int panel) {
+    memset(&fake.above, 0, sizeof fake.above);
     fake.main = main;
-    fake.panel = (FakeWindow){ .style = (LONG_PTR)WS_POPUP, .visible = panel };
+    fake.main.frame = (RECT){ 0, 0, 600, 400 };
+    fake.panel = (FakeWindow){ .style = (LONG_PTR)WS_POPUP, .visible = panel, .ex_style = WS_EX_LAYERED, .frame = { 10, 10, 200, 100 } };
+    memset(looks, 0, sizeof looks);
 }
 
 static void counts_as_seen_before_it_opens(void) {
@@ -93,6 +116,51 @@ static void a_floating_panel_alone_is_not_the_main_window(void) {
     assert(bym_glass_seen() && !bym_glass_main_seen());
 }
 
+static int rings;
+
+static int sees(void) {
+    looks[0].at = 0;
+    return bym_glass_main_seen();
+}
+
+static void a_covered_window_is_not_seen_until_part_of_it_shows(void) {
+    show((FakeWindow){ .style = FRAMED, .visible = 1 }, 0);
+    fake.above[0] = (FakeWindow){ .visible = 1, .frame = { 0, 0, 300, 400 } };
+    assert(sees());
+    fake.above[1] = (FakeWindow){ .visible = 1, .frame = { 300, 0, 600, 400 } };
+    assert(!sees() && watch);
+    fake.above[1].ex_style = WS_EX_LAYERED;
+    assert(sees());
+    fake.above[1].ex_style = 0, fake.above[1].cloaked = DWM_CLOAKED_SHELL;
+    assert(sees());
+    fake.above[1].cloaked = 0;
+    assert(!sees());
+}
+
+static void uncovering_wakes_the_app(void) {
+    int before = rings;
+    looks[0].covered = 1;
+    fake.above[1].visible = 0;
+    fake.main.visible = 1;
+    HWND real = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 9, 9, HWND_MESSAGE, NULL, NULL, NULL);
+    DestroyWindow(real);
+    looks[0].window = real;
+    look_again(NULL, WM_TIMER, watch, 0);
+    assert(rings == before + 1 && !watch && sees());
+}
+
+static void another_desktop_or_a_locked_pc_hides_it(void) {
+    show((FakeWindow){ .style = FRAMED, .visible = 1, .cloaked = DWM_CLOAKED_SHELL }, 0);
+    assert(!sees());
+    fake.main.cloaked = DWM_CLOAKED_APP;
+    assert(sees());
+    heed(NULL, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK, 0, 1, 0);
+    assert(!bym_glass_main_seen());
+    heed(NULL, WM_WTSSESSION_CHANGE, WTS_SESSION_UNLOCK, 0, 1, 0);
+    assert(bym_glass_main_seen());
+    rings = 0;
+}
+
 static int times_set;
 static uint32_t last_count;
 uint32_t blood_win_set_titlebar(void *window, float height, uint32_t flags, const float *patches, uint32_t count) {
@@ -112,7 +180,6 @@ static void the_title_bar_is_set_only_when_it_changes(void) {
     assert(times_set == 2 && last_count == 0);
 }
 
-static int rings;
 void bym_bell_ring(int32_t write_end) { (void)write_end; rings++; }
 
 static LRESULT tell(UINT what, WPARAM w, LPARAM l) { return heed(NULL, what, w, l, 1, 0); }
@@ -206,6 +273,9 @@ int main(void) {
     the_main_window_is_seen_framed_and_in_full_screen();
     a_minimised_window_is_not_seen();
     a_floating_panel_alone_is_not_the_main_window();
+    a_covered_window_is_not_seen_until_part_of_it_shows();
+    uncovering_wakes_the_app();
+    another_desktop_or_a_locked_pc_hides_it();
     calm_follows_the_animation_setting();
     the_title_bar_is_set_only_when_it_changes();
     the_place_is_kept_from_before_full_screen();

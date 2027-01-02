@@ -10,7 +10,7 @@ mkdir -p out
 dir=$(mktemp -d out/window.XXXXXX)
 trap 'rm -rf "$dir"' EXIT
 check() {
-  clang -std=c17 -Wall -Wextra -Werror -Ipackages/gui/c "scripts/$1.c" -luser32 -lcomctl32 -lruntimeobject -lshcore -lshlwapi -o "$dir/$1"
+  clang -std=c17 -Wall -Wextra -Werror -Ipackages/gui/c "scripts/$1.c" -luser32 -lcomctl32 -lruntimeobject -lshcore -lshlwapi -ldwmapi -lgdi32 -lwtsapi32 -o "$dir/$1"
   timeout 30 "$dir/$1"
 }
 

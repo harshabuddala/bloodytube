@@ -1,12 +1,89 @@
 #include <stdatomic.h>
 #include <windows.h>
+#include <dwmapi.h>
+#include <wtsapi32.h>
+
+#include "bell.h"
 
 #pragma comment(linker, "/subsystem:windows /entry:mainCRTStartup")
 
 static _Atomic DWORD window_thread;
 
+enum { LOOK_MS = 250, EDGE = 2 };
+
+static int locked;
+static UINT_PTR watch;
+static struct { HWND window; ULONGLONG at; int covered; } looks[2];
+
+static int is_cloaked(HWND window) {
+    DWORD cloaked = 0;
+    return SUCCEEDED(DwmGetWindowAttribute(window, DWMWA_CLOAKED, &cloaked, sizeof cloaked)) && (cloaked & ~(DWORD)DWM_CLOAKED_APP);
+}
+
+static RECT frame_of(HWND window) {
+    RECT r = {0};
+    if (FAILED(DwmGetWindowAttribute(window, DWMWA_EXTENDED_FRAME_BOUNDS, &r, sizeof r))) SetRectEmpty(&r);
+    return r;
+}
+
+typedef struct { HWND window; HRGN left; } Cover;
+
+// Takes away what the windows above hide. One that may be seen through hides nothing.
+static BOOL CALLBACK take_away(HWND above, LPARAM data) {
+    Cover *c = (Cover *)data;
+    if (above == c->window) return FALSE;
+    RECT box;
+    LONG_PTR clear = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP;
+    if (!IsWindowVisible(above) || IsIconic(above) || (GetWindowLongPtrW(above, GWL_EXSTYLE) & clear) ||
+        GetWindowRgnBox(above, &box) != ERROR || is_cloaked(above)) return TRUE;
+    RECT r = frame_of(above);
+    HRGN hidden = CreateRectRgnIndirect(&r);
+    int shape = CombineRgn(c->left, c->left, hidden, RGN_DIFF);
+    DeleteObject(hidden);
+    return shape != NULLREGION;
+}
+
+static int is_covered(HWND window) {
+    if (locked || is_cloaked(window)) return 1;
+    int x = GetSystemMetrics(SM_XVIRTUALSCREEN), y = GetSystemMetrics(SM_YVIRTUALSCREEN);
+    RECT seen, r = frame_of(window);
+    RECT screens = { x, y, x + GetSystemMetrics(SM_CXVIRTUALSCREEN), y + GetSystemMetrics(SM_CYVIRTUALSCREEN) };
+    InflateRect(&r, -EDGE, -EDGE);
+    if (!IntersectRect(&seen, &r, &screens)) return 0;
+    Cover c = { window, CreateRectRgnIndirect(&seen) };
+    EnumWindows(take_away, (LPARAM)&c);
+    int covered = GetRgnBox(c.left, &r) == NULLREGION;
+    DeleteObject(c.left);
+    return covered;
+}
+
+// Nothing tells a window that it was uncovered, and the app sleeps once it has stopped the video.
+static void CALLBACK look_again(HWND none, UINT what, UINT_PTR id, DWORD now) {
+    (void)none, (void)what, (void)now;
+    for (int i = 0; i < 2; i++)
+        if (looks[i].covered && (!IsWindow(looks[i].window) || !is_covered(looks[i].window))) {
+            looks[i].at = 0;
+            KillTimer(NULL, id);
+            watch = 0;
+            bym_bell_ring(-1);
+            return;
+        }
+}
+
+static int covered_lately(HWND window, int floats) {
+    ULONGLONG now = GetTickCount64();
+    if (looks[floats].window != window || now - looks[floats].at >= LOOK_MS) {
+        looks[floats].window = window;
+        looks[floats].at = now;
+        looks[floats].covered = is_covered(window);
+    }
+    if (looks[floats].covered && !watch) watch = SetTimer(NULL, 0, LOOK_MS * 2, look_again);
+    return looks[floats].covered;
+}
+
 static BOOL CALLBACK note_open_window(HWND window, LPARAM found) {
     if (!IsWindowVisible(window) || IsIconic(window)) return TRUE;
+    if (covered_lately(window, (GetWindowLongPtrW(window, GWL_STYLE) & WS_POPUP) != 0)) return TRUE;
     *(int *)found = 1;
     return FALSE;
 }
@@ -40,8 +117,6 @@ int bym_glass_calm(void) {
 #include <stdint.h>
 #include <math.h>
 #include <string.h>
-
-#include "bell.h"
 
 typedef struct { float x, y, w, h; } Frame;
 typedef struct { float px, py; uint32_t held; Frame frame, area; } FloatFacts;
@@ -117,7 +192,15 @@ static int turns;
 static LRESULT CALLBACK heed(HWND window, UINT what, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR data) {
     (void)data;
     if (what == WM_DESTROY || (what == WM_STYLECHANGING && (int)w == GWL_STYLE)) note_place(window);
-    if (what == WM_NCDESTROY) RemoveWindowSubclass(window, heed, id);
+    if (what == WM_NCDESTROY) {
+        WTSUnRegisterSessionNotification(window);
+        RemoveWindowSubclass(window, heed, id);
+    }
+    if (what == WM_WTSSESSION_CHANGE && (w == WTS_SESSION_LOCK || w == WTS_SESSION_UNLOCK)) {
+        locked = w == WTS_SESSION_LOCK;
+        looks[0].at = looks[1].at = 0;
+        bym_bell_ring(-1);
+    }
     if (what == WM_MOUSEWHEEL && (GET_KEYSTATE_WPARAM(w) & MK_CONTROL)) return 0;
     int command = what == WM_APPCOMMAND ? GET_APPCOMMAND_LPARAM(l) : 0;
     if (command != APPCOMMAND_BROWSER_BACKWARD && command != APPCOMMAND_BROWSER_FORWARD) return DefSubclassProc(window, what, w, l);
@@ -176,6 +259,8 @@ void bym_glass_title_bar(float deep) {
     HWND window = memcmp(&wanted, &set, sizeof set) ? windows().main : NULL;
     if (window && blood_win_set_titlebar(window, deep, 0, wanted.patches[0], wanted.count)) {
         set = wanted;
+        DWORD_PTR known;
+        if (!GetWindowSubclass(window, heed, 1, &known)) WTSRegisterSessionNotification(window, NOTIFY_FOR_THIS_SESSION);
         SetWindowSubclass(window, heed, 1, 0);
     }
     memset(&wanted, 0, sizeof wanted);
