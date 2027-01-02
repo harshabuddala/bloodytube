@@ -118,7 +118,7 @@ The gear in the header, or `⌘,` (`Ctrl+,`), opens the settings. They are kept 
 - `skip_seconds`: how far the left and right arrow keys jump, on both sides.
 - `hover_previews`: `false` stops the short silent preview of the video under the pointer.
 - `low_memory`: keeps fewer pictures and turns the previews off.
-- `equalizer`, `bass_boost`, `reverb`, `stereo`, `night_mode`: the sound settings. The Sound and Equalizer tabs of the settings set them.
+- `equalizer`, `bass_boost`, `reverb`, `stereo`, `night_mode`: the sound settings. The Sound tab of the settings sets them.
 - `check_updates`: looks for a new version on GitHub. It works only in a build that includes the updater; the download here does not. The Windows installer has its own tick box for this.
 
 ## Speed

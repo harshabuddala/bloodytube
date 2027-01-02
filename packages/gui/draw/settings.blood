@@ -3,6 +3,11 @@ namespace gui
 priv const PANEL_W: f32 = 640.0
 priv const SETTING_H: f32 = 60.0
 priv const SETTINGS_TOP: f32 = 112.0
+priv const SLIM_H: f32 = 46.0
+priv const CELL_H: f32 = 22.0
+priv const GRAPH_H: f32 = 134.0
+priv const SCALE_W: f32 = 30.0
+pub const SETTINGS_BODY_H: f32 = SLIM_H * 5.0 + GRAPH_H
 
 priv fn set_msg(what: Choice, to: u64) -> Msg { .Settings(.Choose(Chosen { what, to })) }
 
@@ -13,25 +18,25 @@ priv fn draw_toggle(mut v: ui.View<Msg>, on: bool) {
     }
 }
 
-priv fn draw_setting_words(mut v: ui.View<Msg>, x: SettingRow) {
+priv fn draw_setting_words(mut v: ui.View<Msg>, x: SettingRow, tall: f32) {
     v.col("w", ui.Box { gap: 1.0 }) { v =>
         line(mut v, "n", x.name, .Fill, type_of(15.0, MEDIUM, PALE))
-        line(mut v, "b", x.note, .Fill, type_of(13.0, REGULAR, GREY))
+        if tall >= SETTING_H { line(mut v, "b", x.note, .Fill, type_of(13.0, REGULAR, GREY)) }
     }
 }
 
-priv fn draw_setting(mut v: ui.View<Msg>, i: u64, x: SettingRow, now: u64) {
+priv fn draw_setting(mut v: ui.View<Msg>, i: u64, x: SettingRow, now: u64, tall: f32) {
     if x.options.is_empty() {
         let over = ui.Style { radius: 10.0, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(0.05)), pressed_bg: .Some(white(0.09)) }
-        return press_box(mut v, "set$i", ui.Box { h: px(SETTING_H) }, "${x.name}, ${if now != 0 { "on" } else { "off" }}", over, set_msg(x.what, if now != 0 { 0 } else { 1 })) { v =>
+        return press_box(mut v, "set$i", ui.Box { h: px(tall) }, "${x.name}, ${if now != 0 { "on" } else { "off" }}", over, set_msg(x.what, if now != 0 { 0 } else { 1 })) { v =>
             v.row("r", ui.Box { h: .Fill, gap: 12.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
-                draw_setting_words(mut v, x)
+                draw_setting_words(mut v, x, tall)
                 draw_toggle(mut v, now != 0)
             }
         }
     }
-    v.row("set$i", ui.Box { h: px(SETTING_H), gap: 6.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
-        draw_setting_words(mut v, x)
+    v.row("set$i", ui.Box { h: px(tall), gap: 6.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
+        draw_setting_words(mut v, x, tall)
         for (name, to) in x.options { draw_chip(mut v, name, name, now == to, 30.0, set_msg(x.what, to)) }
     }
 }
@@ -42,8 +47,49 @@ priv fn draw_settings_head(mut v: ui.View<Msg>, look: Covers, tab: Tab) {
         icon(mut v, look, "x", "close", "Close the settings", Glyph { box: 36.0, size: 17.0, rgb: TEXT }, .Settings(.Hide))
     }
     v.row("tabs", ui.Box { h: px(44.0), gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
-        for (name, to) in [("Playback", Tab.Playback), ("Sound", Tab.Sound), ("Equalizer", Tab.Equalizer), ("Look", Tab.Look), ("General", Tab.General)] { draw_chip(mut v, name, name, tab == to, 32.0, .Settings(.Show(to))) }
+        for (name, to) in [("Playback", Tab.Playback), ("Sound", Tab.Sound), ("Look", Tab.Look), ("General", Tab.General)] { draw_chip(mut v, name, name, tab == to, 32.0, .Settings(.Show(to))) }
     }
+}
+
+priv fn draw_cell(mut v: ui.View<Msg>, x: SettingRow, to: u64, now: u64, w: f32) {
+    let zero = BAND_ZERO.to_u64()
+    let lit = to == now || (to >= zero && to < now) || (to <= zero && to > now)
+    let over = ui.Style { radius: 6.0, bg: .Some(ui.Color.clear()), hover_bg: .Some(white(0.07)), pressed_bg: .Some(white(0.12)) }
+    press_box(mut v, "c$to", ui.Box { w: px(w), h: px(CELL_H) }, "${x.name} ${to.to_i64() - BAND_ZERO} dB", over, set_msg(x.what, to)) { v =>
+        v.row("p", ui.Box { w: px(w), h: .Fill, align: .Center, justify: .Center }) { v =>
+            v.rect("k", ui.Box { w: px(44.0), h: px(if to == zero { 4.0 } else { 10.0 }), style: v.style(ui.Style { radius: 3.0, bg: .Some(if lit { ink(BLOOD) } else { white(0.14) }) }) })
+        }
+    }
+}
+
+priv fn draw_small_word(mut v: ui.View<Msg>, key: str, word: str, w: f32, h: f32) {
+    v.text_box(key, word, px(w), px(h), v.style(ui.Style { color: .Some(ink(GREY)), font: ui.Font.aligned(12.0, REGULAR, .Center) }))
+}
+
+priv fn draw_graph(mut v: ui.View<Msg>, s: State, bands: Vec<SettingRow>, w: f32) {
+    let wide = std.f32.max((w - SCALE_W - 24.0 - 8.0 * 5.0) / 5.0, 44.0)
+    v.row("graph", ui.Box { h: px(GRAPH_H), gap: 8.0, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
+        v.col("scale", ui.Box { w: px(SCALE_W), gap: 0.0 }) { v =>
+            for word in ["+6", "+3", "0", "-3", "-6"] { draw_small_word(mut v, word, word, SCALE_W, CELL_H) }
+        }
+        for i in 0..bands.len() {
+            let x = bands[i].clone()
+            let now = s.prefs.value(x.what)
+            v.col("band$i", ui.Box { w: px(wide), gap: 0.0 }) { v =>
+                for up in 0..x.options.len() {
+                    let (_, to) = x.options[x.options.len() - 1 - up]
+                    draw_cell(mut v, x, to, now, wide)
+                }
+                draw_small_word(mut v, "n", x.name, wide, 20.0)
+            }
+        }
+    }
+}
+
+priv fn draw_sound(mut v: ui.View<Msg>, s: State, rows: Vec<SettingRow>, w: f32) {
+    draw_setting(mut v, 0, rows[0], s.prefs.value(rows[0].what), SLIM_H)
+    draw_graph(mut v, s, [rows[i].clone() for i in 1u64..6], w)
+    for i in 6..rows.len() { draw_setting(mut v, i, rows[i], s.prefs.value(rows[i].what), SLIM_H) }
 }
 
 fn draw_settings(mut v: ui.View<Msg>, look: Covers, s: State, tab: Tab) {
@@ -51,13 +97,15 @@ fn draw_settings(mut v: ui.View<Msg>, look: Covers, s: State, tab: Tab) {
     let rows = setting_rows(tab)
     let w = std.f32.min(PANEL_W, s.w - 40.0)
     // As tall as the longest tab, so that the tabs stay in place.
-    let h = SETTINGS_TOP + setting_rows(.Playback).len().to_f32() * SETTING_H
+    let h = SETTINGS_TOP + SETTINGS_BODY_H
     float(mut v, "settings", (s.w - w) * 0.5, std.f32.max((s.h - h) * 0.4, 16.0), w, h) { v =>
         v.col("in", ui.Box { h: .Fill, gap: 0.0, pad: ui.Insets.xy(8.0, 6.0) }) { v =>
             // The dimmed window behind takes the other keys away, Escape too.
             v.key(.Escape, ui.Mods {}, .Settings(.Hide))
             draw_settings_head(mut v, look, tab)
-            for i in 0..rows.len() { draw_setting(mut v, i, rows[i], s.prefs.value(rows[i].what)) }
+            if tab == .Sound { draw_sound(mut v, s, rows, w - 16.0) } else {
+                for i in 0..rows.len() { draw_setting(mut v, i, rows[i], s.prefs.value(rows[i].what), SETTING_H) }
+            }
         }
     }
 }

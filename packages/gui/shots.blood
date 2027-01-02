@@ -450,7 +450,6 @@ fn scene(name: str, wide: f32, dir: str) -> State needs { std.sys.Fs } {
         "settings" => s.settings = .Some(.Playback)
         "settings-look" => s.settings = .Some(.Look)
         "settings-sound" => s.settings = .Some(.Sound)
-        "settings-equalizer" => s.settings = .Some(.Equalizer)
         "settings-general" => s.settings = .Some(.General)
         _ => drawer_scene(mut s, name, dir)
     }

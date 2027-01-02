@@ -1,7 +1,7 @@
 namespace gui
 
 @derive(Copy, Eq)
-pub enum Tab { Playback, Sound, Equalizer, Look, General }
+pub enum Tab { Playback, Sound, Look, General }
 
 @derive(Copy, Eq)
 pub enum Choice { Tallest, Chip, Previews, Skip, Films, Blood, Light, Start, Download, Preset, Band(u64), Bass, Reverb, Stereo, Night }
@@ -49,17 +49,15 @@ pub fn setting_rows(tab: Tab) -> Vec<SettingRow> {
         ]
         .Sound => [
             SettingRow { what: .Preset, name: "Equalizer", note: "A ready setting", options: preset_choices() },
-            SettingRow { what: .Bass, name: "Bass booster", note: "Stronger low notes", options: [("Off", 0), ("Low", 1), ("Mid", 2), ("High", 3)] },
-            SettingRow { what: .Reverb, name: "Reverb", note: "The sound of a space", options: [("Off", 0), ("Room", 1), ("Hall", 2)] },
-            SettingRow { what: .Stereo, name: "Stereo", note: "8D circles your head", options: [("Normal", 0), ("Wide", 1), ("8D", 2)] },
-            SettingRow { what: .Night, name: "Night mode", note: "Brings quiet and loud parts closer" },
-        ]
-        .Equalizer => [
             band_row(0, "60 Hz", "Deep bass"),
             band_row(1, "230 Hz", "Bass"),
             band_row(2, "910 Hz", "Voices"),
             band_row(3, "3.6 kHz", "Clarity"),
             band_row(4, "12 kHz", "Air"),
+            SettingRow { what: .Bass, name: "Bass booster", note: "Stronger low notes", options: [("Off", 0), ("Low", 1), ("Mid", 2), ("High", 3)] },
+            SettingRow { what: .Reverb, name: "Reverb", note: "The sound of a space", options: [("Off", 0), ("Room", 1), ("Hall", 2)] },
+            SettingRow { what: .Stereo, name: "Stereo", note: "8D circles your head", options: [("Normal", 0), ("Wide", 1), ("8D", 2)] },
+            SettingRow { what: .Night, name: "Night mode", note: "Brings quiet and loud parts closer" },
         ]
         .Look => [
             SettingRow { what: .Blood, name: "Blood effects", note: "Drips, spray and the sand around the record" },

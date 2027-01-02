@@ -3,7 +3,7 @@ namespace gui
 priv fn press_setting(mut s: State, msg: Msg) { on(mut s, msg.clone(), mut ui.Cmds.new<Msg>()) }
 
 test "every setting keeps what was chosen" {
-    for tab in [Tab.Playback, Tab.Sound, Tab.Equalizer, Tab.Look, Tab.General] {
+    for tab in [Tab.Playback, Tab.Sound, Tab.Look, Tab.General] {
         for x in setting_rows(tab) {
             let options: Vec<u64> = if x.options.is_empty() { [0, 1] } else { [to for (_, to) in x.options] }
             let usual = Prefs {}

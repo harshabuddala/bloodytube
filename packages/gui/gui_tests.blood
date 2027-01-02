@@ -1509,7 +1509,8 @@ test "a chord opens the settings, which fit the smallest window" {
         b.send(.Key { key: .Char { ch: 110u32 } })
         assert b.state.settings == .Some(.Playback)
     }
-    assert 112.0 + setting_rows(.Playback).len().to_f32() * 60.0 <= 530.0 - 32.0
+    assert 112.0 + SETTINGS_BODY_H <= 530.0 - 32.0
+    for tab in [Tab.Playback, Tab.Look, Tab.General] { assert setting_rows(tab).len().to_f32() * 60.0 <= SETTINGS_BODY_H }
 }
 
 test "escape shuts the settings after a click in them" {
