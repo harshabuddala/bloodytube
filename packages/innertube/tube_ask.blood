@@ -29,6 +29,10 @@ priv struct FanBody {
 }
 
 priv fn ask_tube(account: Account, verb: str, body: str) -> Vec<u8> needs { http.Client, std.sys.Clock } fails { Error } {
+    if account.uses_oauth() {
+        if verb.starts_with("subscription/") { fail Error.Account { detail: "Google OAuth is read-only" } }
+        return post_json(PostSpec { url: "$TUBE/youtubei/v1/$verb?prettyPrint=false", body: body.clone(), ua: WEB_UA, origin: TUBE })?
+    }
     let proof = if account.signed_in() { account.proof_for(std.time.wall_ns() / 1_000_000_000, TUBE) } else { "" }
     post_json(PostSpec { url: "$TUBE/youtubei/v1/$verb?prettyPrint=false", body: body.clone(), ua: WEB_UA, origin: TUBE, cookie: account.cookie.clone(), proof, page_id: account.page_id.clone() })?
 }

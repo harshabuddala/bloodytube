@@ -160,6 +160,9 @@ fn post_json(spec: PostSpec) -> Vec<u8> needs { http.Client } fails { Error } {
 }
 
 fn post_as(account: Account, url: str, body: str) -> Vec<u8> needs { http.Client, std.sys.Clock } fails { Error } {
+    if account.uses_oauth() {
+        return post_json(PostSpec { url: url.clone(), body: body.clone(), ua: WEB_UA, origin: ORIGIN })?
+    }
     let proof = if account.signed_in() { account.proof(std.time.wall_ns() / 1_000_000_000) } else { "" }
     post_json(PostSpec { url: url.clone(), body: body.clone(), ua: WEB_UA, origin: ORIGIN, cookie: account.cookie.clone(), proof, page_id: account.page_id.clone() })?
 }
@@ -201,6 +204,7 @@ pub fn fetch_more_home(account: Account, next: str) -> HomePage needs { http.Cli
 }
 
 pub fn fetch_library(account: Account) -> Vec<core.Card> needs { http.Client, std.sys.Clock } fails { Error } {
+    if account.uses_oauth() { return [] }
     let body = std.json.encode(BrowseBody { browseId: "FEmusic_liked_playlists" })
     let raw = post_as(account, "https://music.youtube.com/youtubei/v1/browse?prettyPrint=false", body)?
     let .Some(cards) = parse_library(raw.view_of()) else { fail change_in("your library") }
@@ -208,12 +212,14 @@ pub fn fetch_library(account: Account) -> Vec<core.Card> needs { http.Client, st
 }
 
 pub fn fetch_profile(account: Account) -> core.Profile needs { http.Client, std.sys.Clock } fails { Error } {
+    if account.uses_oauth() { return oauth_profile(account)? }
     let raw = post_as(account, "$ORIGIN/youtubei/v1/account/account_menu?prettyPrint=false", std.json.encode(GuestBody {}))?
     let .Some(profile) = parse_profile(raw.view_of()) else { fail unreadable(raw.view_of(), "your account") }
     profile
 }
 
 pub fn fetch_channels(account: Account) -> Vec<core.Channel> needs { http.Client, std.sys.Clock } fails { Error } {
+    if account.uses_oauth() { return [core.Channel { who: oauth_profile(account)? }] }
     let whole = Account { cookie: account.cookie.clone(), key: account.key.clone() }
     let raw = post_as(whole, "$ORIGIN/youtubei/v1/account/accounts_list?prettyPrint=false", std.json.encode(ChannelsBody {}))?
     let found = parse_channels(raw.view_of())
@@ -222,6 +228,7 @@ pub fn fetch_channels(account: Account) -> Vec<core.Channel> needs { http.Client
 }
 
 pub fn fetch_likes(account: Account, next: str) -> SongPage needs { http.Client, std.sys.Clock } fails { Error } {
+    if account.uses_oauth() { return SongPage {} }
     let body = if next.is_empty() { std.json.encode(BrowseBody { browseId: "VLLM" }) } else { std.json.encode(MoreBody { continuation: next.clone() }) }
     let raw = post_as(account, "https://music.youtube.com/youtubei/v1/browse?prettyPrint=false", body)?
     let .Some(page) = parse_likes(raw.view_of()) else { fail unreadable(raw.view_of(), "your liked songs") }
@@ -229,6 +236,7 @@ pub fn fetch_likes(account: Account, next: str) -> SongPage needs { http.Client,
 }
 
 pub fn rate_song(account: Account, video_id: str, liked: bool) needs { http.Client, std.sys.Clock } fails { Error } {
+    if account.uses_oauth() { fail Error.Account { detail: "Google OAuth is read-only" } }
     let verb = if liked { "like" } else { "removelike" }
     let body = std.json.encode(RateBody { target: Target { videoId: video_id.clone() } })
     let _ = post_as(account, "https://music.youtube.com/youtubei/v1/like/$verb?prettyPrint=false", body)?
@@ -471,4 +479,18 @@ pub fn resolve_stream(mut guest: str, video_id: str) -> core.StreamInfo needs { 
             info
         }
     }
+}
+
+priv fn oauth_profile(account: Account) -> core.Profile needs { http.Client } fails { Error } {
+    let token = account.cookie[6..account.cookie.len()].clone()
+    let req = try { http.ClientRequest.get("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true").with_header("Authorization", "Bearer $token")? } catch { _ => fail Error.Account { detail: "invalid OAuth header" } }
+    let ask = req.with_timeout(http.ClientTimeout { total_ms: 15000 }).with_max_response_bytes(1024 * 1024)
+    let .Some(resp) = (try http.Client.execute(ask)).ok() else { fail Error.Account { detail: "OAuth request failed" } }
+    if resp.status != 200 { fail Error.Account { detail: "Google rejected the session" } }
+    let .Some(root) = document(resp.body.view_of()) else { fail change_in("your account") }
+    let .Some(items) = opt_list(root, "items") else { fail change_in("your account") }
+    let .Some(item) = (try items.next_elem()).ok() ?? .None else { fail Error.Account { detail: "No YouTube channel" } }
+    let .Some(snippet) = opt_obj(item, "snippet") else { fail change_in("your account") }
+    let photo = if reach_in(snippet, "thumbnails.default") is .Some(thumb) { read_str(thumb, "url") } else { "" }
+    core.Profile { name: read_str(snippet, "title"), handle: read_str(snippet, "customUrl"), photo_url: photo }
 }

@@ -2,29 +2,36 @@ namespace gui
 
 priv fn exe_dir() -> str needs { std.sys.Process } {
     let exe = (try std.sys.Process.self_path()).ok() ?? "bloodytube-gui"
-    std.path.parent(exe) ?? "."
+    std.path.parent(exe.replace("\\", "/")) ?? "."
 }
 
 priv fn font_dir() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
     if std.sys.Env.var("BLOODYTUBE_FONTS") is .Some(dir) { return dir }
     let home = exe_dir()
-    for dir in ["$home/../Resources/fonts", "assets/fonts"] {
+    for dir in ["$home/assets/fonts", "$home/../Resources/fonts", "assets/fonts"] {
         if std.sys.Fs.exists(dir) ?? false { return dir.clone() }
     }
     "$home/../assets/fonts"
 }
 
 priv fn helper_path(name: str) -> str needs { std.sys.Fs, std.sys.Process } {
-    let path = "${exe_dir()}/$name"
+    let filename = if std.os.windows() && name == "bloodytube-signin" { "$name.exe" } else { name.clone() }
+    let path = "${exe_dir()}/$filename"
     if std.sys.Fs.exists(path) ?? false { path } else { "" }
 }
 
 priv fn config_dir() -> str needs { std.sys.Env } {
+    if std.os.windows() {
+        return "${std.sys.Env.var("LOCALAPPDATA") ?? "."}/BloodyTube"
+    }
     if std.sys.Env.var("XDG_CONFIG_HOME") is .Some(xdg) && !xdg.is_empty() { return "$xdg/bloodytube" }
     "${std.sys.Env.var("HOME") ?? "/tmp"}/.config/bloodytube"
 }
 
 priv fn cache_dir() -> str needs { std.sys.Env } {
+    if std.os.windows() {
+        return "${std.sys.Env.var("LOCALAPPDATA") ?? "."}/BloodyTube/cache"
+    }
     let home = std.sys.Env.var("HOME") ?? ""
     if home.is_empty() { return "" }
     if on_mac() { return "$home/Library/Caches/bloodytube" }

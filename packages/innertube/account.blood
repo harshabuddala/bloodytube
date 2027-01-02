@@ -19,9 +19,12 @@ priv fn cookie_value(cookie: str, name: str) -> str {
 
 pub fn Account.from_cookie(cookie: str) -> Account {
     let clean = cookie.trim()
+    if clean.starts_with("oauth:") && clean.len() > 6 { return Account { cookie: clean, key: "oauth" } }
     let key = cookie_value(clean, "SAPISID")
     if key.is_empty() { Account {} } else { Account { cookie: clean, key } }
 }
+
+pub fn Account.uses_oauth(a: Account) -> bool { a.cookie.starts_with("oauth:") }
 
 pub fn Account.signed_in(a: Account) -> bool { !a.key.is_empty() }
 

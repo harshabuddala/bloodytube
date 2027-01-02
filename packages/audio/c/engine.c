@@ -1,4 +1,8 @@
 #define _POSIX_C_SOURCE 200809L
+#ifdef _WIN32
+#include <windows.h>
+#include <psapi.h>
+#endif
 #ifdef __APPLE__
 #define _DARWIN_C_SOURCE
 #endif
@@ -1113,6 +1117,10 @@ int32_t bym_last_error(BymEngine *e, uint8_t *buf, int32_t cap) {
 }
 
 uint64_t bym_rss_kb(void) {
+#ifdef _WIN32
+    PROCESS_MEMORY_COUNTERS info = {0};
+    return GetProcessMemoryInfo(GetCurrentProcess(), &info, sizeof(info)) ? (uint64_t)info.WorkingSetSize / 1024u : 0;
+#else
 #ifdef __APPLE__
     struct mach_task_basic_info info;
     mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
@@ -1128,5 +1136,6 @@ uint64_t bym_rss_kb(void) {
     int ok = fscanf(f, "%lu %lu", &size, &resident);
     fclose(f);
     return ok == 2 ? (uint64_t)resident * 4u : 0;
+#endif
 #endif
 }

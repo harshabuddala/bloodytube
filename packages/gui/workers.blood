@@ -26,6 +26,7 @@ priv fn unblock(fd: i32) needs { std.os.Libc } {
 }
 
 pub fn Wake.open() -> Wake needs { std.os.Libc, std.sys.ProcSys } {
+    if std.os.target() is .Windows { return Wake {} }
     let pair = std.sys.PipePair { read: -1, write: -1 }
     let _ = std.sys.ProcSys.pipe(mut pair) ?? 0
     unblock(pair.read)
@@ -34,11 +35,13 @@ pub fn Wake.open() -> Wake needs { std.os.Libc, std.sys.ProcSys } {
 }
 
 pub fn Wake.ring(w: Wake) needs { std.os.Libc } {
+    if std.os.target() is .Windows { return }
     let one: [u8; 1] = [1]
     let _ = std.os.Libc.write(w.write, one) ?? 0
 }
 
 pub fn Wake.hush(w: Wake) needs { std.os.Libc } {
+    if std.os.target() is .Windows { return }
     let buf: [u8; 64] = [0; 64]
     while (std.os.Libc.read(w.read, mut buf) ?? 0) == 64 {}
 }
