@@ -69,6 +69,10 @@ fun SettingsScreen(pad: PaddingValues) {
                 val tallest by Settings.tallest.flow.collectAsState()
                 PlainRow("Video quality", "Up to ${tallest}p") { asking = Asking.Quality }
             }
+            item("shorts", "section") {
+                Section("Shorts")
+                SwitchRow("Hide Shorts", "Remove the Shorts tab, and leave Shorts out of feeds, search, channels and lists", Settings.hideShorts)
+            }
             item("look", "section") {
                 Section("Look")
                 SwitchRow("Blood effects", "Blood when you switch between video and music", Settings.bloodEffects)

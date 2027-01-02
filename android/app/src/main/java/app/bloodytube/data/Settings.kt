@@ -30,5 +30,7 @@ object Settings {
     val bloodEffects = flag("blood_effects", true)
     val waves = flag("waves", true)
     val tallest = number("tallest", 1080)
+    /** Leaves Shorts out everywhere: the tab, feeds, search, channels, lists and what comes next. */
+    val hideShorts = flag("hide_shorts", false)
     val startOnMusic = flag("start_on_music", false)
 }

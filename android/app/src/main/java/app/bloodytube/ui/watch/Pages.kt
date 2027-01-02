@@ -6,6 +6,7 @@ import app.bloodytube.data.Settings
 import app.bloodytube.data.YouTube
 import app.bloodytube.engine.*
 import app.bloodytube.play.Play
+import app.bloodytube.ui.tube.shown
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,9 @@ internal object Pages {
 internal class WatchHeld(val id: String) {
     var watch by mutableStateOf<Watch?>(null); private set
     var trouble by mutableStateOf(""); private set
-    val ahead = mutableStateListOf<Video>()
+    private val found = mutableStateListOf<Video>()
+    /** What YouTube suggests next, without Shorts while they are hidden. */
+    val ahead: List<Video> by derivedStateOf { found.toList().shown() }
     var next by mutableStateOf(""); private set
     var aheadTrouble by mutableStateOf(""); private set
     /** Null when the video has no comments to show. */
@@ -64,8 +67,8 @@ internal class WatchHeld(val id: String) {
     }
 
     private fun take(feed: VideoFeed) {
-        val seen = ahead.mapTo(HashSet()) { it.id }.apply { add(id) }
-        ahead += feed.items.filter { (it.kind == VideoKind.Video || it.kind == VideoKind.Short) && it.id.isNotEmpty() && seen.add(it.id) }
+        val seen = found.mapTo(HashSet()) { it.id }.apply { add(id) }
+        found += feed.items.filter { (it.kind == VideoKind.Video || it.kind == VideoKind.Short) && it.id.isNotEmpty() && seen.add(it.id) }
         next = feed.next
     }
 }

@@ -99,7 +99,7 @@ private fun MemberHistory(onMenu: (Video) -> Unit) {
 @Composable
 private fun GuestHistory(onMenu: (Video) -> Unit) {
     val watched by Keep.watched.collectAsState()
-    HistoryRow(watched, onMenu) { Quiet("Videos you watch show here. They stay on this phone.") }
+    HistoryRow(watched.shown(), onMenu) { Quiet("Videos you watch show here. They stay on this phone.") }
 }
 
 @Composable
@@ -138,7 +138,7 @@ private fun GuestLists() {
     val liked by Keep.likedVideos.collectAsState()
     Column(Modifier.padding(top = 16.dp)) {
         Title("Playlists")
-        LikedLine(videosIn(liked.size))
+        LikedLine(videosIn(liked.shown().size))
     }
 }
 

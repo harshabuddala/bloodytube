@@ -66,9 +66,12 @@ internal data class Filters(val picks: Set<Pick> = emptySet(), val popular: Bool
         }
     }
 
+    /** Without the choice of Shorts while they are hidden; such a search would find nothing to show. */
+    fun shown() = if (Nav.shorts) this else copy(picks = picks - Pick.Shorts)
+
     companion object {
         private val held = mutableStateMapOf<String, Filters>()
-        fun of(query: String) = held[query] ?: Filters()
+        fun of(query: String) = (held[query] ?: Filters()).shown()
         fun keep(query: String, filters: Filters) { if (filters == Filters()) held.remove(query) else held[query] = filters }
         fun forget(query: String) { held.remove(query) }
     }
@@ -101,7 +104,7 @@ private fun FilterPanel(query: String) {
                     Choice("Popularity", now.popular) { now = now.copy(popular = true) }
                 }
                 for ((name, all) in listOf("Type" to kinds, "Duration" to lengths, "Upload date" to dates, "Features" to features)) Group(name) {
-                    for (pick in all) Choice(pick.label, pick in now.picks, now.allows(pick)) { now = now.press(pick) }
+                    for (pick in all) if (pick != Pick.Shorts || Nav.shorts) Choice(pick.label, pick in now.picks, now.allows(pick)) { now = now.press(pick) }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
