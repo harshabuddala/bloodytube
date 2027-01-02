@@ -1,6 +1,18 @@
 namespace gui
 
 fn draw_top_back(mut v: ui.View<Msg>, s: State, light: ui.Color) {
-    let solid = std.f32.clamp((s.off - 20.0) / 120.0 * 0.96, 0.0, 1.0)
-    v.rect("top", ui.Box { h: px(TOP_H), style: v.style(ui.Style { bg: .Some(mix(ink(BACK), light, 0.30).with_alpha(solid)) }) })
+    let solid = std.f32.clamp(s.off / 36.0, 0.0, 1.0)
+    let shade = mix(ink(BACK), light, 0.30).with_alpha(solid)
+    v.col("top", ui.Box { h: px(TOP_H + 44.0), gap: 0.0 }) { v =>
+        v.rect("solid", ui.Box { h: px(38.0), style: v.style(ui.Style { bg: .Some(shade) }) })
+        draw_dusk(mut v, "fade", TOP_H + 6.0, false, shade)
+    }
+}
+
+/// Lets a scrolled YouTube page fade out below the header. The shade is the page's light at that height.
+fn draw_tube_dusk(mut v: ui.View<Msg>, light: ui.Color, off: f32, deep: f32) {
+    if off <= 0.0 { return }
+    let far = std.f32.clamp(1.0 - off / 520.0, 0.0, 1.0)
+    let shade = mix(ink(BACK), light, 0.40 * deep * far * (1.0 - 0.38 * TOP_H / (210.0 * (0.4 + 0.6 * far))))
+    draw_dusk(mut v, "dusk", std.f32.min(off, 44.0), false, shade)
 }

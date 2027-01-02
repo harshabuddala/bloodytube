@@ -20,7 +20,7 @@ Package {
             c_sources: ["c/bell_windows.c", "c/glass_windows.c", "c/now_playing_none.c"]
             include_dirs: ["c"]
             c_flags: ["-std=c17", "-O2", "-Wall", "-Wextra"]
-            libs: ["user32", "dwmapi"]
+            libs: ["user32"]
         }
     }
     deps: [

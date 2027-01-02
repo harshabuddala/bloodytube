@@ -11,7 +11,7 @@ pub struct FloatFacts {
 }
 
 fn declare_windows(mut sh: ui.app.Shell<Pane, Msg>, s: State, opening: ui.Size, wake: i32) {
-    sh.window_with(Pane.Main, "BloodyTube", ui.app.WindowSpec { kind: .Standard { initial_size: opening, min: .Some(ui.Size.new(560.0, 530.0)) }, capacity: 1024, motion: if s.calm { .Reduced } else { .Full } })
+    sh.window_with(Pane.Main, "BloodyTube", ui.app.WindowSpec { kind: .Standard { initial_size: opening, min: .Some(ui.Size.new(least_w(), 530.0)), toolbar: if on_windows() { .Unified {} } else { .None } }, capacity: 1024, motion: if s.calm { .Reduced } else { .Full } })
     sh.on_change { i => .Resized { w: i.w, h: i.h, scale: i.scale, awake: i.focused } }
     declare_float(mut sh, s)
     if wake >= 0 { sh.fd(wake, .Pump) }

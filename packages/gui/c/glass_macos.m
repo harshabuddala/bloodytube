@@ -123,3 +123,14 @@ int bym_glass_calm(void) {
         return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 1 : 0;
     }
 }
+
+void bym_glass_title_patch(float x, float y, float w, float h) {
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)h;
+}
+
+void bym_glass_title_bar(float deep) {
+    (void)deep;
+}

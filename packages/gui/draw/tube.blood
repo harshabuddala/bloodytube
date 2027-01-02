@@ -197,6 +197,7 @@ priv fn draw_tube_main(mut v: ui.View<Msg>, look: Covers, s: State) {
         draw_plates(mut v, lit)
         draw_tube_page(mut v, look, s)
         draw_lifts(mut v, look, s, lit)
+        draw_tube_dusk(mut v, s.tube_light(look), s.tube.here.off, TUBE_GLOW)
     }
     v.on_input { move e => follow_pointer(s, e) }
 }

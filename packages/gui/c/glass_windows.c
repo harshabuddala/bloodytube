@@ -36,9 +36,9 @@ int bym_glass_calm(void) {
     return SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animates, 0) && !animates;
 }
 
-#include <dwmapi.h>
 #include <stdint.h>
 #include <math.h>
+#include <string.h>
 
 typedef struct { float x, y, w, h; } Frame;
 typedef struct { float px, py; uint32_t held; Frame frame, area; } FloatFacts;
@@ -60,19 +60,26 @@ static Panes windows(void) {
     return p;
 }
 
-void bym_glass_look_again(void) {
-    HWND w = windows().main;
-    HIGHCONTRASTW contrast = { .cbSize = sizeof contrast };
-    if (!w || !SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof contrast, &contrast, 0)
-        || (contrast.dwFlags & HCF_HIGHCONTRASTON)) return;
-    // Numeric IDs allow builds with Windows 10 SDKs. Unsupported attributes
-    // leave native frame colours intact. Keep the OS hit testing and Snap menu.
-    BOOL dark = TRUE;
-    COLORREF bar = RGB(14,10,11), text = RGB(246,240,240);
-    if (FAILED(DwmSetWindowAttribute(w, 20, &dark, sizeof dark)))
-        DwmSetWindowAttribute(w, 19, &dark, sizeof dark);
-    DwmSetWindowAttribute(w, 35, &bar, sizeof bar);
-    DwmSetWindowAttribute(w, 36, &text, sizeof text);
+void bym_glass_look_again(void) {}
+
+// From the UI toolkit, which draws the caption buttons and answers the hit tests.
+uint32_t blood_win_set_titlebar(void *window, float height, uint32_t flags, const float *patches, uint32_t count);
+
+enum { PATCHES = 8 };
+typedef struct { float deep; uint32_t count; float patches[PATCHES][4]; } TitleBar;
+static TitleBar wanted, set;
+
+void bym_glass_title_patch(float x, float y, float w, float h) {
+    if (wanted.count == PATCHES) return;
+    float *p = wanted.patches[wanted.count++];
+    p[0] = x, p[1] = y, p[2] = w, p[3] = h;
+}
+
+void bym_glass_title_bar(float deep) {
+    wanted.deep = deep;
+    HWND window = memcmp(&wanted, &set, sizeof set) ? windows().main : NULL;
+    if (window && blood_win_set_titlebar(window, deep, 0, wanted.patches[0], wanted.count)) set = wanted;
+    memset(&wanted, 0, sizeof wanted);
 }
 
 void bym_glass_float_dress(void) {

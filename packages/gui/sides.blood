@@ -58,7 +58,7 @@ pub fn State.column_w(s: State) -> f32 { between(s.side_w(), s.guide_w(), s.side
 
 pub fn State.column_open(s: State) -> f32 { between(s.side_docked(), flag(!s.guide_folded()).to_f32(), s.side_at()) }
 
-pub fn State.tight(s: State) -> bool { s.w < SWITCH_WIDE }
+pub fn State.tight(s: State) -> bool { s.w - caption_w() < SWITCH_WIDE }
 
 pub fn State.head_shown(s: State) -> bool { !(s.tube.on && s.film.broad) }
 

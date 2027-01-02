@@ -1,0 +1,40 @@
+namespace gui
+
+/// A part of the header that takes clicks. The rest of it drags the window.
+@derive(Copy, Eq)
+pub struct Patch { pub x: f32, pub y: f32, pub w: f32, pub h: f32 }
+
+pub fn on_windows() -> bool { std.os.target() is .Windows }
+
+/// The room Windows' own minimise, maximise and close buttons take in the top right corner.
+pub fn caption_w() -> f32 { if on_windows() { 138.0 } else { 0.0 } }
+
+pub fn least_w() -> f32 { if on_windows() { 640.0 } else { 560.0 } }
+
+priv const CAPTION_H: f32 = 32.0
+
+priv fn State.head_patches(s: State) -> Vec<Patch> {
+    let at = s.spread()
+    let low = (TOP_H - SWITCH_TALL) * 0.5
+    [
+        Patch { x: ICON_MID - 18.0, y: strip_h() + 7.0, w: 36.0, h: 36.0 },
+        home_patch(s.column_open(), s.column_w()),
+        Patch { x: s.column_w() + 18.0, y: 0.0, w: 70.0, h: TOP_H },
+        Patch { x: at.ask_x, y: low, w: at.ask_w, h: SWITCH_TALL },
+        Patch { x: at.tool_x, y: low, w: at.switch_x + s.switch_w() - at.tool_x, h: SWITCH_TALL },
+    ]
+}
+
+/// How deep the title bar reaches, and what in it is not for dragging.
+pub fn State.title_bar(s: State) -> (f32, Vec<Patch>) {
+    if s.core.palette is .Some(_) || s.hints_shown() || s.laid_out() { return (0.0, []) }
+    if !s.head_shown() { return (CAPTION_H, []) }
+    if s.staged() { return (TOP_H, [Patch { x: 14.0, y: 0.0, w: 48.0, h: TOP_H }, Patch { x: s.w - caption_w() - 300.0, y: 0.0, w: 300.0, h: TOP_H }]) }
+    (TOP_H, s.head_patches())
+}
+
+fn mark_title_bar(s: State) needs { Glass } {
+    let (deep, patches) = s.title_bar()
+    for p in patches { Glass.title_patch(p.x, p.y, p.w, p.h) }
+    Glass.title_bar(deep)
+}

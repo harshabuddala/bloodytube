@@ -9,10 +9,10 @@ struct Spread { ask_x: f32, ask_w: f32, tool_x: f32, switch_x: f32 }
 
 fn State.spread(s: State) -> Spread {
     let left = s.column_w()
-    let switch_x = s.w - EDGE - s.switch_w()
+    let switch_x = s.w - caption_w() - EDGE - s.switch_w()
     let tool_x = switch_x - TOOL - 8.0
     let (from, to) = (left + ARROWS_W + 10.0, tool_x - 8.0)
-    let ask_w = std.f32.clamp(to - from, 120.0, 540.0)
+    let ask_w = std.f32.clamp(to - from, 80.0, 540.0)
     let mid = left + (s.w - left - ask_w) * 0.5
     Spread { ask_x: std.f32.round(std.f32.max(std.f32.min(mid, to - ask_w), from)), ask_w, tool_x, switch_x }
 }
@@ -62,12 +62,23 @@ priv fn draw_arrows(mut v: ui.View<Msg>, look: Covers, s: State) {
     }
 }
 
+priv fn brand_spot(open: f32) -> (f32, f32) {
+    let top = strip_h()
+    (between(ICON_MID - MARK_W * 0.5, 66.0, open), between(top + BRAND_H + 1.0, top + 13.0, open))
+}
+
+fn home_patch(open: f32, wide: f32) -> Patch {
+    let (x, y) = brand_spot(open)
+    Patch { x: x - 7.0, y: y - 6.0, w: MARK_W + 14.0 + (std.f32.max(wide - 124.0, 0.0) + 5.0) * open, h: 36.0 }
+}
+
 priv fn draw_brand_name(mut v: ui.View<Msg>, s: State, open: f32, wide: f32) {
     let top = strip_h()
-    let (x, y) = (between(ICON_MID - MARK_W * 0.5, 66.0, open), between(top + BRAND_H + 1.0, top + 13.0, open))
+    let (x, y) = brand_spot(open)
+    let at = home_patch(open, wide)
     let words_w = std.f32.max(wide - 124.0, 0.0)
     let home = if s.tube.on { "YouTube home" } else { "Music home" }
-    put(mut v, "home", x - 7.0, y - 6.0, MARK_W + 14.0 + (words_w + 5.0) * open, 36.0) { v =>
+    put(mut v, "home", at.x, at.y, at.w, at.h) { v =>
         unseen(mut v, "b", home, ui.Style { radius: 10.0, hover_bg: .Some(white(0.24)), ..bare() }, .Home)
     }
     put(mut v, "logo", x, y, MARK_W, 44.0) { v => draw_logo(mut v, s) }

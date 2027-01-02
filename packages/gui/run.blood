@@ -323,7 +323,7 @@ priv fn window_loop(mut s: State, l: Lines, launch: Launch) -> u8 needs { ui.Win
             { mut s, move m, mut c => l.turn(mut s, move m, mut c, mut ear, launch.save) },
         )
         if !more || !r.is_open(Pane.Main) { break }
-        if !dressed && std.os.target() is .Windows { Glass.look_again() }
+        if on_windows() { mark_title_bar(s) }
         Bell.hang(r.window_handle(Pane.Main))
         if Bell.rung() != 0 { let _ = r.send(mut s, Pane.Main, .Pump, { mut s, move m, mut c => l.turn(mut s, move m, mut c, mut ear, launch.save) }) }
         if s.listens() != hears { hears = !hears; audio.listen(hears) }
