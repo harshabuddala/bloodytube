@@ -71,7 +71,7 @@ fn draw_song(mut v: ui.View<Msg>, look: Covers, s: State, rows: Vec<u32>, i: u64
             v.on_click(.Press { spot: "row/${t.id}", play })
             draw_number(mut v, look, s, i, over, playing)
             draw_name(mut v, look, s, t, playing)
-            draw_tail(mut v, look, s, idx, t, over)
+            draw_tail(mut v, look, s, idx, t, over || picked)
         }
     }
 }

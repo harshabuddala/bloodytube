@@ -101,3 +101,10 @@ test "videos stay out of the music palette" {
     on(mut s, .PlayVideo(video("v1")))
     for h in build_palette(s, "video").found { assert !h.label.starts_with("Video ") }
 }
+
+test "a picture kept on this computer is used as it is, and a bare id leads to its web picture" {
+    let kept = if std.os.target() == .Windows { "C:\\Users\\me\\saves\\v1.art" } else { "/home/me/saves/v1.art" }
+    assert on_disk(kept) && still_of(kept) == kept
+    assert !on_disk("https://i.example.invalid/v1.jpg") && !on_disk("")
+    assert still_of("v1") == "https://i.ytimg.com/vi/v1/hq720.jpg"
+}

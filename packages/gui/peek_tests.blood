@@ -177,7 +177,7 @@ test "a real pointer lights the card under it, and wheel and click still reach t
         turn_scene(mut scene, mut s, look, .Move { x, y })
         assert s.pointed() == .Some(p)
         turn_scene(mut scene, mut s, look, .Tick { now_ns: 900_000_000 })
-        turn_scene(mut scene, mut s, look, .Wheel { x, y, dy: 30.0 })
+        turn_scene(mut scene, mut s, look, .Wheel { x, y, dy: 30.0, precise: true })
         assert s.tube.here.off == 30.0 && s.pointed() is .Some(_)
         turn_scene(mut scene, mut s, look, .Move { x: 20.0, y: 300.0 })
         assert s.pointed() is .None

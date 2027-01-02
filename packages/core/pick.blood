@@ -68,6 +68,7 @@ priv fn without_likes(cards: Vec<Card>) -> Vec<Card> { [c.clone() for c in cards
 pub fn on_cards(mut s: State, move msg: Msg) {
     match move msg {
         .MixLoaded { id, tracks } => on_mix_loaded(mut s, id, move tracks)
+        .MixFailed(id) => if s.lib.mix.card.id == id { s.lib.mix.failed = true }
         .MixMore { id, tracks } => on_mix_more(mut s, id, move tracks)
         .LibraryLoaded { cards } => if s.account == .In { s.lib.own = without_likes(cards) }
         other => on_likes(mut s, move other)

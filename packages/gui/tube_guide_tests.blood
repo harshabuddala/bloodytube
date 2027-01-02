@@ -53,7 +53,7 @@ priv fn a_member_with(channels: Vec<core.Video>, lists: Vec<core.Video>) -> Stat
 }
 
 test "one sign in gives both sides the same account" {
-    provide { std.sys.Host, std.tasks.PoolTasks, video.Chip, std.sys.ProcSys, std.os.Libc } {
+    provide { std.sys.Host, std.tasks.PoolTasks, video.Chip, Bell } {
         let l = Lines.open(Launch {})
         defer l.release()
         let who = innertube.Account { cookie: "SAPISID=k", key: "k", page_id: "77" }

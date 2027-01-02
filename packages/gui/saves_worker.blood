@@ -61,12 +61,12 @@ priv fn find_streams(mut guest: str, x: Saved) -> innertube.Film needs { http.Cl
     }
 }
 
-priv fn SaveJob.tell(j: SaveJob, l: SaveLine, wake: Wake) needs { std.os.Libc } {
+priv fn SaveJob.tell(j: SaveJob, l: SaveLine, wake: Wake) needs { Bell } {
     let _ = l.news.try_send(SaveNews { turn: j.turn, got: j.got, size: j.size })
     wake.ring()
 }
 
-priv fn SaveJob.pour(mut j: SaveJob, l: SaveLine, wake: Wake, info: core.StreamInfo, half: str, size: u64) needs { http.Client, std.sys.Fs, std.sys.Clock, std.tasks.Tasks, std.os.Libc } fails { SaveSnag } {
+priv fn SaveJob.pour(mut j: SaveJob, l: SaveLine, wake: Wake, info: core.StreamInfo, half: str, size: u64) needs { http.Client, std.sys.Fs, std.sys.Clock, std.tasks.Tasks, Bell } fails { SaveSnag } {
     let fd = std.sys.Fs.open(half, .Append) catch { _ => fail SaveSnag.NoRoom }
     defer std.sys.Fs.close_quiet(move fd)
     let at = std.sys.Fs.size(fd) catch { _ => fail SaveSnag.NoRoom }
@@ -82,7 +82,7 @@ priv fn SaveJob.pour(mut j: SaveJob, l: SaveLine, wake: Wake, info: core.StreamI
     }
 }
 
-priv fn SaveJob.pull(mut j: SaveJob, l: SaveLine, wake: Wake, info: core.StreamInfo, part: str) needs { http.Client, std.sys.Fs, std.sys.Clock, std.tasks.Tasks, std.os.Libc } fails { SaveSnag } {
+priv fn SaveJob.pull(mut j: SaveJob, l: SaveLine, wake: Wake, info: core.StreamInfo, part: str) needs { http.Client, std.sys.Fs, std.sys.Clock, std.tasks.Tasks, Bell } fails { SaveSnag } {
     let size = innertube.stream_size(info.url)
     if size == 0 { fail SaveSnag.Other("This cannot be downloaded") }
     let path = "${j.dir}/${j.item.key()}.$part"
@@ -98,7 +98,7 @@ priv fn SaveJob.pull_art(j: SaveJob) needs { http.Client, std.sys.Fs } {
     let _ = try std.sys.Fs.write("${j.dir}/${j.item.key()}.art", bytes)
 }
 
-priv fn SaveJob.run(mut j: SaveJob, mut guest: str, l: SaveLine, wake: Wake) -> innertube.Film needs { http.Client, innertube.SixLine, std.sys.Fs, std.sys.Clock, std.sys.Process, std.tasks.Tasks, std.os.Libc } fails { SaveSnag } {
+priv fn SaveJob.run(mut j: SaveJob, mut guest: str, l: SaveLine, wake: Wake) -> innertube.Film needs { http.Client, innertube.SixLine, std.sys.Fs, std.sys.Clock, std.sys.Process, std.tasks.Tasks, Bell } fails { SaveSnag } {
     let film = find_streams(mut guest, j.item)?
     j.got = 0
     j.size = innertube.stream_size(film.sound.url) + innertube.stream_size(film.picture.url)
@@ -115,7 +115,7 @@ priv fn drop_files(dir: str, key: str, only_halves: bool) needs { std.sys.Fs } {
     }
 }
 
-priv fn SaveJob.finish(mut j: SaveJob, mut guest: str, l: SaveLine, wake: Wake) -> SaveNews needs { http.Client, innertube.SixLine, std.sys.Fs, std.sys.Clock, std.sys.Process, std.tasks.Tasks, std.os.Libc } {
+priv fn SaveJob.finish(mut j: SaveJob, mut guest: str, l: SaveLine, wake: Wake) -> SaveNews needs { http.Client, innertube.SixLine, std.sys.Fs, std.sys.Clock, std.sys.Process, std.tasks.Tasks, Bell } {
     let trouble = ""
     for _ in 0u64..2 {
         match try j.run(mut guest, l, wake) {
@@ -131,7 +131,7 @@ priv fn SaveJob.finish(mut j: SaveJob, mut guest: str, l: SaveLine, wake: Wake) 
     SaveNews { turn: j.turn, step: .Failed, got: j.got, size: j.size, trouble }
 }
 
-pub fn save_worker(dir: str, l: SaveLine, wake: Wake) needs { http.Client, innertube.SixLine, std.sys.Fs, std.sys.Clock, std.sys.Process, std.tasks.Tasks, std.os.Libc } {
+pub fn save_worker(dir: str, l: SaveLine, wake: Wake) needs { http.Client, innertube.SixLine, std.sys.Fs, std.sys.Clock, std.sys.Process, std.tasks.Tasks, Bell } {
     let guest = ""
     if dir.is_empty() { return }
     while (try l.orders.recv()).ok() is .Some(order) {

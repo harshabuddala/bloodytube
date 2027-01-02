@@ -1,9 +1,18 @@
 namespace gui
 
+@repr(C)
 @derive(Copy)
 pub struct Wake {
     pub read: i32 = -1
     pub write: i32 = -1
+}
+
+pub shareable extern service Bell {
+    fn open(mut out: Wake) = "bym_bell_open"
+    fn hang(window: u64) = "bym_bell_hang"
+    fn ring(write_end: i32) = "bym_bell_ring"
+    fn rung() -> i32 = "bym_bell_rung"
+    fn hush(read_end: i32) = "bym_bell_hush"
 }
 
 @derive(Eq)
@@ -13,37 +22,26 @@ pub enum Errand {
     Restore { page_id: str },
     SignIn,
     SignOut,
+    EndSession(str),
     Update(Chore),
 }
 
-pub layer FromWindow(wake: Wake): lanes.Front needs { std.os.Libc, Glass } {
+pub layer FromWindow(wake: Wake): lanes.Front needs { Bell, Glass } {
     fn ring() { wake.ring() }
     fn seen() -> bool { Glass.seen() != 0 }
 }
 
-priv fn unblock(fd: i32) needs { std.os.Libc } {
-    let _ = std.os.Libc.fcntl(fd, std.os.F_SETFL, std.os.O_NONBLOCK) ?? 0
+pub fn Wake.open() -> Wake needs { Bell } {
+    let wake = Wake {}
+    Bell.open(mut wake)
+    wake
 }
 
-pub fn Wake.open() -> Wake needs { std.os.Libc, std.sys.ProcSys } {
-    let pair = std.sys.PipePair { read: -1, write: -1 }
-    let _ = std.sys.ProcSys.pipe(mut pair) ?? 0
-    unblock(pair.read)
-    unblock(pair.write)
-    Wake { read: pair.read, write: pair.write }
-}
+pub fn Wake.ring(w: Wake) needs { Bell } { Bell.ring(w.write) }
 
-pub fn Wake.ring(w: Wake) needs { std.os.Libc } {
-    let one: [u8; 1] = [1]
-    let _ = std.os.Libc.write(w.write, one) ?? 0
-}
+pub fn Wake.hush(w: Wake) needs { Bell } { Bell.hush(w.read) }
 
-pub fn Wake.hush(w: Wake) needs { std.os.Libc } {
-    let buf: [u8; 64] = [0; 64]
-    while (std.os.Libc.read(w.read, mut buf) ?? 0) == 64 {}
-}
-
-fn tell(inbox: std.sync.Channel<core.Msg>, wake: Wake, move msg: core.Msg) needs { std.os.Libc } {
+fn tell(inbox: std.sync.Channel<core.Msg>, wake: Wake, move msg: core.Msg) needs { Bell } {
     let _ = inbox.try_send(move msg)
     wake.ring()
 }
@@ -52,13 +50,17 @@ fn ask_helper(helper: str, verb: str) -> Option<str> needs { std.sys.Process } {
     let cmd = std.sys.command(helper)
     cmd.args = [verb.clone()]
     let .Some(out) = (try std.sys.Process.run(cmd)).ok() else { return .None }
+    if std.os.target() is .Windows {
+        if out.status is .Code { code: 0 } { return .Some(out.stdout.trim()) }
+        return .None
+    }
     .Some(out.stdout.trim())
 }
 
 priv fn door_verb(errand: Errand) -> str {
     match errand {
         .SignIn => "signin"
-        .SignOut => "signout"
+        .SignOut | .EndSession(_) => "signout"
         _ => "session"
     }
 }
@@ -66,15 +68,22 @@ priv fn door_verb(errand: Errand) -> str {
 priv fn account_behind(errand: Errand, cookie: str) -> innertube.Account {
     let account = innertube.Account.from_cookie(cookie)
     if errand is .Restore { page_id } { account.page_id = page_id.clone() }
+    account.strict = true
     account
 }
 
-pub fn account_worker(helper: str, l: Lines) needs { std.sys.Process, std.os.Libc } {
+pub fn account_worker(helper: str, l: Lines) needs { std.sys.Process, Bell } {
+    let seated = ""
     while (try l.doors.recv()).ok() is .Some(errand) {
+        // News about an earlier sign-in must not end the one made since.
+        if errand is .EndSession(stamp) && stamp != seated { tell(l.lanes.inbox, l.wake, .AccountChanged(.In)); continue }
         if ask_helper(helper, door_verb(errand)) is .Some(cookie) {
-            l.admit(account_behind(errand, cookie))
+            if cookie == "expired" { tell(l.lanes.inbox, l.wake, .SessionEnded("")) }
+            let account = account_behind(errand, cookie)
+            seated = account.stamp()
+            l.admit(account)
         } else {
-            if errand is .Restore { .. } { l.admit(innertube.Account {}) } else { tell(l.lanes.inbox, l.wake, .AccountChanged(if errand is .SignOut { .In } else { .Out })) }
+            if errand is .Restore { .. } | .EndSession(_) { l.admit(innertube.Account {}) } else { tell(l.lanes.inbox, l.wake, .AccountChanged(if errand is .SignOut { .In } else { .Out })) }
         }
     }
 }

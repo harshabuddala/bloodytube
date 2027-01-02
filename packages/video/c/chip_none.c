@@ -12,6 +12,11 @@ int32_t bym_chip_feed(BymChip *c, const uint8_t *data, size_t len, int64_t us, i
     return -1;
 }
 
+int32_t bym_chip_finish(BymChip *c) {
+    (void)c;
+    return 0;
+}
+
 uint64_t bym_chip_take(BymChip *c, int64_t *us) {
     (void)c, (void)us;
     return 0;

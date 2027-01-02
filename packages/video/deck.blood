@@ -24,7 +24,8 @@ pub struct Deck {
     priv bank: std.sync.Mutex<Bank>
     priv room: std.sync.Semaphore
     priv window: std.sync.Atomic<u64>
-    priv by_hand: bool
+    priv by_hand: std.sync.Atomic<u64>
+    priv chip: std.sync.Atomic<u64>
 }
 
 @derive(Copy, Eq, Show)
@@ -45,10 +46,14 @@ pub struct Look {
     pub ahead_bytes: u64 = 0
 }
 
+priv const NOT_LOOKED: u64 = 0
+priv const HAS_CHIP: u64 = 1
+priv const NO_CHIP: u64 = 2
+
 pub fn Deck.open(by_hand: bool) -> Deck {
     Deck {
         orders: std.sync.Channel.unbounded(), parcels: std.sync.Channel.unbounded(), waiting: std.sync.Atomic.new(0u64),
-        shelf: std.sync.Mutex.new(Shelf {}), bank: std.sync.Mutex.new(Bank {}), room: std.sync.Semaphore.new(0), window: std.sync.Atomic.new(0u64), by_hand,
+        shelf: std.sync.Mutex.new(Shelf {}), bank: std.sync.Mutex.new(Bank {}), room: std.sync.Semaphore.new(0), window: std.sync.Atomic.new(0u64), by_hand: std.sync.Atomic.new(if by_hand { 1u64 } else { 0 }), chip: std.sync.Atomic.new(NOT_LOOKED),
     }
 }
 
@@ -64,6 +69,18 @@ fn drop_parcel(move p: Parcel) {
     let Parcel { tape, .. } = move p
     std.sync.Shared.release(move tape)
 }
+
+// Asking the graphics driver takes a while, so the decoder's thread does it before its first piece.
+/// Looks for the chip once, and not before it may be used.
+fn Deck.find_chip(d: Deck) needs { Chip } {
+    if d.by_hand.load(.Acquire) != 0 || d.chip.load(.Acquire) != NOT_LOOKED { return }
+    d.chip.store(if Chip.ready() != 0 { HAS_CHIP } else { NO_CHIP }, .Release)
+}
+
+pub fn Deck.has_chip(d: Deck) -> bool { d.chip.load(.Acquire) == HAS_CHIP && d.by_hand.load(.Acquire) == 0 }
+
+/// Takes effect with the next piece of the video.
+pub fn Deck.use_chip(d: Deck, on: bool) { d.by_hand.store(if on { 0 } else { 1 }, .Release) }
 
 pub fn Deck.fit_window(d: Deck, height: u64) { d.window.store(height, .Release) }
 
@@ -157,7 +174,10 @@ priv fn Deck.drop_held(d: Deck) needs { Chip } {
 
 pub fn Deck.size(d: Deck) -> (u64, u64) { d.shelf.with { mut s => (s.held.width, s.held.height) } }
 
-pub fn Deck.native(d: Deck) -> u64 {
+// Only a Mac window takes the chip's picture as it is. Elsewhere `show` copies it out.
+pub fn Deck.native(d: Deck) -> u64 { if std.os.target() == .MacOs { d.chip_picture() } else { 0 } }
+
+fn Deck.chip_picture(d: Deck) -> u64 {
     let id = d.shelf.with { mut s => s.held.surface }
     d.bank.with { mut b => b.native_of(id) }
 }
@@ -171,7 +191,7 @@ pub fn Deck.take(d: Deck) -> bool needs { std.sys.Clock, Chip } {
     d.free_all(got.spent)
     if got.made_room { d.room.release(1) }
     if got.surface == 0 { return false }
-    if d.native() == 0 { d.develop(got.surface, w, h) }
+    if d.chip_picture() == 0 { d.develop(got.surface, w, h) }
     true
 }
 
@@ -179,7 +199,7 @@ pub fn Deck.show<T>(d: Deck, see: ([u8], u64, u64) -> T) -> Option<T> needs { Ch
     let (id, w, h) = d.shelf.with { mut s => (s.held.surface, s.held.width, s.held.height) }
     if id == 0 { return .None }
     let canvas = d.bank.with { mut b => b.lend_canvas(w * h * 4) }
-    let native = d.native()
+    let native = d.chip_picture()
     if native != 0 { let _ = Chip.read_picture(native, mut canvas) }
     let out = see(canvas.view_of(), w, h)
     d.bank.with { mut b => b.restore_canvas(move canvas) }

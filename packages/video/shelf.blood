@@ -3,6 +3,7 @@ namespace video
 pub const SHELF_ROOM: u64 = 5
 priv const EARLY_US: i64 = 4_000
 priv const NAP_US: i64 = 8_000
+priv const PAUSED_NAP_US: u64 = 250_000
 priv const STARVED_US: i64 = 120_000
 priv const LATE_US: i64 = 50_000
 priv const SHOW_ANYWAY_US: i64 = 250_000
@@ -111,6 +112,7 @@ pub fn Shelf.take(mut s: Shelf, at_us: i64) -> Taken {
 
 pub fn Shelf.nap_us(s: Shelf, at_us: i64) -> u64 {
     if s.due(at_us) > 0 { return 0 }
+    if !s.clock.running && !s.fresh && s.stage != .Loading { return PAUSED_NAP_US }
     if s.pictures.is_empty() || !s.clock.running { return NAP_US.to_u64() }
     let left = s.clock.real_us(s.pictures[0].pts_us - s.clock.now(at_us)) - EARLY_US
     std.num.clamp(left, 0, NAP_US).to_u64()

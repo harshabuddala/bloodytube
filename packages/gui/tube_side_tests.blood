@@ -330,3 +330,56 @@ test "a short in a channel opens among the shorts of that channel" {
     tell_tube(mut s, .Tube(.Open(a_video("v1"))))
     assert s.core.now_id() == "v1" && !s.loops()
 }
+
+priv fn break_off(mut s: State, slot: Slot, turn: u64) { s.hear_tube(TubeNews { slot, turn, got: .Failed("No connection") }) }
+
+test "a list that breaks off keeps its place, waits, and goes on from there when asked" {
+    let s = on_side()
+    tell_tube(mut s, .Tube(.Visit(Spot { kind: .Found, id: "cats" })))
+    give(mut s, .Page, page_of(["a"], "more"))
+    s.pull()
+    let asked = s.tube.here.pulled.clone()
+    break_off(mut s, .Page, s.tube.page_turn)
+    assert !s.tube.here.loading && s.tube.here.trouble == "No connection" && !s.tube.here.items.is_empty()
+    s.grow_tube()
+    assert !s.tube.here.loading
+    tell_tube(mut s, .Tube(.Retry))
+    assert s.tube.here.loading && s.tube.here.trouble.is_empty() && s.tube.here.pulled == asked
+}
+
+test "a video whose details would not load can be asked for again" {
+    let s = on_side()
+    tell_tube(mut s, .Tube(.Open(a_video("v1"))))
+    s.tube.asks = []
+    break_off(mut s, .Watch, s.tube.watch_turn)
+    assert s.tube.watch_failed && !s.tube.watch_loading
+    tell_tube(mut s, .Tube(.Retry))
+    assert s.tube.watch_loading && !s.tube.watch_failed && s.tube.asks.len() == 1
+    give(mut s, .Watch, watch_of("v1", ["z"]))
+    assert !s.tube.watch_loading && !s.tube.watch_failed
+}
+
+test "a like that youtube refuses is taken back" {
+    let s = on_side()
+    tell_tube(mut s, .Tube(.Open(a_video("v1"))))
+    tell_tube(mut s, .Tube(.Like))
+    assert s.likes_video("v1")
+    hear(mut s, .LikeSaved { video_id: "v1", liked: true, ok: false })
+    assert !s.likes_video("v1") && !s.core.toast.is_empty()
+    tell_tube(mut s, .Tube(.Like))
+    hear(mut s, .LikeSaved { video_id: "v1", liked: true, ok: true })
+    assert s.likes_video("v1")
+}
+
+test "escape leaves full screen on either side, and going back does not" {
+    for tube in [true, false] {
+        let s = on_side()
+        s.tube.on = tube
+        tell_tube(mut s, .FullScreen)
+        assert s.tube.full && !s.film.broad
+        tell_tube(mut s, .Back)
+        assert s.tube.full
+        tell_tube(mut s, .Escape)
+        assert !s.tube.full
+    }
+}

@@ -51,7 +51,7 @@ priv fn draw_reel_panel(mut v: ui.View<Msg>, look: Covers, s: State, bare_back: 
     let st = ui.Style { radius: 14.0, clip_children: true, bg: if bare_back { .None } else { .Some(ink(RAISED)) } }
     let edge: f32 = if bare_back { 0.0 } else { 14.0 }
     v.row("told", ui.Box { w: px(s.reel_panel_w() + edge * 2.0), h: .Fill, pad: ui.Insets.xy(edge, 0.0), style: v.style(st) }) { v => draw_left(mut v, look, s) }
-    rolls(mut v) { dy => .Scroll(dy) }
+    scrolls(mut v, .Page)
 }
 
 fn draw_reels(mut v: ui.View<Msg>, look: Covers, s: State) {

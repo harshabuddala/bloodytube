@@ -11,7 +11,7 @@ pub struct FloatFacts {
 }
 
 fn declare_windows(mut sh: ui.app.Shell<Pane, Msg>, s: State, opening: ui.Size, wake: i32) {
-    sh.window_with(Pane.Main, "BloodyTube", ui.app.WindowSpec { kind: .Standard { initial_size: opening, min: .Some(ui.Size.new(560.0, 530.0)) }, capacity: 1024, motion: if s.calm { .Reduced } else { .Full } })
+    sh.window_with(Pane.Main, "BloodyTube", ui.app.WindowSpec { kind: .Standard { initial_size: opening, min: .Some(ui.Size.new(least_w(), 530.0)), toolbar: if on_windows() { .Unified {} } else { .None } }, capacity: 1024, motion: if s.calm { .Reduced } else { .Full } })
     sh.on_change { i => .Resized { w: i.w, h: i.h, scale: i.scale, awake: i.focused } }
     declare_float(mut sh, s)
     if wake >= 0 { sh.fd(wake, .Pump) }
@@ -76,7 +76,19 @@ priv fn pull_float(mut s: State, facts: FloatFacts) needs { Glass } {
     if facts.held == 0 { s.floating.pulling = false }
     if !s.floating.pulling { s.let_float_go(facts); s.floating.grab = .None; return }
     if s.floating.grab is .Some(g) { return place_float(mut s, g.moved(facts.px, facts.py, facts.area)) }
-    s.floating.grab = .Some(Grab { corner: s.floating.pull, px: facts.px, py: facts.py, frame: facts.frame })
+    let corner = if std.os.target() is .Windows { s.floating.pull.flipped_y() } else { s.floating.pull }
+    s.floating.grab = .Some(Grab { corner, px: facts.px, py: facts.py, frame: facts.frame })
+}
+
+// Grab uses a bottom-left origin. Win32 desktop coordinates grow downwards.
+fn Corner.flipped_y(c: Corner) -> Corner {
+    match c {
+        .Middle => .Middle
+        .TopLeft => .LowLeft
+        .TopRight => .LowRight
+        .LowLeft => .TopLeft
+        .LowRight => .TopRight
+    }
 }
 
 priv fn move_float(mut s: State) needs { Glass } {

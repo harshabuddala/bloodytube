@@ -16,6 +16,7 @@ priv const HUNG_FROM: u64 = 1_000_000
 struct Site {
     body: Vec<u8>
     asked: std.sync.Atomic<u64>
+    closed: std.sync.Atomic<u64>
     began: u64
 }
 
@@ -112,9 +113,17 @@ priv fn attend(move fd: std.os.Fd, site: Site) needs { std.sys.Net, std.sys.Fs, 
 }
 
 fn serve(listener: std.os.Fd, site: Site) needs { std.sys.Net, std.sys.Fs, std.sys.Clock } {
-    while true {
+    while site.closed.load(.Acquire) == 0 {
         let .Ok(fd) = try std.sys.Net.accept(listener) else { return }
         attend(move fd, site)
+    }
+}
+
+priv fn close_site(site: Site, port: u16) needs { std.sys.Net } {
+    site.closed.store(1, .Release)
+    for _ in 0u64..HANDS {
+        let .Ok(caller) = try std.sys.Net.connect(std.sys.SocketAddr.localhost(port), .None) else { return }
+        std.sys.Net.close_quiet(move caller)
     }
 }
 
@@ -206,6 +215,7 @@ priv fn run_booth(d: video.Deck, mut b: Booth, listener: std.os.Fd, site: Site, 
         for act in acts { b.perform(d, act, mut out) }
         d.hang_up()
         let _ = worker.join()
+        close_site(site, b.port)
         for h in move hands { std.tasks.Task.cancel(move h) }
     }
     out
@@ -214,7 +224,7 @@ priv fn run_booth(d: video.Deck, mut b: Booth, listener: std.os.Fd, site: Site, 
 priv fn play_here(clip: str, acts: Vec<Act>) -> Vec<Report> needs { std.sys.Host, std.tasks.Tasks, http.Client, video.Chip, audio.Native } {
     let .Ok(listener) = try std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions {}) else { return [] }
     defer std.sys.Net.close_quiet(move listener)
-    let site = Site { body: std.sys.Fs.read(clip) ?? [], asked: std.sync.Atomic.new(0u64), began: std.sys.Clock.now() }
+    let site = Site { body: std.sys.Fs.read(clip) ?? [], asked: std.sync.Atomic.new(0u64), closed: std.sync.Atomic.new(0u64), began: std.sys.Clock.now() }
     let d = video.Deck.open(std.sys.Env.var("FILM_BY_HAND") is .Some(_))
     defer video.Deck.release(move d)
     let .Some(reel) = Reel.open(false) else { return [] }

@@ -8,7 +8,7 @@ pub struct LikesDesk {
 
 pub fn LikesDesk.resting(d: LikesDesk) -> bool { d.next.is_empty() && !d.start }
 
-pub fn LikesDesk.turn_page(mut d: LikesDesk) -> core.Msg needs { http.Client, std.sys.Clock } {
+pub fn LikesDesk.turn_page(mut d: LikesDesk) -> Vec<core.Msg> needs { http.Client, std.sys.Clock } {
     let found = try innertube.fetch_likes(d.account, d.next)
     let start = d.start
     d.next = ""
@@ -16,16 +16,22 @@ pub fn LikesDesk.turn_page(mut d: LikesDesk) -> core.Msg needs { http.Client, st
     match move found {
         .Ok(page) => {
             d.next = page.next.clone()
-            .LikesLoaded { tracks: page.tracks.clone(), start, done: d.next.is_empty() }
+            [.LikesLoaded { tracks: page.tracks.clone(), start, done: d.next.is_empty() }]
         }
-        .Err(_) => .LikesFailed
+        .Err(e) => d.miss(e, .LikesFailed)
     }
+}
+
+priv fn LikesDesk.miss(d: LikesDesk, e: innertube.Error, move msg: core.Msg) -> Vec<core.Msg> needs { http.Client, std.sys.Clock } {
+    let news = innertube.session_news(d.account, e)
+    news.push(move msg)
+    news
 }
 
 priv fn LikesDesk.look_again(d: LikesDesk) -> Vec<core.Msg> needs { http.Client, std.sys.Clock } {
     match try innertube.fetch_likes(d.account, "") {
         .Ok(page) => [.LikesFresh { tracks: page.tracks.clone() }]
-        .Err(e) => [.NetworkError { detail: e.explain("Could not check for new likes") }]
+        .Err(e) => d.miss(e, .NetworkError { detail: e.explain("Could not check for new likes") })
     }
 }
 
@@ -37,8 +43,10 @@ priv fn LikesDesk.load(mut d: LikesDesk, fresh: bool) -> Vec<core.Msg> needs { h
 }
 
 priv fn LikesDesk.rate(d: LikesDesk, video_id: str, liked: bool) -> Vec<core.Msg> needs { http.Client, std.sys.Clock } {
-    let ok = (try innertube.rate_song(d.account, video_id, liked)).ok() is .Some(_)
-    [.LikeSaved { video_id: video_id.clone(), liked, ok }]
+    match try innertube.rate_song(d.account, video_id, liked) {
+        .Ok(_) => [.LikeSaved { video_id: video_id.clone(), liked, ok: true }]
+        .Err(e) => d.miss(e, .LikeSaved { video_id: video_id.clone(), liked, ok: false })
+    }
 }
 
 priv fn LikesDesk.seat(mut d: LikesDesk, account: innertube.Account) -> Vec<core.Msg> {
@@ -55,7 +63,7 @@ pub fn LikesDesk.take(mut d: LikesDesk, call: lanes.Call) -> Vec<core.Msg> needs
     }
 }
 
-pub fn likes_worker(calls: std.sync.Channel<lanes.Call>, inbox: std.sync.Channel<core.Msg>, wake: Wake) needs { http.Client, std.sys.Clock, std.os.Libc } {
+pub fn likes_worker(calls: std.sync.Channel<lanes.Call>, inbox: std.sync.Channel<core.Msg>, wake: Wake) needs { http.Client, std.sys.Clock, Bell } {
     let desk = LikesDesk {}
     while true {
         let call = if desk.resting() { (try calls.recv()).ok() } else { calls.try_recv().ok() }
@@ -64,7 +72,7 @@ pub fn likes_worker(calls: std.sync.Channel<lanes.Call>, inbox: std.sync.Channel
         } else if desk.resting() {
             break
         } else {
-            tell(inbox, wake, desk.turn_page())
+            for msg in desk.turn_page() { tell(inbox, wake, msg.clone()) }
         }
     }
 }

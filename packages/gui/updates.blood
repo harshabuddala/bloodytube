@@ -124,18 +124,18 @@ priv const FIRST_LOOK_NS: u64 = 15_000_000_000
 priv const NEXT_LOOK_NS: u64 = 3_600_000_000_000
 priv const RETRY_NS: u64 = 600_000_000_000
 
-priv fn Lines.tell_update(l: Lines, news: UpdateNews) needs { std.os.Libc } {
+priv fn Lines.tell_update(l: Lines, news: UpdateNews) needs { Bell } {
     let _ = l.updates.try_send(news.clone())
     l.wake.ring()
 }
 
-priv fn check_update(helper: str, l: Lines) -> u64 needs { std.sys.Process, std.os.Libc } {
+priv fn check_update(helper: str, l: Lines) -> u64 needs { std.sys.Process, Bell } {
     let news = read_check(ask_helper(helper, "check") ?? "")
     l.tell_update(news)
     if news.state == .Idle { RETRY_NS } else { NEXT_LOOK_NS }
 }
 
-priv fn follow_fetch(mut child: std.sys.IoChild, l: Lines) -> bool needs { std.os.Libc } {
+priv fn follow_fetch(mut child: std.sys.IoChild, l: Lines) -> bool needs { Bell } {
     let got = std.bytes.Bytes.new()
     let ready = false
     while ((try child.read_stdout_some(mut got)).ok() ?? 0) > 0 {
@@ -146,7 +146,7 @@ priv fn follow_fetch(mut child: std.sys.IoChild, l: Lines) -> bool needs { std.o
     ready
 }
 
-priv fn fetch_update(helper: str, l: Lines) needs { std.sys.Process, std.os.Libc } {
+priv fn fetch_update(helper: str, l: Lines) needs { std.sys.Process, Bell } {
     let cmd = std.sys.command(helper)
     cmd.args = ["fetch"]
     let how = std.sys.SpawnOptions { stdin: .Null, stdout: .Capture, stderr: .Null, own_group: false, reset_sigpipe: true }
@@ -156,12 +156,12 @@ priv fn fetch_update(helper: str, l: Lines) needs { std.sys.Process, std.os.Libc
     if !ready { l.tell_update(UpdateNews { state: .FetchFailed }) }
 }
 
-priv fn install_update(helper: str, l: Lines) needs { std.sys.Process, std.os.Libc } {
+priv fn install_update(helper: str, l: Lines) needs { std.sys.Process, Bell } {
     let done = (ask_helper(helper, "install") ?? "") == "done"
     l.tell_update(UpdateNews { state: if done { .Done } else { .InstallFailed } })
 }
 
-priv fn do_chore(helper: str, l: Lines, chore: Chore) -> u64 needs { std.sys.Process, std.os.Libc } {
+priv fn do_chore(helper: str, l: Lines, chore: Chore) -> u64 needs { std.sys.Process, Bell } {
     match chore {
         .Check => return check_update(helper, l)
         .Fetch => fetch_update(helper, l)
@@ -171,7 +171,7 @@ priv fn do_chore(helper: str, l: Lines, chore: Chore) -> u64 needs { std.sys.Pro
     NEXT_LOOK_NS
 }
 
-pub fn update_worker(helper: str, l: Lines) needs { std.sys.Process, std.os.Libc } {
+pub fn update_worker(helper: str, l: Lines) needs { std.sys.Process, Bell } {
     if helper.is_empty() { return }
     let wait = FIRST_LOOK_NS
     while true {

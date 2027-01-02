@@ -159,9 +159,21 @@ fn post_json(spec: PostSpec) -> Vec<u8> needs { http.Client } fails { Error } {
     }
 }
 
+fn still_member(account: Account, move raw: Vec<u8>) -> Vec<u8> fails { Error } {
+    if account.strict && account.signed_in() && is_signed_out(std.json.Cursor.new(raw.view_of())) { fail Error.Account { detail: "signed out" } }
+    raw
+}
+
+/// A refused answer alone can be a hiccup or a channel that is gone, so the whole account is asked once more.
+pub fn session_news(account: Account, e: Error) -> Vec<core.Msg> needs { http.Client, std.sys.Clock } {
+    if !account.signed_in() || !e.is_signed_out() { return [] }
+    if (try fetch_channels(account)).err() is .Some(again) && again.is_signed_out() { [.SessionEnded(account.stamp())] } else { [] }
+}
+
 fn post_as(account: Account, url: str, body: str) -> Vec<u8> needs { http.Client, std.sys.Clock } fails { Error } {
     let proof = if account.signed_in() { account.proof(std.time.wall_ns() / 1_000_000_000) } else { "" }
-    post_json(PostSpec { url: url.clone(), body: body.clone(), ua: WEB_UA, origin: ORIGIN, cookie: account.cookie.clone(), proof, page_id: account.page_id.clone() })?
+    let raw = post_json(PostSpec { url: url.clone(), body: body.clone(), ua: WEB_UA, origin: ORIGIN, cookie: account.cookie.clone(), proof, page_id: account.page_id.clone() })?
+    still_member(account, move raw)?
 }
 
 pub const NEXT_PART: str = "up next"
@@ -214,7 +226,7 @@ pub fn fetch_profile(account: Account) -> core.Profile needs { http.Client, std.
 }
 
 pub fn fetch_channels(account: Account) -> Vec<core.Channel> needs { http.Client, std.sys.Clock } fails { Error } {
-    let whole = Account { cookie: account.cookie.clone(), key: account.key.clone() }
+    let whole = Account { cookie: account.cookie.clone(), key: account.key.clone(), strict: account.strict }
     let raw = post_as(whole, "$ORIGIN/youtubei/v1/account/accounts_list?prettyPrint=false", std.json.encode(ChannelsBody {}))?
     let found = parse_channels(raw.view_of())
     if found.is_empty() { fail unreadable(raw.view_of(), "your channels") }

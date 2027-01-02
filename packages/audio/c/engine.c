@@ -26,6 +26,8 @@
 #ifdef __APPLE__
 #include <mach/mach.h>
 #include <pthread/qos.h>
+#elif defined(_WIN32)
+#include <psapi.h>
 #endif
 
 #define BYM_STOPPED 0
@@ -1112,6 +1114,12 @@ int32_t bym_last_error(BymEngine *e, uint8_t *buf, int32_t cap) {
     return (int32_t)n;
 }
 
+#ifdef _WIN32
+uint64_t bym_rss_kb(void) {
+    PROCESS_MEMORY_COUNTERS used;
+    return GetProcessMemoryInfo(GetCurrentProcess(), &used, sizeof(used)) ? used.WorkingSetSize / 1024u : 0;
+}
+#else
 uint64_t bym_rss_kb(void) {
 #ifdef __APPLE__
     struct mach_task_basic_info info;
@@ -1130,3 +1138,4 @@ uint64_t bym_rss_kb(void) {
     return ok == 2 ? (uint64_t)resident * 4u : 0;
 #endif
 }
+#endif

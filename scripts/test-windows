@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+case "$(uname -s)" in
+  MINGW* | MSYS*) ;;
+  *) echo "test-windows: run this in Git Bash on Windows" >&2; exit 1 ;;
+esac
+
+scripts/ffmpeg-windows
+export PATH="$PWD/packages/audio/out/ffmpeg/bin:$PATH"
+
+load_ffmpeg_on_first_call() {
+  local dll
+  for dll in packages/audio/out/ffmpeg/bin/*.dll; do printf -- '-delayload:%s ' "$(basename "$dll")"; done
+  echo delayimp.lib
+}
+
+python3() { python "$@"; }
+export -f python3
+scripts/run_usage.sh
+LINK="$(load_ffmpeg_on_first_call)" blood test --skip-tag sound "$@"

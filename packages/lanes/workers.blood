@@ -145,11 +145,11 @@ pub fn fast_worker(dir: str, l: Lanes) needs { http.Client, std.sys.Clock, std.s
     }
 }
 
-priv fn run_library(account: innertube.Account) -> core.Msg needs { http.Client, std.sys.Clock } {
-    if !account.signed_in() { return .LibraryLoaded { cards: [] } }
+priv fn run_library(account: innertube.Account) -> Vec<core.Msg> needs { http.Client, std.sys.Clock } {
+    if !account.signed_in() { return [.LibraryLoaded { cards: [] }] }
     match try innertube.fetch_library(account) {
-        .Ok(cards) => .LibraryLoaded { cards }
-        .Err(e) => .NetworkError { detail: e.explain("Your YouTube Music library would not load") }
+        .Ok(cards) => [.LibraryLoaded { cards }]
+        .Err(e) => joined(innertube.session_news(account, e), [.NetworkError { detail: e.explain("Your YouTube Music library would not load") }])
     }
 }
 
@@ -157,7 +157,7 @@ priv fn run_profile(account: innertube.Account) -> Vec<core.Msg> needs { http.Cl
     if !account.signed_in() { return [] }
     match try innertube.fetch_profile(account) {
         .Ok(profile) => [.ProfileFound(profile)]
-        .Err(e) => e.warning()
+        .Err(e) => joined(innertube.session_news(account, e), e.warning())
     }
 }
 
@@ -165,7 +165,7 @@ priv fn run_channels(account: innertube.Account) -> Vec<core.Msg> needs { http.C
     if !account.signed_in() { return [] }
     match try innertube.fetch_channels(account) {
         .Ok(channels) => [.ChannelsFound(channels)]
-        .Err(e) => e.warning()
+        .Err(e) => joined(innertube.session_news(account, e), e.warning())
     }
 }
 
@@ -202,7 +202,7 @@ fn Shelfman.turn_page(mut k: Shelfman) -> Vec<core.Msg> needs { http.Client, std
     }
     if k.owes_library {
         k.owes_library = false
-        return [run_library(k.home.account)]
+        return run_library(k.home.account)
     }
     if k.owes_channels {
         k.owes_channels = false

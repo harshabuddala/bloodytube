@@ -1,12 +1,6 @@
 namespace bloodytube
 
-priv fn config_dir() -> str needs { std.sys.Env } {
-    if std.sys.Env.var("XDG_CONFIG_HOME") is .Some(xdg) && !xdg.is_empty() {
-        return "$xdg/bloodytube"
-    }
-    let home = std.sys.Env.var("HOME") ?? "/tmp"
-    "$home/.config/bloodytube"
-}
+priv fn config_dir() -> str needs { std.sys.Env } { "${std.sys.config_dir() ?? std.sys.temp_dir()}/bloodytube" }
 
 priv fn run_cli_search(query: str) -> u8 needs { http.Client, std.sys.Stdio } {
     let res = try innertube.search_songs(query)

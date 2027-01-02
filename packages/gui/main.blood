@@ -1,8 +1,13 @@
 namespace gui
 
+priv fn binary_dir(exe: str) -> str {
+    if std.os.target() is .Windows { return std.path.parent_in(.Windows, exe) ?? "" }
+    std.path.parent(exe) ?? "."
+}
+
 priv fn exe_dir() -> str needs { std.sys.Process } {
     let exe = (try std.sys.Process.self_path()).ok() ?? "bloodytube-gui"
-    std.path.parent(exe) ?? "."
+    binary_dir(exe)
 }
 
 priv fn font_dir() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
@@ -15,20 +20,17 @@ priv fn font_dir() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
 }
 
 priv fn helper_path(name: str) -> str needs { std.sys.Fs, std.sys.Process } {
-    let path = "${exe_dir()}/$name"
+    let base = exe_dir()
+    if base.is_empty() { return "" }
+    let path = if std.os.target() is .Windows { std.path.join_in(.Windows, base, "$name.exe") } else { "$base/$name" }
     if std.sys.Fs.exists(path) ?? false { path } else { "" }
 }
 
-priv fn config_dir() -> str needs { std.sys.Env } {
-    if std.sys.Env.var("XDG_CONFIG_HOME") is .Some(xdg) && !xdg.is_empty() { return "$xdg/bloodytube" }
-    "${std.sys.Env.var("HOME") ?? "/tmp"}/.config/bloodytube"
-}
+priv fn config_dir() -> str needs { std.sys.Env } { "${std.sys.config_dir() ?? std.sys.temp_dir()}/bloodytube" }
 
 priv fn cache_dir() -> str needs { std.sys.Env } {
-    let home = std.sys.Env.var("HOME") ?? ""
-    if home.is_empty() { return "" }
-    if on_mac() { return "$home/Library/Caches/bloodytube" }
-    "${std.sys.Env.var("XDG_CACHE_HOME") ?? "$home/.cache"}/bloodytube"
+    let home = if on_mac() { std.sys.home_dir().map { move h => "$h/Library/Caches" } } else { std.sys.cache_dir() }
+    if home is .Some(dir) { "$dir/bloodytube" } else { "" }
 }
 
 fn move_in(old: str, home: str) needs { std.sys.Fs } {
@@ -44,7 +46,8 @@ priv const OLD_NAME: str = "bloodym"
 priv const DNS_TTL_NS: u64 = 300_000_000_000
 priv const MAX_DECOMPRESS_BYTES: u64 = 8 * 1024 * 1024
 
-priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
+priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.os.Libc, Bell, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
+    if Glass.only_copy() == 0 { return 0 }
     let dir = config_dir()
     let cache = cache_dir()
     for home in [dir.clone(), cache.clone()] { move_in(old_home(home), home) }
@@ -63,10 +66,8 @@ priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, st
     let restored = s.core.now_id()
     if !restored.is_empty() { s.errands.push(.Core(.Prefetch { video_id: restored })) }
     let by_hand = !s.prefs.use_video_chip
-    let tallest = s.prefs.tallest_video
     run_window(move s, Launch {
         by_hand,
-        tallest,
         fonts: font_dir(),
         save: dir,
         helper,
@@ -77,7 +78,7 @@ priv fn run_live() -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, st
     })
 }
 
-priv fn run_demo(args: Vec<str>) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
+priv fn run_demo(args: Vec<str>) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.os.Libc, Bell, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
     let dir = if args.len() > 1 { args[1].clone() } else { "fixtures" }
     run_window(demo_state(dir), Launch { fixtures: dir, fonts: font_dir() })
 }
@@ -93,7 +94,7 @@ priv fn usage() -> u8 needs { std.sys.Stdio } {
     1
 }
 
-priv fn dispatch(args: Vec<str>) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.sys.ProcSys, std.os.Libc, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
+priv fn dispatch(args: Vec<str>) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.Host, std.os.Libc, Bell, http.Client, audio.Native, innertube.JscUnlock, innertube.SixLine, Glass, NowCenter, std.tasks.Tasks } {
     if args.is_empty() { return run_live() }
     match args[0] {
         "--demo" => run_demo(args)
@@ -104,7 +105,7 @@ priv fn dispatch(args: Vec<str>) -> u8 needs { ui.WindowHost, ui.MacUnsafeHost, 
 
 pub fn main() -> u8 {
     let dns_key = std.crypto.SipKey.from_bytes([0x62u8, 0x6c, 0x6f, 0x6f, 0x64, 0x79, 0x74, 0x75, 0x62, 0x65, 0x32, 0x30, 0x32, 0x36, 0x66, 0x61])
-    provide { std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.sys.ProcSys, std.os.Libc, std.os.ExitCleanup, audio.Native, tls.Unaudited, innertube.JscUnlock, innertube.SixLine.Live, Glass, NowCenter } {
+    provide { std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, ui.WindowHost, ui.MacUnsafeHost, video.Chip, std.os.Libc, Bell, std.os.ExitCleanup, audio.Native, tls.Unaudited, innertube.JscUnlock, innertube.SixLine.Live, Glass, NowCenter } {
         provide { http.HostLookup.CachedWithKey(dns_key, DNS_TTL_NS) } {
             provide { http.Client.Live } {
                 provide { http.Client.Decompress(MAX_DECOMPRESS_BYTES) } {

@@ -37,3 +37,24 @@ jobs:
           ln -sfn "$PWD"/out/ffmpeg/lib/lib* /opt/homebrew/lib/
       - run: scripts/test-macos
       - run: blood test --skip-tag sound
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/audio/out/ffmpeg
+          key: ffmpeg-windows-${{ hashFiles('scripts/ffmpeg', 'scripts/ffmpeg-windows') }}
+      - name: Install Blood
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://github.com/anomalyco/blood/raw/v$env:BLOOD_VERSION/tools/install/install.ps1" -OutFile "$env:RUNNER_TEMP/install.ps1"
+          & "$env:RUNNER_TEMP/install.ps1" -Version $env:BLOOD_VERSION
+          "$env:LOCALAPPDATA/Programs/Blood/bin" >> $env:GITHUB_PATH
+      - run: blood pkg fetch
+      - run: scripts/test-windows

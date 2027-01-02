@@ -32,7 +32,7 @@ priv fn State.saved_video(s: State, x: core.Video) -> Saved {
 
 pub fn Saved.as_track(x: Saved, face: str) -> core.Track { core.Track { id: x.id.clone(), title: x.title.clone(), artist: x.by.clone(), album: x.album.clone(), duration_ms: x.ms, cover_url: face.clone() } }
 
-pub fn Saved.as_video(x: Saved, face: str) -> core.Video { core.Video { id: x.id.clone(), title: x.title.clone(), by: x.by.clone(), by_id: x.by_id.clone(), length: if x.ms > 0 { core.format_clock(x.ms) } else { "" }, art: if face.starts_with("/") { face.clone() } else { "" } } }
+pub fn Saved.as_video(x: Saved, face: str) -> core.Video { core.Video { id: x.id.clone(), title: x.title.clone(), by: x.by.clone(), by_id: x.by_id.clone(), length: if x.ms > 0 { core.format_clock(x.ms) } else { "" }, art: if core.on_disk(face) { face.clone() } else { "" } } }
 
 pub fn State.page_pack(s: State) -> Pack {
     if s.tube.on { return Pack { side: .Videos, id: if s.tube.here.spot.kind == .Likes { "likes" } else { s.tube.here.spot.id.clone() }, title: s.spot_title() } }
@@ -157,6 +157,7 @@ pub fn State.hear_saves(mut s: State, news: SaveNews) {
     let done = s.saves.hear(news)
     s.stirs += 1
     if !done { return }
+    if news.step == .Failed { s.core.toast = "A download failed. ${news.trouble}" }
     s.core.files = s.saves.sounds()
     s.saves.start_next()
 }

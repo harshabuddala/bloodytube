@@ -36,8 +36,10 @@ pub enum Msg {
     SetSpeed(u32),
     ToggleLike(u32),
     MixLoaded { id: str, tracks: Vec<Track> },
+    MixFailed(str),
     MixMore { id: str, tracks: Vec<Track> },
     AccountChanged(Account),
+    SessionEnded(str),
     PlanFound(Plan),
     ProfileFound(Profile),
     ChannelsFound(Vec<Channel>),
@@ -573,7 +575,7 @@ priv fn on_net_error(mut s: State, move detail: str) {
 }
 
 priv fn is_worker_net(msg: Msg) -> bool {
-    msg is .SearchLoaded { .. } | .SearchFailed(_) | .SearchFound { .. } | .NextLoaded { .. } | .LyricsLoaded { .. } | .MixLoaded { .. } | .MixMore { .. } | .LibraryLoaded { .. } || is_likes_msg(msg)
+    msg is .SearchLoaded { .. } | .SearchFailed(_) | .SearchFound { .. } | .NextLoaded { .. } | .LyricsLoaded { .. } | .MixLoaded { .. } | .MixFailed(_) | .MixMore { .. } | .LibraryLoaded { .. } || is_likes_msg(msg)
 }
 
 priv fn is_worker_media(msg: Msg) -> bool {
@@ -620,6 +622,7 @@ pub fn on(mut s: State, move msg: Msg) {
         s.orders.push(.Stop)
         return
     }
+    if msg is .SessionEnded(_) { return }
     route(mut s, move msg)
     prepare_ahead(mut s)
 }
