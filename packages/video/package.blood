@@ -11,7 +11,13 @@ Package {
             c_flags: ["-fobjc-arc", "-O2", "-Wall", "-Wextra"]
             frameworks: ["Foundation", "VideoToolbox", "CoreMedia", "CoreVideo"]
         }
-        windows: Link { c_sources: ["c/chip_none.c"], c_flags: ["-std=c17", "-O2", "-Wall", "-Wextra"] }
+        windows: Link {
+            c_sources: ["c/chip_windows.c"]
+            include_dirs: ["out/ffmpeg/include"]
+            c_flags: ["-std=c17", "-O2", "-Wall", "-Wextra"]
+            libs: ["avcodec", "avutil", "d3d11"]
+            lib_dirs: ["out/ffmpeg/lib"]
+        }
     }
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }

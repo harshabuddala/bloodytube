@@ -8,6 +8,7 @@ pub shareable extern service Chip {
     fn ready() -> i32 = "bym_chip_ready"
     fn open(codec: u32, w: u32, h: u32, out_w: u32, out_h: u32, config: [u8]) -> Option<ChipHandle> = "bym_chip_open"
     fn feed(c: ChipHandle, data: [u8], us: i64, wanted: i32) -> i32 = "bym_chip_feed"
+    fn finish(c: ChipHandle) -> i32 = "bym_chip_finish"
     fn take(c: ChipHandle, @ptr mut us: [i64]) -> u64 = "bym_chip_take"
     fn close(c: ChipHandle) = "bym_chip_close"
     fn drop_picture(picture: u64) = "bym_chip_drop"

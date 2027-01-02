@@ -32,3 +32,39 @@ test "a chip that keeps failing is left alone" {
         assert g.is_tired()
     }
 }
+
+priv fn last_picture(path: str, by_hand: bool, room: u64) -> (Vec<u8>, u64, u64) needs { std.sys.Fs, std.sys.Clock, std.tasks.Tasks, Chip } {
+    let file = std.sys.Fs.read(path) ?? []
+    let tape = ((try Tape.read(file.view_of(), file.len())).ok() ?? .None) ?? Tape {}
+    let piece = tape.pieces[3]
+    let d = Deck.open(by_hand)
+    d.fit_window(room)
+    let data = file.view_of()[piece.from..piece.to].to_vec()
+    d.send(Parcel { epoch: 0, tape: std.sync.Shared.new(move tape), target_us: 99_000_000, data: move data, last: true })
+    std.sync.Channel.close(d.parcels)
+    run_decoder(d, 2)
+    assert d.take()
+    assert (d.chip_picture() == 0) == by_hand
+    assert (d.native() != 0) == (!by_hand && std.os.target() == .MacOs)
+    let out = d.show { pixels, w, h => (pixels.to_vec(), w, h) } ?? ([], 0, 0)
+    d.stop()
+    Deck.release(move d)
+    out
+}
+
+test "the chip gives the picture that decoding by hand gives" {
+    provide { std.sys.Host, std.tasks.PoolTasks, Chip } {
+        if Chip.ready() == 0 { return }
+        for path in ["packages/video/fixtures/count.mp4", "packages/video/fixtures/count.webm"] {
+            let (ours, w, h) = last_picture(path, true, 0)
+            let (chips, wide, high) = last_picture(path, false, 0)
+            assert w == 320 && h == 192 && (wide, high) == (w, h) && chips.len() == ours.len()
+            let off: u64 = 0
+            for i in 0..ours.len() { off += std.num.max(ours[i], chips[i]).to_u64() - std.num.min(ours[i], chips[i]).to_u64() }
+            dbg((path.clone(), off * 100 / ours.len()))
+            assert off < ours.len() * 3
+            let (small, _, short) = last_picture(path, false, 96)
+            assert short == 96 && small.len() == 160 * 96 * 4
+        }
+    }
+}

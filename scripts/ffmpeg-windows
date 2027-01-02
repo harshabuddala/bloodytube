@@ -11,12 +11,16 @@ esac
 BUILD=ffmpeg-n9.1-70-g8012bd6348-win64-lgpl-shared-9.1
 SHA256=c673ee8c24b61fcbbd7dba23e7f18a30dd4087f995c728b647ad2e4f2faab6bb
 PREFIX=packages/audio/out/ffmpeg
+VIDEO=packages/video/out/ffmpeg
 STAMP="$PREFIX/.built-$(sha256sum "$0" | cut -c1-16)"
 LIBS=(avformat avcodec avutil swresample)
 
 put_beside_apps() {
   mkdir -p out
   cp "$PREFIX"/bin/*.dll out/
+  # A package may only build from files inside it, and the video package needs these too.
+  mkdir -p "$VIDEO"
+  cp -r "$PREFIX/include" "$PREFIX/lib" "$VIDEO/"
 }
 
 import_library() {

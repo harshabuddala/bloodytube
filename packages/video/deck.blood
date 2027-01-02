@@ -157,7 +157,10 @@ priv fn Deck.drop_held(d: Deck) needs { Chip } {
 
 pub fn Deck.size(d: Deck) -> (u64, u64) { d.shelf.with { mut s => (s.held.width, s.held.height) } }
 
-pub fn Deck.native(d: Deck) -> u64 {
+// Only a Mac window takes the chip's picture as it is. Elsewhere `show` copies it out.
+pub fn Deck.native(d: Deck) -> u64 { if std.os.target() == .MacOs { d.chip_picture() } else { 0 } }
+
+fn Deck.chip_picture(d: Deck) -> u64 {
     let id = d.shelf.with { mut s => s.held.surface }
     d.bank.with { mut b => b.native_of(id) }
 }
@@ -171,7 +174,7 @@ pub fn Deck.take(d: Deck) -> bool needs { std.sys.Clock, Chip } {
     d.free_all(got.spent)
     if got.made_room { d.room.release(1) }
     if got.surface == 0 { return false }
-    if d.native() == 0 { d.develop(got.surface, w, h) }
+    if d.chip_picture() == 0 { d.develop(got.surface, w, h) }
     true
 }
 
@@ -179,7 +182,7 @@ pub fn Deck.show<T>(d: Deck, see: ([u8], u64, u64) -> T) -> Option<T> needs { Ch
     let (id, w, h) = d.shelf.with { mut s => (s.held.surface, s.held.width, s.held.height) }
     if id == 0 { return .None }
     let canvas = d.bank.with { mut b => b.lend_canvas(w * h * 4) }
-    let native = d.native()
+    let native = d.chip_picture()
     if native != 0 { let _ = Chip.read_picture(native, mut canvas) }
     let out = see(canvas.view_of(), w, h)
     d.bank.with { mut b => b.restore_canvas(move canvas) }

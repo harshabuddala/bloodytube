@@ -2,6 +2,7 @@
 /target/
 /.blood/
 /packages/audio/out/
+/packages/video/out/
 *.o
 *.a
 .DS_Store
