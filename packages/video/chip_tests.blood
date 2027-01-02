@@ -52,6 +52,17 @@ priv fn last_picture(path: str, by_hand: bool, room: u64) -> (Vec<u8>, u64, u64)
     out
 }
 
+test "a tired chip is tried again after a seek or another video" {
+    provide { Chip } {
+        let g = Rig { epoch: 4 }
+        for _ in 0..3 { g.miss() }
+        g.meet(4)
+        assert g.is_tired()
+        g.meet(5)
+        assert !g.is_tired()
+    }
+}
+
 test "the chip gives the picture that decoding by hand gives" {
     provide { std.sys.Host, std.tasks.PoolTasks, Chip } {
         if Chip.ready() == 0 { return }

@@ -47,6 +47,16 @@ test "the drips run only while they can be seen and are wanted" {
     s.keep_dripping(mut cmds)
     assert !s.wet.ticking
     s.wet.seen = true
+    s.wet.used = false
+    s.keep_dripping(mut cmds)
+    assert !s.wet.ticking
+    s.wet.used = true
+    s.flow.ticking = true
+    s.keep_dripping(mut cmds)
+    assert !s.wet.ticking
+    s.now_ns = 6_000_000_000
+    s.next_frame()
+    assert s.wet.ms == 6000 && s.awaits_drip()
     s.prefs.blood_effects = false
     assert !s.drips()
     s.prefs.blood_effects = true

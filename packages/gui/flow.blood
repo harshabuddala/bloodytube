@@ -142,6 +142,7 @@ pub fn State.next_frame(mut s: State) {
     let gone = if s.flow.last_ns > 0 && s.now_ns > s.flow.last_ns { (s.now_ns - s.flow.last_ns).to_f64() / 1_000_000_000.0 } else { 0.016 }
     s.flow.last_ns = s.now_ns
     s.flow.ticking = false
+    if s.drips() { s.wet.flow_on(s.now_ns) }
     s.step_flow(std.f32.min(gone.to_f32(), 0.034))
 }
 

@@ -6,6 +6,7 @@ pub shareable extern service Glass {
     fn seen() -> i32 = "bym_glass_seen"
     fn calm() -> i32 = "bym_glass_calm"
     fn main_seen() -> i32 = "bym_glass_main_seen"
+    fn in_use() -> i32 = "bym_glass_in_use"
     fn title_patch(x: f32, y: f32, w: f32, h: f32) = "bym_glass_title_patch"
     fn title_bar(deep: f32) = "bym_glass_title_bar"
     fn place(mut out: Place) -> i32 = "bym_glass_place"

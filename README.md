@@ -178,7 +178,7 @@ blood build gui.main --opt 3 -o out/bloodytube-gui && ./out/bloodytube-gui
 blood build bloodytube.main --opt 3 -o out/bloodytube && ./out/bloodytube
 ```
 
-The first line downloads FFmpeg (about 80 MB) and puts its DLLs next to the apps. That build holds nearly every codec, so the DLLs take about 120 MB. Keep them together if you move the apps to another folder.
+The first line builds FFmpeg with only the codecs the app needs and puts its DLLs (about 6 MB) next to the apps. The first run takes a few minutes; later runs reuse that build. Keep the DLLs with the apps if you move them to another folder.
 
 The second line builds the optional sign-in helper with the .NET Framework compiler and tests it with synthetic data. It needs Google Chrome, Microsoft Edge or Brave. Keep `bloodytube-signin.exe` alongside the desktop app. Skip this step for a guest-only build.
 

@@ -16,7 +16,7 @@ pub struct Lag { pub x: f32 = 0.0, pub v: f32 = 0.0 }
 pub struct Cross { pub page: Lag = Lag {}, pub knob: Lag = Lag {} }
 
 @derive(Copy)
-pub struct Wet { pub ticking: bool = false, pub ms: u64 = 0, pub seen: bool = true }
+pub struct Wet { pub ticking: bool = false, pub ms: u64 = 0, pub seen: bool = true, pub used: bool = true }
 
 priv fn Lag.step(mut a: Lag, dt: f32, pull: f32, drag: f32) {
     a.v -= (a.x * pull + a.v * drag) * dt
@@ -63,18 +63,23 @@ pub fn State.tight(s: State) -> bool { s.w - caption_w() < SWITCH_WIDE }
 pub fn State.head_shown(s: State) -> bool { !(s.tube.on && s.film.broad) }
 
 pub fn State.drips(s: State) -> bool {
-    s.prefs.blood_effects && !s.prefs.low_memory && !s.calm && s.wet.seen && s.head_shown() && !s.staged()
+    s.prefs.blood_effects && !s.prefs.low_memory && !s.calm && s.wet.seen && s.wet.used && s.head_shown() && !s.staged()
 }
 
+// While the spray moves, its frames move the drips too.
+pub fn State.awaits_drip(s: State) -> bool { s.drips() && !s.wet.ticking && !s.flow.ticking }
+
 pub fn State.keep_dripping(mut s: State, mut cmds: ui.Cmds<Msg>) {
-    if s.wet.ticking || !s.drips() { return }
+    if !s.awaits_drip() { return }
     s.wet.ticking = true
     cmds.after(std.time.millis(DRIP_MS), .Drip)
 }
 
+pub fn Wet.flow_on(mut w: Wet, now_ns: u64) { w.ms = now_ns / 1_000_000 }
+
 pub fn State.drip(mut s: State) {
     s.wet.ticking = false
-    s.wet.ms = s.now_ns / 1_000_000
+    s.wet.flow_on(s.now_ns)
 }
 
 pub fn State.pour(mut s: State, spot: str) { if !s.calm { s.flow.pour(spot) } }

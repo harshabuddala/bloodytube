@@ -112,3 +112,11 @@ test "at double speed pictures come twice as fast and half speed naps longer" {
     s.clock.turn_speed(50, 43_000)
     assert s.nap_us(43_000) == 8_000
 }
+
+test "a paused picture naps long and a seek while paused is shown at once" {
+    let s = stocked(5)
+    let _ = s.take(0)
+    assert s.nap_us(0) == 250_000
+    let _ = s.turn_to(0, .Loading, 0)
+    assert s.nap_us(0) == 8_000
+}

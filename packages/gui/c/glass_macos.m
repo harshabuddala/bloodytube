@@ -116,6 +116,8 @@ void bym_glass_keep_title_bar(void) {}
 
 int bym_glass_seen(void) { return atomic_load(&glass_seen); }
 
+int bym_glass_in_use(void) { return 1; }
+
 int bym_glass_main_seen(void) { return atomic_load(&main_seen); }
 
 int bym_glass_calm(void) {

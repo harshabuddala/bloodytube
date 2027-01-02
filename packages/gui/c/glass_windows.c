@@ -10,7 +10,7 @@
 
 static _Atomic DWORD window_thread;
 
-enum { LOOK_MS = 250, EDGE = 2 };
+enum { LOOK_MS = 250, EDGE = 2, IDLE_MS = 30000 };
 
 static int locked;
 static UINT_PTR watch;
@@ -110,6 +110,15 @@ void bym_glass_settle(void) {
 void bym_glass_keep_title_bar(void) {}
 
 int bym_glass_seen(void) { return finds(note_open_window); }
+
+// Whether the app is in front of someone who touched the PC lately.
+int bym_glass_in_use(void) {
+    LASTINPUTINFO last = { .cbSize = sizeof last };
+    HWND front = GetForegroundWindow();
+    DWORD thread = atomic_load(&window_thread);
+    if (!thread) return 1;
+    return front && GetWindowThreadProcessId(front, NULL) == thread && GetLastInputInfo(&last) && GetTickCount() - last.dwTime < IDLE_MS;
+}
 
 int bym_glass_main_seen(void) { return finds(note_open_main_window); }
 

@@ -120,7 +120,7 @@ priv fn film_arrives(b: Booth, tallest: u64, wide: u64, high: u64) { let _ = b.n
 priv fn film_refused(b: Booth, tallest: u64) { let _ = b.news.try_send(.Lost { id: "v1", tallest, passing: true }) }
 
 priv fn film_booth() -> Booth {
-    Booth { deck: video.Deck.open(true), asks: std.sync.Channel.unbounded(), news: std.sync.Channel.unbounded(), chip: false, cores: 8, tallest: 720 }
+    Booth { deck: video.Deck.open(true), asks: std.sync.Channel.unbounded(), news: std.sync.Channel.unbounded(), cores: 8, tallest: 720 }
 }
 
 test "quality: a choice is obeyed over room and settings, switches while playing and goes back to automatic" {

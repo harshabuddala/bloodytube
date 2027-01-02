@@ -174,7 +174,8 @@ priv fn Deck.roll_chip(d: Deck, r: Roll, chip: ChipHandle, cut: Cut, reel: Reel,
 }
 
 priv fn Deck.play_chip(d: Deck, mut g: Rig, r: Roll, tape: std.sync.Shared<Tape>, reel: Reel, last: bool) -> bool needs { std.sys.Clock, Chip } {
-    if d.by_hand || g.is_tired() { return false }
+    g.meet(r.epoch)
+    if !d.has_chip() || g.is_tired() { return false }
     let room = d.window_height()
     let .Some(chip) = tape.with { t => g.seat(t, room) } else { return false }
     let held: Vec<Slide> = []
@@ -184,6 +185,7 @@ priv fn Deck.play_chip(d: Deck, mut g: Rig, r: Roll, tape: std.sync.Shared<Tape>
     collect(chip, mut held)
     if finished && done is .Ok(_) {
         d.pass_on(r, take_ready(mut held, std.i64.MAX), g.cut)
+        g.misses = 0
         return true
     }
     for s in held { Chip.drop_picture(s.picture) }
@@ -230,6 +232,7 @@ priv fn Deck.play_parcel(d: Deck, mut p: Parcel, mut g: Rig, most: u64) needs { 
 }
 
 fn run_decoder(d: Deck, most: u64) needs { std.sys.Clock, Chip, std.tasks.Tasks } {
+    d.find_chip()
     let g = Rig {}
     while (try d.parcels.recv()).ok() is .Some(p) {
         let len = p.data.len()

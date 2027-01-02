@@ -8,53 +8,11 @@ case "$(uname -s)" in
   *) echo "ffmpeg-windows: run this in Git Bash on Windows" >&2; exit 1 ;;
 esac
 
-BUILD=ffmpeg-n9.1-70-g8012bd6348-win64-lgpl-shared-9.1
-SHA256=c673ee8c24b61fcbbd7dba23e7f18a30dd4087f995c728b647ad2e4f2faab6bb
 PREFIX=packages/audio/out/ffmpeg
 VIDEO=packages/video/out/ffmpeg
-STAMP="$PREFIX/.built-$(sha256sum "$0" | cut -c1-16)"
-LIBS=(avformat avcodec avutil swresample)
 
-put_beside_apps() {
-  mkdir -p out
-  cp "$PREFIX"/bin/*.dll out/
-  # A package may only build from files inside it, and the video package needs these too.
-  mkdir -p "$VIDEO"
-  cp -r "$PREFIX/include" "$PREFIX/lib" "$VIDEO/"
-}
-
-import_library() {
-  local dll
-  dll="$(basename "$PREFIX/bin/$1"-*.dll)"
-  { echo "LIBRARY $dll"; cat "$work/$BUILD/lib/${dll%.dll}.def"; } >"$work/$1.def"
-  llvm-lib -nologo -machine:x64 "-def:$work/$1.def" "-out:$PREFIX/lib/$1.lib"
-}
-
-if [ -f "$STAMP" ]; then
-  put_beside_apps
-  exit 0
-fi
-
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-curl -fsSL --retry 5 --retry-all-errors -o "$work/ffmpeg.zip" \
-  "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-31-12-43/$BUILD.zip"
-echo "$SHA256  $work/ffmpeg.zip" | sha256sum -c - >/dev/null
-if command -v unzip >/dev/null; then
-  unzip -q "$work/ffmpeg.zip" -d "$work"
-else
-  # Git for Windows can ship without unzip. Windows includes bsdtar.
-  "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$work/ffmpeg.zip" -C "$work"
-fi
-
-rm -rf "$PREFIX"
-mkdir -p "$PREFIX/bin" "$PREFIX/include" "$PREFIX/lib"
-for lib in "${LIBS[@]}"; do
-  cp "$work/$BUILD/bin/$lib"-*.dll "$PREFIX/bin/"
-  cp -r "$work/$BUILD/include/lib$lib" "$PREFIX/include/"
-  import_library "$lib"
-done
-cp "$work/$BUILD/LICENSE.txt" "$PREFIX/FFmpeg-LGPL.txt"
-touch "$STAMP"
-put_beside_apps
-echo "$PREFIX (FFmpeg 9.1, LGPL)"
+scripts/ffmpeg
+mkdir -p out "$VIDEO"
+cp "$PREFIX"/bin/*.dll out/
+# A package may only build from files inside it, and the video package needs these too.
+cp -r "$PREFIX/include" "$PREFIX/lib" "$VIDEO/"

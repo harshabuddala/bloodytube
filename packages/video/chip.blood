@@ -29,6 +29,7 @@ struct Rig {
     cut: Cut = Cut {}
     config: Vec<u8> = []
     misses: u64 = 0
+    epoch: u64 = 0
 }
 
 fn fit_height(w: u64, h: u64, room: u64) -> (u64, u64) {
@@ -40,6 +41,12 @@ fn fit_height(w: u64, h: u64, room: u64) -> (u64, u64) {
 fn Rig.rest(mut g: Rig) needs { Chip } {
     if g.chip is .Some(chip) { Chip.close(chip) }
     g.chip = .None
+}
+
+// Another video or a seek gets a fresh try: what failed, such as a driver being replaced, may be over.
+fn Rig.meet(mut g: Rig, epoch: u64) {
+    if g.epoch != epoch { g.misses = 0 }
+    g.epoch = epoch
 }
 
 fn Rig.is_tired(g: Rig) -> bool { g.misses >= MISSES_MOST }
@@ -64,7 +71,7 @@ fn Rig.seat(mut g: Rig, t: Tape, room: u64) -> Option<ChipHandle> needs { Chip }
     g.chip = Chip.open(if cut.codec == .Vp9 { 1 } else { 0 }, cut.width.to_u32(), cut.height.to_u32(), cut.out_w.to_u32(), cut.out_h.to_u32(), config.view_of())
     g.cut = cut
     g.config = move config
-    if g.chip is .None { g.misses = MISSES_MOST }
+    if g.chip is .None { g.misses += 1 }
     g.chip
 }
 

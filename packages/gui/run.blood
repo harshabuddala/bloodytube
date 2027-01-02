@@ -26,7 +26,7 @@ struct Lines {
     wake: Wake
 }
 
-fn Lines.open(k: Launch) -> Lines needs { Bell, std.tasks.Tasks, video.Chip } {
+fn Lines.open(k: Launch) -> Lines needs { Bell, std.tasks.Tasks } {
     Lines {
         lanes: lanes.Lanes.open()
         doors: std.sync.Channel.unbounded()
@@ -247,7 +247,8 @@ priv fn note_visibility(l: Lines, mut s: State, mut was_seen: bool) needs { Glas
     let seen = Glass.seen() != 0
     if seen && !was_seen { let _ = l.lanes.orders.try_send(.Wake) }
     s.wet.seen = Glass.main_seen() != 0
-    if s.drips() && !s.wet.ticking { l.wake.ring() }
+    s.wet.used = Glass.in_use() != 0
+    if s.awaits_drip() { l.wake.ring() }
     was_seen = seen
 }
 

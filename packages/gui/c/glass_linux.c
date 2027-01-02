@@ -22,6 +22,8 @@ void bym_glass_float_place(float x, float y, float w, float h) {
 
 void bym_glass_float_home(void) {}
 
+int bym_glass_in_use(void) { return 1; }
+
 int bym_glass_main_seen(void) { return 1; }
 
 void bym_glass_title_patch(float x, float y, float w, float h) {

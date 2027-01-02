@@ -25,6 +25,7 @@ pub struct Deck {
     priv room: std.sync.Semaphore
     priv window: std.sync.Atomic<u64>
     priv by_hand: bool
+    priv chip: std.sync.Atomic<u64>
 }
 
 @derive(Copy, Eq, Show)
@@ -48,7 +49,7 @@ pub struct Look {
 pub fn Deck.open(by_hand: bool) -> Deck {
     Deck {
         orders: std.sync.Channel.unbounded(), parcels: std.sync.Channel.unbounded(), waiting: std.sync.Atomic.new(0u64),
-        shelf: std.sync.Mutex.new(Shelf {}), bank: std.sync.Mutex.new(Bank {}), room: std.sync.Semaphore.new(0), window: std.sync.Atomic.new(0u64), by_hand,
+        shelf: std.sync.Mutex.new(Shelf {}), bank: std.sync.Mutex.new(Bank {}), room: std.sync.Semaphore.new(0), window: std.sync.Atomic.new(0u64), by_hand, chip: std.sync.Atomic.new(0u64),
     }
 }
 
@@ -64,6 +65,11 @@ fn drop_parcel(move p: Parcel) {
     let Parcel { tape, .. } = move p
     std.sync.Shared.release(move tape)
 }
+
+// Asking the graphics driver takes a while, so the decoder's thread does it before its first piece.
+fn Deck.find_chip(d: Deck) needs { Chip } { if !d.by_hand && Chip.ready() != 0 { d.chip.store(1, .Release) } }
+
+pub fn Deck.has_chip(d: Deck) -> bool { d.chip.load(.Acquire) != 0 }
 
 pub fn Deck.fit_window(d: Deck, height: u64) { d.window.store(height, .Release) }
 

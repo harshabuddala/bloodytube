@@ -11,6 +11,9 @@ static HWND fake_find(HWND parent, HWND after, const WCHAR *class_name, const WC
 static HANDLE fake_door(void *security, BOOL owned, const WCHAR *name);
 static BOOL fake_front(HWND window);
 static BOOL fake_every(WNDENUMPROC note, LPARAM data);
+static HWND fake_foreground(void);
+static DWORD fake_thread(HWND window, DWORD *process);
+static BOOL fake_input(LASTINPUTINFO *out);
 static HRESULT fake_look(HWND window, DWORD what, void *out, DWORD size);
 
 #define EnumThreadWindows fake_each
@@ -27,6 +30,9 @@ static HRESULT fake_look(HWND window, DWORD what, void *out, DWORD size);
 #define CreateMutexW fake_door
 #define SetForegroundWindow fake_front
 #define EnumWindows fake_every
+#define GetForegroundWindow fake_foreground
+#define GetWindowThreadProcessId fake_thread
+#define GetLastInputInfo fake_input
 #define DwmGetWindowAttribute fake_look
 #include "glass_windows.c"
 #undef NDEBUG
@@ -93,6 +99,21 @@ static void show(FakeWindow main, int panel) {
     fake.main.frame = (RECT){ 0, 0, 600, 400 };
     fake.panel = (FakeWindow){ .style = (LONG_PTR)WS_POPUP, .visible = panel, .ex_style = WS_EX_LAYERED, .frame = { 10, 10, 200, 100 } };
     memset(looks, 0, sizeof looks);
+}
+
+static HWND front;
+static DWORD idle_ms;
+static HWND fake_foreground(void) { return front; }
+static DWORD fake_thread(HWND window, DWORD *process) { (void)process; return window == (HWND)&fake.main ? GetCurrentThreadId() : 1; }
+static BOOL fake_input(LASTINPUTINFO *out) { out->dwTime = GetTickCount() - idle_ms; return TRUE; }
+
+static void it_is_in_use_only_in_front_and_touched_lately(void) {
+    front = (HWND)&fake.main;
+    assert(bym_glass_in_use());
+    idle_ms = IDLE_MS + 1000;
+    assert(!bym_glass_in_use());
+    idle_ms = 0, front = (HWND)&fake.above[0];
+    assert(!bym_glass_in_use());
 }
 
 static void counts_as_seen_before_it_opens(void) {
@@ -270,6 +291,7 @@ int main(void) {
     _set_error_mode(_OUT_TO_STDERR);
     counts_as_seen_before_it_opens();
     bym_glass_settle();
+    it_is_in_use_only_in_front_and_touched_lately();
     the_main_window_is_seen_framed_and_in_full_screen();
     a_minimised_window_is_not_seen();
     a_floating_panel_alone_is_not_the_main_window();

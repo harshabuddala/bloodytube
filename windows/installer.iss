@@ -24,7 +24,7 @@ SetupIconFile=..\..\packages\gui\bloodytube.ico
 UninstallDisplayIcon={app}\bin\BloodyTube.exe
 UninstallDisplayName=BloodyTube
 WizardStyle=modern dynamic
-Compression=lzma2/max
+Compression=lzma2/ultra64
 SolidCompression=yes
 
 [Tasks]
