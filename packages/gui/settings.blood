@@ -1,10 +1,10 @@
 namespace gui
 
 @derive(Copy, Eq)
-pub enum Tab { Playback, Look, General }
+pub enum Tab { Playback, Sound, Equalizer, Look, General }
 
 @derive(Copy, Eq)
-pub enum Choice { Tallest, Chip, Previews, Skip, Films, Blood, Light, Start, Download }
+pub enum Choice { Tallest, Chip, Previews, Skip, Films, Blood, Light, Start, Download, Preset, Band(u64), Bass, Reverb, Stereo, Night }
 
 @derive(Copy, Eq)
 pub struct Chosen { pub what: Choice, pub to: u64 }
@@ -22,6 +22,22 @@ pub struct SettingRow {
 
 priv fn heights() -> Vec<(str, u64)> { [("4K", 2160), ("1440p", 1440), ("1080p", 1080), ("720p", 720), ("480p", 480)] }
 
+pub const BAND_ZERO: i64 = 12
+
+priv fn steps() -> Vec<(str, u64)> { [("-6", 6), ("-3", 9), ("0", 12), ("+3", 15), ("+6", 18)] }
+
+priv fn band_row(i: u64, name: str, note: str) -> SettingRow { SettingRow { what: .Band(i), name: name.clone(), note: note.clone(), options: steps() } }
+
+priv fn preset_choices() -> Vec<(str, u64)> {
+    let list = eq_presets()
+    [{
+        let (name, _) = list[i]
+        (name.clone(), i)
+    } for i in 0..list.len()]
+}
+
+pub fn Choice.is_sound(c: Choice) -> bool { c is .Preset | .Band(_) | .Bass | .Reverb | .Stereo | .Night }
+
 pub fn setting_rows(tab: Tab) -> Vec<SettingRow> {
     match tab {
         .Playback => [
@@ -30,6 +46,20 @@ pub fn setting_rows(tab: Tab) -> Vec<SettingRow> {
             SettingRow { what: .Previews, name: "Hover previews", note: "Plays a silent preview under the pointer. Off with low memory" },
             SettingRow { what: .Skip, name: "Arrow keys jump", note: "How far left and right go", options: [("5 s", 5), ("10 s", 10), ("15 s", 15), ("30 s", 30)] },
             SettingRow { what: .Films, name: "Start songs with their video", note: "On the Music side, when the app opens" },
+        ]
+        .Sound => [
+            SettingRow { what: .Preset, name: "Equalizer", note: "A ready setting", options: preset_choices() },
+            SettingRow { what: .Bass, name: "Bass booster", note: "Stronger low notes", options: [("Off", 0), ("Low", 1), ("Mid", 2), ("High", 3)] },
+            SettingRow { what: .Reverb, name: "Reverb", note: "The sound of a space", options: [("Off", 0), ("Room", 1), ("Hall", 2)] },
+            SettingRow { what: .Stereo, name: "Stereo", note: "8D circles your head", options: [("Normal", 0), ("Wide", 1), ("8D", 2)] },
+            SettingRow { what: .Night, name: "Night mode", note: "Brings quiet and loud parts closer" },
+        ]
+        .Equalizer => [
+            band_row(0, "60 Hz", "Deep bass"),
+            band_row(1, "230 Hz", "Bass"),
+            band_row(2, "910 Hz", "Voices"),
+            band_row(3, "3.6 kHz", "Clarity"),
+            band_row(4, "12 kHz", "Air"),
         ]
         .Look => [
             SettingRow { what: .Blood, name: "Blood effects", note: "Drips, spray and the sand around the record" },
@@ -53,6 +83,12 @@ pub fn Prefs.value(p: Prefs, what: Choice) -> u64 {
         .Light => flag(p.low_memory)
         .Start => flag(p.start_side == "music")
         .Download => p.download_height
+        .Preset => p.preset()
+        .Band(i) => (p.band(i) + BAND_ZERO).to_u64()
+        .Bass => p.bass_boost
+        .Reverb => p.reverb
+        .Stereo => p.stereo
+        .Night => flag(p.night_mode)
     }
 }
 
@@ -68,6 +104,12 @@ pub fn Prefs.choose(mut p: Prefs, c: Chosen) {
         .Light => p.low_memory = on
         .Start => p.start_side = if on { "music" } else { "youtube" }
         .Download => p.download_height = c.to
+        .Preset => p.take_preset(c.to)
+        .Band(i) => p.set_band(i, c.to.to_i64() - BAND_ZERO)
+        .Bass => p.bass_boost = c.to
+        .Reverb => p.reverb = c.to
+        .Stereo => p.stereo = c.to
+        .Night => p.night_mode = on
     }
 }
 
@@ -83,6 +125,7 @@ fn on_settings(mut s: State, told: SettingsMsg, mut cmds: ui.Cmds<Msg>) {
         .Choose(c) => {
             s.prefs.choose(c)
             s.chosen.push(c)
+            if c.what.is_sound() { s.core.orders.push(.SetFx(s.prefs.sound_code())) }
         }
     }
 }

@@ -7,7 +7,9 @@ dir=$(mktemp -d out/audio.XXXXXX)
 trap 'rm -rf "$dir"' EXIT
 build() { clang -std=c17 -Wall -Wextra -pthread -Ipackages/audio/c "$@"; }
 
-build scripts/engine_test.c packages/audio/c/chunk_io.c packages/audio/c/air_io.c \
+libm=(-lm)
+case "$(uname -s)" in MINGW* | MSYS*) libm=() ;; esac
+build scripts/engine_test.c packages/audio/c/chunk_io.c packages/audio/c/air_io.c ${libm[@]+"${libm[@]}"} \
   $(scripts/ffmpeg-flags libavformat libavcodec libavutil libswresample) -o "$dir/engine_test"
 build_posix_sinks() {
   if [ "$(uname)" = Darwin ]; then

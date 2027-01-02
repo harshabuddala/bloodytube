@@ -3,7 +3,7 @@ namespace gui
 priv fn press_setting(mut s: State, msg: Msg) { on(mut s, msg.clone(), mut ui.Cmds.new<Msg>()) }
 
 test "every setting keeps what was chosen" {
-    for tab in [Tab.Playback, Tab.Look, Tab.General] {
+    for tab in [Tab.Playback, Tab.Sound, Tab.Equalizer, Tab.Look, Tab.General] {
         for x in setting_rows(tab) {
             let options: Vec<u64> = if x.options.is_empty() { [0, 1] } else { [to for (_, to) in x.options] }
             let usual = Prefs {}
@@ -15,6 +15,24 @@ test "every setting keeps what was chosen" {
             }
         }
     }
+}
+
+test "a preset sets the bands and a band of its own leaves no preset" {
+    let s = State {}
+    press_setting(mut s, .Settings(.Choose(Chosen { what: .Preset, to: 2 })))
+    assert s.prefs.equalizer == [6, 3, -3, 3, 6] && s.prefs.preset() == 2
+    press_setting(mut s, .Settings(.Choose(Chosen { what: .Band(0), to: 12 })))
+    assert s.prefs.equalizer == [0, 3, -3, 3, 6] && s.prefs.preset() == eq_presets().len()
+}
+
+test "a sound choice reaches the engine and the others do not" {
+    let s = State {}
+    assert s.prefs.sound_code() == 0
+    press_setting(mut s, .Settings(.Choose(Chosen { what: .Skip, to: 10 })))
+    assert s.core.orders.is_empty()
+    press_setting(mut s, .Settings(.Choose(Chosen { what: .Band(1), to: 9 })))
+    press_setting(mut s, .Settings(.Choose(Chosen { what: .Bass, to: 1 })))
+    assert s.core.orders.len() == 2 && s.prefs.sound_code() == 29 * 32 + 33554432
 }
 
 test "a choice goes into the file and leaves the rest of it alone" {

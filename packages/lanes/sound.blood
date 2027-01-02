@@ -21,6 +21,7 @@ priv fn obey(p: audio.Player, order: core.Order, track: u64) needs { audio.Nativ
         .SeekMs(ms) => p.seek_ms(track, ms)
         .SetVolume { volume, muted } => p.set_volume(volume, muted)
         .SetSpeed(percent) => p.set_speed(percent)
+        .SetFx(code) => p.set_fx(code)
     }
 }
 

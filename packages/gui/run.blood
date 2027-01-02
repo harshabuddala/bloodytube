@@ -399,6 +399,7 @@ pub fn run_window(move s: State, launch: Launch) -> u8 needs { ui.WindowHost, ui
     defer l.release()
     let status: u8 = 0
     l.lanes.order(.SetVolume { volume: s.core.play.volume, muted: s.core.play.muted })
+    l.lanes.order(.SetFx(s.prefs.sound_code()))
     l.pass(mut s)
     scope {
         let cleaner = fork { tidy_covers(launch.cache, COVERS_KEPT) }

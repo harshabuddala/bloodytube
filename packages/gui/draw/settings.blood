@@ -42,7 +42,7 @@ priv fn draw_settings_head(mut v: ui.View<Msg>, look: Covers, tab: Tab) {
         icon(mut v, look, "x", "close", "Close the settings", Glyph { box: 36.0, size: 17.0, rgb: TEXT }, .Settings(.Hide))
     }
     v.row("tabs", ui.Box { h: px(44.0), gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { v =>
-        for (name, to) in [("Playback", Tab.Playback), ("Look", Tab.Look), ("General", Tab.General)] { draw_chip(mut v, name, name, tab == to, 32.0, .Settings(.Show(to))) }
+        for (name, to) in [("Playback", Tab.Playback), ("Sound", Tab.Sound), ("Equalizer", Tab.Equalizer), ("Look", Tab.Look), ("General", Tab.General)] { draw_chip(mut v, name, name, tab == to, 32.0, .Settings(.Show(to))) }
     }
 }
 

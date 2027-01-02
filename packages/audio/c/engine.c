@@ -9,6 +9,7 @@
 #include "engine.h"
 #include "sink.h"
 #include "stretch.h"
+#include "fx.h"
 #include "tap.h"
 
 #include <libavcodec/avcodec.h>
@@ -128,6 +129,8 @@ struct BymEngine {
     atomic_int volume_pct;
     atomic_int muted;
     atomic_int speed;
+    atomic_ullong fx_code;
+    BymFx fx;
     atomic_llong pos_ms;
     atomic_llong dur_ms;
     atomic_llong seek_ms;
@@ -407,6 +410,7 @@ static void drop_stretch(BymEngine *e) {
 
 static void forget_sound(BymEngine *e) {
     drop_stretch(e);
+    bym_fx_forget(&e->fx);
     memset(e->runs, 0, sizeof(e->runs));
     e->run = 0;
     e->runs[0].speed = BYM_PLAIN;
@@ -437,6 +441,7 @@ static int64_t unheard_ms(BymEngine *e) {
 }
 
 static int32_t send_pcm(BymEngine *e, float *pcm, int32_t frames, int32_t speed) {
+    bym_fx_run(&e->fx, atomic_load(&e->fx_code), pcm, frames);
     tap_keep(pcm, frames);
     apply_gain(pcm, frames * 2, atomic_load(&e->volume_pct), atomic_load(&e->muted));
     if (e->null_output) return 0;
@@ -1053,6 +1058,11 @@ void bym_set_speed(BymEngine *e, int32_t percent) {
     if (!e) return;
     int32_t least = percent < BYM_SLOWEST ? BYM_SLOWEST : percent;
     atomic_store(&e->speed, least > BYM_FASTEST ? BYM_FASTEST : least);
+}
+
+void bym_set_fx(BymEngine *e, uint64_t code) {
+    if (!e) return;
+    atomic_store(&e->fx_code, code);
 }
 
 void bym_snapshot(BymEngine *e, int64_t *out) {
