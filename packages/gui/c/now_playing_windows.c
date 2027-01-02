@@ -2,6 +2,7 @@
 #define COBJMACROS
 #include "now_playing.h"
 #include "bell.h"
+#include "taskbar_windows.h"
 
 #include <windows.h>
 #include <roapi.h>
@@ -54,7 +55,7 @@ static Picture *picture;
 
 void *bym_glass_main_window(void);
 
-static int push_order(uint32_t kind, uint32_t needs, uint64_t pos_ms) {
+int bym_now_press(uint32_t kind, uint32_t needs, uint64_t pos_ms) {
     AcquireSRWLockExclusive(&desk.lock);
     int taken = desk.open && (desk.allows & needs) && desk.count < ORDERS_KEPT;
     if (taken) desk.orders[desk.count++] = (BymNowOrder){ .pos_ms = pos_ms, .kind = kind };
@@ -85,10 +86,10 @@ static HRESULT STDMETHODCALLTYPE on_press(PressHandler *self, Controls *sender, 
     enum MEDIA(SystemMediaTransportControlsButton) button;
     if (FAILED(args->lpVtbl->get_Button(args, &button))) return S_OK;
     switch ((int)button) {
-        case 0: push_order(BYM_ORDER_PLAY, BYM_CAN_PLAY, 0); break;
-        case 1: push_order(BYM_ORDER_PAUSE, BYM_CAN_PLAY, 0); break;
-        case 6: push_order(BYM_ORDER_NEXT, BYM_CAN_NEXT, 0); break;
-        case 7: push_order(BYM_ORDER_PREV, BYM_CAN_PREV, 0); break;
+        case 0: bym_now_press(BYM_ORDER_PLAY, BYM_CAN_PLAY, 0); break;
+        case 1: bym_now_press(BYM_ORDER_PAUSE, BYM_CAN_PLAY, 0); break;
+        case 6: bym_now_press(BYM_ORDER_NEXT, BYM_CAN_NEXT, 0); break;
+        case 7: bym_now_press(BYM_ORDER_PREV, BYM_CAN_PREV, 0); break;
     }
     return S_OK;
 }
@@ -101,7 +102,7 @@ static HRESULT STDMETHODCALLTYPE on_seek(SeekHandler *self, Controls *sender, So
     (void)self, (void)sender;
     struct __x_ABI_CWindows_CFoundation_CTimeSpan at;
     if (SUCCEEDED(args->lpVtbl->get_RequestedPlaybackPosition(args, &at)) && at.Duration >= 0)
-        push_order(BYM_ORDER_SEEK, BYM_CAN_SEEK, (uint64_t)at.Duration / TICKS_PER_MS);
+        bym_now_press(BYM_ORDER_SEEK, BYM_CAN_SEEK, (uint64_t)at.Duration / TICKS_PER_MS);
     return S_OK;
 }
 
@@ -174,6 +175,7 @@ int32_t bym_now_open(int32_t wake_fd) {
 
 static void clear_panel(void) {
     if (!controls) return;
+    bym_taskbar_show(bym_glass_main_window(), &(BymNowFacts){0});
     updater->lpVtbl->ClearAll(updater);
     updater->lpVtbl->Update(updater);
     controls->lpVtbl->put_PlaybackStatus(controls, MediaPlaybackStatus_Closed);
@@ -183,6 +185,7 @@ static void clear_panel(void) {
 void bym_now_close(void) {
     reset_desk(0);
     clear_panel();
+    bym_taskbar_close();
     let_go();
 }
 
@@ -246,6 +249,7 @@ void bym_now_show(const uint8_t *title, size_t title_len, const uint8_t *artist,
     controls->lpVtbl->put_PlaybackStatus(controls, facts->state == BYM_NOW_PAUSED ? MediaPlaybackStatus_Paused : MediaPlaybackStatus_Playing);
     controls2->lpVtbl->put_PlaybackRate(controls2, facts->speed / 100.0);
     show_place(facts);
+    bym_taskbar_show(bym_glass_main_window(), facts);
 }
 
 static void put32(uint8_t *out, uint32_t x) { memcpy(out, &x, 4); }
