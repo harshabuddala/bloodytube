@@ -19,16 +19,11 @@ priv fn helper_path(name: str) -> str needs { std.sys.Fs, std.sys.Process } {
     if std.sys.Fs.exists(path) ?? false { path } else { "" }
 }
 
-priv fn config_dir() -> str needs { std.sys.Env } {
-    if std.sys.Env.var("XDG_CONFIG_HOME") is .Some(xdg) && !xdg.is_empty() { return "$xdg/bloodytube" }
-    "${std.sys.Env.var("HOME") ?? "/tmp"}/.config/bloodytube"
-}
+priv fn config_dir() -> str needs { std.sys.Env } { "${std.sys.config_dir() ?? std.sys.temp_dir()}/bloodytube" }
 
 priv fn cache_dir() -> str needs { std.sys.Env } {
-    let home = std.sys.Env.var("HOME") ?? ""
-    if home.is_empty() { return "" }
-    if on_mac() { return "$home/Library/Caches/bloodytube" }
-    "${std.sys.Env.var("XDG_CACHE_HOME") ?? "$home/.cache"}/bloodytube"
+    let home = if on_mac() { std.sys.home_dir().map { move h => "$h/Library/Caches" } } else { std.sys.cache_dir() }
+    if home is .Some(dir) { "$dir/bloodytube" } else { "" }
 }
 
 fn move_in(old: str, home: str) needs { std.sys.Fs } {
