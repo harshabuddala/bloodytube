@@ -153,7 +153,7 @@ priv fn State.pour_of(s: State, spot: str, w: f32, h: f32) -> Pour {
 }
 
 fn pour_over(mut v: ui.View<Msg>, s: State, spot: str, w: f32, h: f32, radius: f32, from: (f32, f32)) {
-    if s.calm || !s.poured(spot) { return }
+    if s.calm || !s.prefs.blood_effects || !s.poured(spot) { return }
     let p = s.pour_of(spot, w, h)
     let (age, time) = (s.flow.age, s.flow.time)
     v.stack("pour", ui.Box { w: px(w), h: px(h), style: v.style(ui.Style { radius, clip_children: true }) }) { v =>
