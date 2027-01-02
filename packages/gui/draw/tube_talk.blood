@@ -2,6 +2,7 @@ namespace gui
 
 priv fn State.talk_title(s: State) -> str {
     if s.tube.watch_loading { return "" }
+    if s.tube.watch_failed { return "Details would not load" }
     if s.tube.talk_state == .Failed { return "Comments would not load" }
     if s.tube.watch.talk.is_empty() { return "Comments are turned off" }
     if s.tube.talk.count.is_empty() { "Comments" } else { s.tube.talk.count.clone() }
@@ -9,8 +10,9 @@ priv fn State.talk_title(s: State) -> str {
 
 priv fn draw_talk_head(mut v: ui.View<Msg>, s: State) {
     v.row("talk", ui.Box { h: px(56.0), gap: 10.0, align: .Center }) { v =>
-        word(mut v, "t", s.talk_title(), type_of(20.0, BOLD, PALE))
-        v.spacer("g", px(8.0), px(1.0))
+        word(mut v, "t", s.talk_title(), type_of(if s.watch_w() < 360.0 { 15.5 } else { 20.0 }, BOLD, PALE))
+        if s.tube.watch_failed { return draw_chip(mut v, "again", "Try again", false, 32.0, .Tube(.Retry)) }
+        if s.watch_w() >= 360.0 { v.spacer("g", px(8.0), px(1.0)) }
         let orders = s.tube.talk.orders
         for i in 0..orders.len() { draw_chip(mut v, "order$i", orders[i].name, orders[i].on, 32.0, to_player(.Order(i))) }
         if s.tube.talk_state == .Loading { spinner(mut v, "w", 30.0, GREY) }

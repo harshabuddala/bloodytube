@@ -29,7 +29,7 @@ priv fn draw_foot_words(mut v: ui.View<Msg>, look: Covers, s: State) {
     draw_foot_face(mut v, look, s)
     v.col("w", ui.Box { gap: 0.0 }) { v =>
         line(mut v, "n", now.title, .Fill, type_of(15.5, HALF, TEXT))
-        line(mut v, "b", now.note, .Fill, type_of(13.0, REGULAR, if s.core.account == .Out { 0xffdce0 } else { DIM }))
+        line(mut v, "b", now.note, .Fill, type_of(13.0, REGULAR, if s.core.account == .Out { 0xffffff } else { DIM }))
     }
 }
 

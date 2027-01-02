@@ -1,6 +1,7 @@
 #ifndef BLOODYTUBE_DEADLINE_H
 #define BLOODYTUBE_DEADLINE_H
 
+#include <pthread.h>
 #include <stdint.h>
 #include <time.h>
 

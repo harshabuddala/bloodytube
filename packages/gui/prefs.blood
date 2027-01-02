@@ -27,6 +27,11 @@ pub struct Prefs {
     pub use_video_chip: bool = true
     pub low_memory: bool = false
     pub blood_effects: bool = true
+    pub equalizer: Vec<i64> = [0, 0, 0, 0, 0]
+    pub bass_boost: u64 = 0
+    pub reverb: u64 = 0
+    pub stereo: u64 = 0
+    pub night_mode: bool = false
     pub check_updates: bool = false
     pub hover_previews: bool = true
     pub skip_seconds: u32 = 5
@@ -38,11 +43,53 @@ pub struct Prefs {
     pub keys: Keys = Keys {}
 }
 
+pub fn Prefs.band(p: Prefs, i: u64) -> i64 { if i < p.equalizer.len() { p.equalizer[i] } else { 0 } }
+
+pub fn eq_presets() -> Vec<(str, Vec<i64>)> {
+    [("Flat", [0, 0, 0, 0, 0]), ("Pop", [-3, 0, 3, 3, 0]), ("Rock", [6, 3, -3, 3, 6]), ("Vocal", [-3, 0, 6, 3, 0]), ("Classic", [3, 0, 0, 0, 3])]
+}
+
+pub fn Prefs.preset(p: Prefs) -> u64 {
+    let now = [p.band(i) for i in 0u64..5]
+    let list = eq_presets()
+    for i in 0..list.len() {
+        let (_, bands) = list[i]
+        if now == bands { return i }
+    }
+    list.len()
+}
+
+fn Prefs.take_preset(mut p: Prefs, i: u64) {
+    let list = eq_presets()
+    if i >= list.len() { return }
+    let (_, bands) = list[i]
+    p.equalizer = bands.clone()
+}
+
+fn Prefs.set_band(mut p: Prefs, band: u64, db: i64) {
+    let now = [p.band(i) for i in 0u64..5]
+    p.equalizer = [if i == band { db } else { now[i] } for i in 0u64..5]
+}
+
+pub fn Prefs.sound_code(p: Prefs) -> u64 {
+    let code: u64 = 0
+    let place: u64 = 1
+    for i in 0u64..5 {
+        code += ((std.num.clamp(p.band(i), -12, 12) + 32) % 32).to_u64() * place
+        place *= 32
+    }
+    code + p.bass_boost * 33554432 + p.reverb * 134217728 + p.stereo * 536870912 + flag(p.night_mode) * 2147483648
+}
+
 fn Prefs.tidy(p: Prefs) -> Prefs {
     let out = p.clone()
     out.start_side = if p.start_side == "music" { "music" } else { "youtube" }
     out.tallest_video = std.num.clamp(p.tallest_video, 144, 2160)
     out.download_height = std.num.clamp(p.download_height, 144, 2160)
+    out.equalizer = [std.num.clamp(p.band(i), -12, 12) for i in 0u64..5]
+    out.bass_boost = std.num.min(p.bass_boost, 3)
+    out.reverb = std.num.min(p.reverb, 2)
+    out.stereo = std.num.min(p.stereo, 2)
     out.skip_seconds = std.num.clamp(p.skip_seconds, 1, 600)
     out.guide_rows = std.num.clamp(p.guide_rows, 1, 500)
     out.window_width = std.num.clamp(p.window_width, 560, 8000)

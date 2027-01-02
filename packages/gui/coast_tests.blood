@@ -1,0 +1,71 @@
+namespace gui
+
+priv fn found_side() -> State {
+    let s = on_side()
+    tell_tube(mut s, .Tube(.Visit(Spot { kind: .Found, id: "cats" })))
+    give(mut s, .Page, page_of(["r$i" for i in 0..30], ""))
+    s
+}
+
+priv fn coast_for(mut s: State, frames: u64) { for _ in 0..frames { s.step_coast(0.007) } }
+
+test "a wheel notch glides to its place without going past it" {
+    let s = found_side()
+    tell_tube(mut s, .Notch { lane: .Page, by: 100.0 })
+    assert s.tube.here.off == 0.0 && s.flow.busy()
+    let was: f32 = 0.0
+    for _ in 0..20 {
+        s.step_coast(0.007)
+        assert s.tube.here.off > was && s.tube.here.off < 100.0
+        was = s.tube.here.off
+    }
+    assert was > 50.0
+    coast_for(mut s, 80)
+    assert (s.tube.here.off - 100.0).abs() < 0.01 && !s.flow.coast.on
+}
+
+test "notches add up, and turning back starts over" {
+    let s = found_side()
+    for _ in 0..3 { tell_tube(mut s, .Notch { lane: .Page, by: 100.0 }); coast_for(mut s, 3) }
+    coast_for(mut s, 100)
+    assert (s.tube.here.off - 300.0).abs() < 0.01
+    tell_tube(mut s, .Notch { lane: .Page, by: 100.0 })
+    coast_for(mut s, 5)
+    let here = s.tube.here.off
+    tell_tube(mut s, .Notch { lane: .Page, by: -100.0 })
+    coast_for(mut s, 100)
+    assert (s.tube.here.off - here + 100.0).abs() < 0.01
+}
+
+test "a touchpad moves the page at once and ends a glide" {
+    let s = found_side()
+    tell_tube(mut s, .Notch { lane: .Page, by: 100.0 })
+    coast_for(mut s, 5)
+    let here = s.tube.here.off
+    tell_tube(mut s, .Scroll(7.0))
+    assert (s.tube.here.off - here - 7.0).abs() < 0.001
+    coast_for(mut s, 50)
+    assert (s.tube.here.off - here - 7.0).abs() < 0.001 && !s.flow.coast.on
+}
+
+test "a glide stops at the end of the page, and less motion skips it" {
+    let s = found_side()
+    tell_tube(mut s, .Scroll(99_999.0))
+    let most = s.tube.here.off
+    tell_tube(mut s, .Notch { lane: .Page, by: 100.0 })
+    coast_for(mut s, 1)
+    assert s.tube.here.off == most && !s.flow.coast.on
+    s.calm = true
+    tell_tube(mut s, .Notch { lane: .Page, by: -100.0 })
+    assert (most - s.tube.here.off - 100.0).abs() < 0.01 && !s.flow.coast.on
+}
+
+test "a touchpad changes the volume by how far the fingers went, and never sideways" {
+    let s = State {}
+    s.core.play.volume = 80
+    assert louder_by(100.0, false) == -4.0 && louder_by(0.0, false) == 0.0 && louder_by(0.0, true) == 0.0
+    for _ in 0..10 { tell_tube(mut s, .Louder(louder_by(5.0, true))) }
+    assert s.core.play.volume == 78 || s.core.play.volume == 79
+    tell_tube(mut s, .Louder(louder_by(-100.0, false)))
+    assert s.core.play.volume >= 82
+}

@@ -1,7 +1,6 @@
 namespace gui
 
 const FILM_SLOT: ui.ExternalSlot = ui.ExternalSlot { raw: 1u32 }
-priv const NAP_MOST_MS: u64 = 8
 priv const REST_MS: u64 = 60_000
 priv const JUMP_US: i64 = 1_200_000
 priv const BACK_US: i64 = 300_000
@@ -46,7 +45,7 @@ priv fn look_up(mut guest: str, ask: FilmAsk) -> FilmNews needs { http.Client, i
     }
 }
 
-pub fn film_worker(asks: std.sync.Channel<FilmAsk>, news: std.sync.Channel<FilmNews>, wake: Wake) needs { http.Client, innertube.SixLine, std.tasks.Tasks, std.os.Libc } {
+pub fn film_worker(asks: std.sync.Channel<FilmAsk>, news: std.sync.Channel<FilmNews>, wake: Wake) needs { http.Client, innertube.SixLine, std.tasks.Tasks, Bell } {
     let guest = ""
     while (try asks.recv()).ok() is .Some(first) {
         let waiting: Vec<FilmAsk> = [move first]
@@ -107,11 +106,10 @@ pub struct Projector {
     effort: video.Effort = video.Effort {}
 }
 
-pub struct Booth { pub deck: video.Deck, pub asks: std.sync.Channel<FilmAsk>, pub news: std.sync.Channel<FilmNews>, pub chip: bool, pub cores: u64, pub tallest: u64 }
+pub struct Booth { pub deck: video.Deck, pub asks: std.sync.Channel<FilmAsk>, pub news: std.sync.Channel<FilmNews>, pub cores: u64 }
 
-pub fn Booth.open(k: Launch) -> Booth needs { std.tasks.Tasks, video.Chip } {
-    let chip = !k.by_hand && video.Chip.ready() != 0
-    Booth { deck: video.Deck.open(!chip), asks: std.sync.Channel.unbounded(), news: std.sync.Channel.unbounded(), chip, cores: std.num.clamp(std.tasks.Tasks.width(), 2, 12), tallest: k.tallest }
+pub fn Booth.open(k: Launch) -> Booth needs { std.tasks.Tasks } {
+    Booth { deck: video.Deck.open(k.by_hand), asks: std.sync.Channel.unbounded(), news: std.sync.Channel.unbounded(), cores: std.num.clamp(std.tasks.Tasks.width(), 2, 12) }
 }
 
 pub fn Booth.release(move b: Booth) {
@@ -123,14 +121,14 @@ pub fn Booth.release(move b: Booth) {
 
 pub fn Projector.nap_ms(p: Projector, b: Booth) -> u64 needs { std.sys.Clock } {
     if !p.loaded { return if p.lost_ns > 0 { 200 } else { REST_MS } }
-    std.num.min(b.deck.nap_us() / 1000, NAP_MOST_MS)
+    b.deck.nap_us() / 1000
 }
 
 fn height_for(room: u64, pick: u64, tallest: u64, cores: u64, chip: bool) -> u64 {
     if pick > 0 { pick } else { std.num.min(video.fitting_height(room, cores, chip), tallest) }
 }
 
-priv fn Booth.height_for(b: Booth, s: State) -> u64 { height_for(s.film.room, s.film_pick(), b.tallest, b.cores, b.chip) }
+priv fn Booth.height_for(b: Booth, s: State) -> u64 { height_for(s.film.room, s.film_pick(), s.prefs.tallest_video, b.cores, b.deck.has_chip()) }
 
 fn Projector.wants(p: Projector, id: str, tallest: u64) -> bool { (p.waiting || p.easing) && id == p.id && tallest == p.wanted }
 

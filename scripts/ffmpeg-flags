@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+case "$(uname -s)" in
+  MINGW* | MSYS*)
+    echo "-D_CRT_SECURE_NO_WARNINGS -Ipackages/audio/c/windows"
+    echo "-Ipackages/audio/out/ffmpeg/include -Lpackages/audio/out/ffmpeg/lib"
+    printf -- '-l%s\n' "${@#lib}"
+    ;;
+  *) pkg-config --cflags --libs "$@" ;;
+esac

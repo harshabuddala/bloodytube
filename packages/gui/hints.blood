@@ -75,7 +75,7 @@ fn State.heed_ask(mut s: State, msg: Msg) -> bool {
     shutting
 }
 
-pub fn hints_worker(asks: std.sync.Channel<str>, news: std.sync.Channel<HintNews>, wake: Wake) needs { http.Client, std.os.Libc } {
+pub fn hints_worker(asks: std.sync.Channel<str>, news: std.sync.Channel<HintNews>, wake: Wake) needs { http.Client, Bell } {
     let kept: Map<str, Vec<str>> = Map.new()
     while (try asks.recv()).ok() is .Some(first) {
         let waiting: Vec<str> = [move first]

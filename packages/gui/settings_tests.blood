@@ -1,0 +1,78 @@
+namespace gui
+
+priv fn press_setting(mut s: State, msg: Msg) { on(mut s, msg.clone(), mut ui.Cmds.new<Msg>()) }
+
+test "every setting keeps what was chosen" {
+    for tab in [Tab.Playback, Tab.Sound, Tab.Look, Tab.General] {
+        for x in setting_rows(tab) {
+            let options: Vec<u64> = if x.options.is_empty() { [0, 1] } else { [to for (_, to) in x.options] }
+            let usual = Prefs {}
+            assert options.contains(usual.value(x.what))
+            for to in options {
+                let p = Prefs {}
+                p.choose(Chosen { what: x.what, to })
+                assert p.value(x.what) == to && p.tidy().value(x.what) == to
+            }
+        }
+    }
+}
+
+test "a preset sets the bands and a band of its own leaves no preset" {
+    let s = State {}
+    press_setting(mut s, .Settings(.Choose(Chosen { what: .Preset, to: 2 })))
+    assert s.prefs.equalizer == [6, 3, -3, 3, 6] && s.prefs.preset() == 2
+    press_setting(mut s, .Settings(.Choose(Chosen { what: .Band(0), to: 12 })))
+    assert s.prefs.equalizer == [0, 3, -3, 3, 6] && s.prefs.preset() == eq_presets().len()
+}
+
+test "a sound choice reaches the engine and the others do not" {
+    let s = State {}
+    assert s.prefs.sound_code() == 0
+    press_setting(mut s, .Settings(.Choose(Chosen { what: .Skip, to: 10 })))
+    assert s.core.orders.is_empty()
+    press_setting(mut s, .Settings(.Choose(Chosen { what: .Band(1), to: 9 })))
+    press_setting(mut s, .Settings(.Choose(Chosen { what: .Bass, to: 1 })))
+    assert s.core.orders.len() == 2 && s.prefs.sound_code() == 29 * 32 + 33554432
+}
+
+test "a choice goes into the file and leaves the rest of it alone" {
+    provide { std.sys.MemFs } {
+        let s = State {}
+        load_prefs(mut s, "/cfg")
+        // Edited by hand while the app runs.
+        std.sys.Fs.write_atomic("/cfg/settings.json", std.bytes.of_str("{\"guide_rows\":12,\"keys\":{\"next\":\"x\"}}").view_of())?
+        press_setting(mut s, .Settings(.Choose(Chosen { what: .Skip, to: 15 })))
+        press_setting(mut s, .Settings(.Choose(Chosen { what: .Blood, to: 0 })))
+        assert s.prefs.skip_seconds == 15 && !s.prefs.blood_effects
+        save_prefs(mut s, "/cfg")
+        let .Some(p) = read_prefs(std.sys.Fs.read_text("/cfg/settings.json")?) else { assert false; return }
+        assert p.skip_seconds == 15 && !p.blood_effects && p.guide_rows == 12 && p.keys.next == "x"
+        assert s.chosen.is_empty()
+    }
+}
+
+test "a file that cannot be read is kept beside the new one" {
+    provide { std.sys.MemFs } {
+        let s = State {}
+        std.sys.Fs.make_dir_all("/cfg")?
+        std.sys.Fs.write_atomic("/cfg/settings.json", std.bytes.of_str("{\"low").view_of())?
+        press_setting(mut s, .Settings(.Choose(Chosen { what: .Light, to: 1 })))
+        save_prefs(mut s, "/cfg")
+        assert std.sys.Fs.read_text("/cfg/settings.unreadable.json")? == "{\"low"
+        let .Some(p) = read_prefs(std.sys.Fs.read_text("/cfg/settings.json")?) else { assert false; return }
+        assert p.low_memory
+    }
+}
+
+test "the settings open on either side, and escape or going elsewhere shuts them" {
+    for tube in [true, false] {
+        let s = State {}
+        s.tube.on = tube
+        for away in [Msg.Escape, Msg.Back, Msg.Settings(.Hide)] {
+            press_setting(mut s, .Settings(.Show(.Look)))
+            assert s.settings == .Some(.Look) && s.title_bar().0 == 0.0
+            press_setting(mut s, away)
+            assert s.settings is .None
+        }
+    }
+}

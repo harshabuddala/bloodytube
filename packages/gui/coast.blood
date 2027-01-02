@@ -1,0 +1,75 @@
+namespace gui
+
+priv const COAST_PULL: f32 = 22.0
+
+/// The rest of the way a mouse wheel has still to go, pulled in by a spring that does not overshoot.
+@derive(Copy)
+pub struct Coast {
+    pub on: bool = false
+    pub lane: Lane = .Page
+    pub left: f32 = 0.0
+    priv speed: f32 = 0.0
+    priv at: f32 = 0.0
+}
+
+priv fn Coast.step(mut c: Coast, dt: f32) -> f32 {
+    let fade = std.f32.exp(0.0 - dt * COAST_PULL)
+    let push = c.speed - COAST_PULL * c.left
+    let left = (c.left - push * dt) * fade
+    c.speed = (c.speed - push * COAST_PULL * dt) * fade
+    let by = c.left - left
+    c.left = left
+    if left.abs() >= 0.45 || c.speed.abs() >= 4.0 { return by }
+    c.left = 0.0
+    c.speed = 0.0
+    by + left
+}
+
+priv fn State.lane_at(s: State, lane: Lane) -> f32 {
+    match lane {
+        .Page => if s.tube.on { s.tube.here.off } else { s.off }
+        .Side => if s.tube.on { s.tube.guide_off } else { s.side_off }
+        .Right => if s.sings() { s.words.off } else { s.right_off }
+    }
+}
+
+priv fn State.roll_lane(mut s: State, lane: Lane, by: f32) {
+    match lane {
+        .Page => if s.tube.on { s.roll_tube(by) } else { s.off = roll(s.off, by, s.main_most()) }
+        .Side => if s.tube.on { s.roll_guide(by) } else { s.side_off = roll(s.side_off, by, s.side_most()) }
+        .Right => roll_right(mut s, by)
+    }
+}
+
+/// One notch of a mouse wheel.
+pub fn State.push_coast(mut s: State, lane: Lane, by: f32) {
+    if s.calm { return s.roll_lane(lane, by) }
+    let c = s.flow.coast
+    let at = s.lane_at(lane)
+    let goes_on = c.on && c.lane == lane && c.at == at && c.left * by > 0.0
+    s.flow.coast = if goes_on { Coast { on: true, lane, at, left: c.left + by, speed: c.speed } } else { Coast { on: true, lane, at, left: by } }
+}
+
+/// Anything else that moves the page ends the glide, and so does the end of the page.
+pub fn State.step_coast(mut s: State, dt: f32) {
+    let c = s.flow.coast
+    if !c.on { return }
+    if s.lane_at(c.lane) != c.at { s.flow.coast = Coast {}; return }
+    s.roll_lane(c.lane, c.step(dt))
+    let at = s.lane_at(c.lane)
+    c.on = c.left != 0.0 && at != c.at
+    c.at = at
+    s.flow.coast = c
+}
+
+/// How many percent louder a turn of the wheel makes it. A touchpad counts by how far the fingers went.
+fn louder_by(dy: f32, precise: bool) -> f32 {
+    if precise || dy == 0.0 { return dy * -0.04 }
+    if dy > 0.0 { -4.0 } else { 4.0 }
+}
+
+pub fn State.turn_louder(mut s: State, by: f32) {
+    let whole = std.f32.trunc(s.louder + by)
+    s.louder += by - whole
+    if whole != 0.0 { s.pass_on(.VolumeBy(whole.to_i32())) }
+}

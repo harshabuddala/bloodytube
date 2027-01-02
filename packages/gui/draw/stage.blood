@@ -33,12 +33,12 @@ fn draw_stage(mut v: ui.View<Msg>, look: Covers, s: State, risen: f32) {
             if s.is_broad() { draw_film_broad(mut v, s) } else { draw_stage_parts(mut v, look, s, sh) }
             draw_stage_head(mut v, look, s)
         }
-        if !s.reads() { rolls(mut v) { dy => .RightScroll(dy) } }
+        if !s.reads() { scrolls(mut v, .Right) }
     }
 }
 
 priv fn draw_stage_head(mut v: ui.View<Msg>, look: Covers, s: State) {
-    v.row("head", ui.Box { h: px(STAGE_TOP), gap: 6.0, align: .Center, pad: pad(if on_mac() { 88.0 } else { 20.0 }, 0.0, 20.0, 0.0) }) { v =>
+    v.row("head", ui.Box { h: px(STAGE_TOP), gap: 6.0, align: .Center, pad: pad(if on_mac() { 88.0 } else { 20.0 }, 0.0, 20.0 + caption_w(), 0.0) }) { v =>
         icon(mut v, look, "x", "down", "Close the big view", Glyph { box: 36.0, size: 20.0, rgb: TEXT }, .Stage)
         line(mut v, "t", if s.is_broad() { "" } else { "Now playing" }, .Fill, type_of(15.5, HALF, TEXT))
         if s.core.play.track is .Some(_) { draw_film_switch(mut v, look, s) }

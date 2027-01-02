@@ -27,6 +27,8 @@ pub enum Msg {
     Scroll(f32),
     SideScroll(f32),
     RightScroll(f32),
+    Notch { lane: Lane, by: f32 },
+    Louder(f32),
     Verse,
     Sing(u64),
     Slide(f32),
@@ -55,11 +57,16 @@ pub enum Msg {
     Pip(PipMsg),
     Hint(HintMsg),
     Save(SaveMsg),
+    Settings(SettingsMsg),
     Slip { key: str, by: f32, most: f32 },
 }
 
+/// The places that scroll.
 @derive(Copy, Eq)
-pub enum Door { Idle, Restoring, Entering, Leaving }
+pub enum Lane { Page, Side, Right }
+
+@derive(Copy, Eq)
+pub enum Door { Idle, Restoring, Entering, Leaving, Expired }
 
 pub enum Visit {
     Page(core.Page),
@@ -67,6 +74,8 @@ pub enum Visit {
 }
 
 pub struct State {
+    pub louder: f32 = 0.0
+    pub expired: bool = false
     pub core: core.State = core.State {}
     pub w: f32 = 1280.0
     pub h: f32 = 820.0
@@ -105,6 +114,8 @@ pub struct State {
     pub deck: Deck = Deck {}
     pub film: Film = Film {}
     pub prefs: Prefs = Prefs {}
+    pub settings: Option<Tab> = .None
+    pub chosen: Vec<Chosen> = []
     pub tube: TubeSide = TubeSide {}
     pub wet: Wet = Wet {}
     pub calm: bool = false

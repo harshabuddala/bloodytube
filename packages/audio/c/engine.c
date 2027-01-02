@@ -9,6 +9,7 @@
 #include "engine.h"
 #include "sink.h"
 #include "stretch.h"
+#include "fx.h"
 #include "tap.h"
 
 #include <libavcodec/avcodec.h>
@@ -26,6 +27,8 @@
 #ifdef __APPLE__
 #include <mach/mach.h>
 #include <pthread/qos.h>
+#elif defined(_WIN32)
+#include <psapi.h>
 #endif
 
 #define BYM_STOPPED 0
@@ -126,6 +129,8 @@ struct BymEngine {
     atomic_int volume_pct;
     atomic_int muted;
     atomic_int speed;
+    atomic_ullong fx_code;
+    BymFx fx;
     atomic_llong pos_ms;
     atomic_llong dur_ms;
     atomic_llong seek_ms;
@@ -405,6 +410,7 @@ static void drop_stretch(BymEngine *e) {
 
 static void forget_sound(BymEngine *e) {
     drop_stretch(e);
+    bym_fx_forget(&e->fx);
     memset(e->runs, 0, sizeof(e->runs));
     e->run = 0;
     e->runs[0].speed = BYM_PLAIN;
@@ -435,6 +441,7 @@ static int64_t unheard_ms(BymEngine *e) {
 }
 
 static int32_t send_pcm(BymEngine *e, float *pcm, int32_t frames, int32_t speed) {
+    bym_fx_run(&e->fx, atomic_load(&e->fx_code), pcm, frames);
     tap_keep(pcm, frames);
     apply_gain(pcm, frames * 2, atomic_load(&e->volume_pct), atomic_load(&e->muted));
     if (e->null_output) return 0;
@@ -1053,6 +1060,11 @@ void bym_set_speed(BymEngine *e, int32_t percent) {
     atomic_store(&e->speed, least > BYM_FASTEST ? BYM_FASTEST : least);
 }
 
+void bym_set_fx(BymEngine *e, uint64_t code) {
+    if (!e) return;
+    atomic_store(&e->fx_code, code);
+}
+
 void bym_snapshot(BymEngine *e, int64_t *out) {
     pthread_mutex_lock(&e->mu);
     out[BYM_SNAP_STATE] = atomic_load(&e->state);
@@ -1112,6 +1124,12 @@ int32_t bym_last_error(BymEngine *e, uint8_t *buf, int32_t cap) {
     return (int32_t)n;
 }
 
+#ifdef _WIN32
+uint64_t bym_rss_kb(void) {
+    PROCESS_MEMORY_COUNTERS used;
+    return GetProcessMemoryInfo(GetCurrentProcess(), &used, sizeof(used)) ? used.WorkingSetSize / 1024u : 0;
+}
+#else
 uint64_t bym_rss_kb(void) {
 #ifdef __APPLE__
     struct mach_task_basic_info info;
@@ -1130,3 +1148,4 @@ uint64_t bym_rss_kb(void) {
     return ok == 2 ? (uint64_t)resident * 4u : 0;
 #endif
 }
+#endif

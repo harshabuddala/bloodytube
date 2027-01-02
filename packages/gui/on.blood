@@ -173,7 +173,9 @@ priv fn door_news(door: Door, account: core.Account) -> str {
 
 priv fn meet(mut s: State, account: core.Account) {
     s.leaving = false
-    let news = door_news(s.door, account)
+    if account == .In || s.door == .Leaving { s.expired = false }
+    if account == .Out && s.door == .Expired { s.expired = true }
+    let news = if s.expired && (s.door == .Expired || s.door == .Restoring) { "Your YouTube session expired. Sign in again" } else { door_news(s.door, account) }
     s.door = .Idle
     if !news.is_empty() { s.core.toast = news }
     tell_core(mut s, .AccountChanged(account))
@@ -182,6 +184,11 @@ priv fn meet(mut s: State, account: core.Account) {
 
 pub fn hear(mut s: State, move msg: core.Msg) {
     rewind(mut s, msg)
+    if msg is .SessionEnded(stamp) {
+        if s.core.account == .In { knock(mut s, .Expired, .EndSession(stamp.clone())) }
+        if s.door == .Restoring { s.expired = true }
+        return
+    }
     if msg is .AccountChanged(account) { meet(mut s, account) } else { hear_rest(mut s, move msg) }
 }
 
@@ -191,6 +198,7 @@ priv fn hear_rest(mut s: State, move msg: core.Msg) {
         tell_core(mut s, move msg)
         return play_loaded(mut s, wanted, songs)
     }
+    if msg is .LikeSaved { video_id, liked, ok: false } && !s.core.lib.ratings.contains(video_id) { s.undo_like(video_id, liked) }
     if msg is .MixMore { id, tracks } && id == s.from { queue_more(mut s, tracks) }
     let found = msg is .SearchFound { .. }
     tell_core(mut s, move msg)
@@ -246,6 +254,7 @@ priv fn on_scroll(mut s: State, move msg: Msg) {
         .Scroll(by) => s.off = roll(s.off, by, s.main_most())
         .SideScroll(by) => s.side_off = roll(s.side_off, by, s.side_most())
         .RightScroll(by) => roll_right(mut s, by)
+        .Notch { lane, by } => s.push_coast(lane, by)
         .Resized { w, h, scale, awake } => fit_window(mut s, w, h, scale, awake)
         other => on_slip(mut s, other)
     }
@@ -253,7 +262,7 @@ priv fn on_scroll(mut s: State, move msg: Msg) {
 
 priv fn on_slip(mut s: State, msg: Msg) { if msg is .Slip { key, by, most } { s.slip(key, by, most) } }
 
-priv fn roll_right(mut s: State, by: f32) {
+fn roll_right(mut s: State, by: f32) {
     if s.sings() { return s.roll_words(by) }
     s.right_off = roll(s.right_off, by, s.right_most())
 }
@@ -282,7 +291,8 @@ priv fn on_vein(mut s: State, move msg: Msg) {
 priv fn escape(mut s: State, mut cmds: ui.Cmds<Msg>) {
     cmds.focus(ui.Id.none())
     if s.core.palette is .Some(_) { return tell_core(mut s, .CloseOverlay) }
-    if s.film.broad { s.film.broad = false; return }
+    if s.film.broad { return close_broad(mut s, mut cmds) }
+    if s.tube.full { return flip_full(mut s, mut cmds) }
     if s.staged() { set_stage(mut s) }
 }
 
@@ -368,8 +378,9 @@ priv fn on_rest(mut s: State, move msg: Msg) {
     match move msg {
         .Core(told) => s.pass_on(move told)
         .ToastGone(rev) => forget_toast(mut s, rev)
-        .Reload => reload(mut s)
+        .Reload => load_again(mut s)
         .Sing(i) => s.sing_from(i)
+        .Louder(by) => s.turn_louder(by)
         other => on_shelf(mut s, move other)
     }
 }
@@ -383,6 +394,18 @@ priv fn forget_toast(mut s: State, rev: u64) { if rev == s.toast_rev { s.core.to
 
 pub fn reload(mut s: State) {
     tell_core(mut s, .LoadHome)
+}
+
+priv fn load_again(mut s: State) {
+    match s.core.page {
+        .Search => ask_now(mut s)
+        .Mix => {
+            s.core.lib.mix.loading = true
+            s.core.lib.mix.failed = false
+            s.errands.push(.Mix { id: s.core.lib.mix.card.id.clone() })
+        }
+        _ => reload(mut s)
+    }
 }
 
 priv fn knock(mut s: State, door: Door, move errand: Errand) {
@@ -418,7 +441,7 @@ priv fn on_account(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
         .Account => press_account(mut s, mut cmds)
         .AccountKept => s.leaving = false
-        .FullScreen => cmds.fullscreen()
+        .FullScreen => flip_full(mut s, mut cmds)
         other => on_update(mut s, move other, mut cmds)
     }
 }
@@ -435,7 +458,7 @@ priv fn on_update(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 
 priv fn is_ask(m: Msg) -> bool { m is .Ask(_) | .AskSettled(_) | .AskNow | .ClearAsk | .FocusAsk }
 
-priv fn is_scroll(m: Msg) -> bool { m is .Scroll(_) | .SideScroll(_) | .RightScroll(_) | .Resized { .. } | .Slip { .. } }
+priv fn is_scroll(m: Msg) -> bool { m is .Scroll(_) | .SideScroll(_) | .RightScroll(_) | .Notch { .. } | .Resized { .. } | .Slip { .. } }
 
 priv fn is_flow(m: Msg) -> bool { m is .GripSide(_) | .LetSide(_) | .Frame | .Verse | .Pip(_) || is_vein(m) }
 
@@ -459,6 +482,9 @@ priv fn State.turns_tube(s: State, msg: Msg) -> bool {
 }
 
 priv fn route(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    if msg is .Settings(told) { return on_settings(mut s, told, mut cmds) }
+    if msg is .Escape && s.settings is .Some(_) { s.settings = .None; return }
+    if is_leaving(msg) { s.settings = .None }
     if s.shut_aside(msg) { return }
     if msg is .Tube(told) { s.heed_ask(msg); return on_tube(mut s, told, mut cmds) }
     if msg is .Hint(told) { return on_hint(mut s, told, mut cmds) }
@@ -505,7 +531,7 @@ pub fn State.carry_on(mut s: State, mut cmds: ui.Cmds<Msg>) {
 }
 
 pub fn settle_toast(mut s: State, was: str, mut cmds: ui.Cmds<Msg>) {
-    if s.core.toast == was || s.core.toast.is_empty() { return }
+    if s.core.toast.is_empty() || (s.core.toast == was && s.toast_rev > 0) { return }
     s.toast_rev += 1
     cmds.after(std.time.millis(2600), .ToastGone(s.toast_rev))
 }

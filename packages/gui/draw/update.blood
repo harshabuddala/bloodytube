@@ -24,7 +24,7 @@ priv fn draw_update_words(mut v: ui.View<Msg>, look: Covers, s: State) {
 priv fn draw_update_pill(mut v: ui.View<Msg>, look: Covers, s: State) {
     v.stack("pill", ui.Box { h: .Fill, style: v.style(update_style(s)) }) { v =>
         if s.update is .Fetching(percent) {
-            let w = (s.side_list_w() - 20.0) * std.num.min(percent, 100).to_f32() / 100.0
+            let w = (if s.tube.on { s.guide_w() - SIDE_EDGE * 2.0 } else { s.side_list_w() } - 20.0) * std.num.min(percent, 100).to_f32() / 100.0
             v.rect("done", ui.Box { w: px(w), h: .Fill, style: v.style(ui.Style { bg: .Some(ink_a(BLOOD, 0.45)) }) })
         }
         if !s.update_waits() {

@@ -53,7 +53,7 @@ priv fn a_member_with(channels: Vec<core.Video>, lists: Vec<core.Video>) -> Stat
 }
 
 test "one sign in gives both sides the same account" {
-    provide { std.sys.Host, std.tasks.PoolTasks, video.Chip, std.sys.ProcSys, std.os.Libc } {
+    provide { std.sys.Host, std.tasks.PoolTasks, video.Chip, Bell } {
         let l = Lines.open(Launch {})
         defer l.release()
         let who = innertube.Account { cookie: "SAPISID=k", key: "k", page_id: "77" }
@@ -81,6 +81,13 @@ test "signing in on the youtube side loads the member's own home and lists" {
     let homes = [x.turn for x in s.tube.asks if x.want is .Load(.Page { id, .. }) && id == "FEwhat_to_watch"]
     assert homes.len() == 1 && s.core.toast == "Signed in to YouTube"
     assert asked_for(s) == "guide" && s.tube.on
+}
+
+test "the youtube sidebar makes room for the update button" {
+    let s = a_guest()
+    let tall = s.guide_h()
+    s.update = .Offered
+    assert s.guide_h() == tall - UPDATE_H
 }
 
 test "the lists are not asked for before the youtube side is opened" {

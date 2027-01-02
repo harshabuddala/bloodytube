@@ -147,15 +147,19 @@ priv fn Deck.pass_on(d: Deck, r: Roll, ready: Vec<Slide>, cut: Cut) needs { std.
     for s in ready { d.put(r, s.us, .Native(s.picture), cut.out_w, cut.out_h) }
 }
 
-priv fn Deck.expose(d: Deck, r: Roll, chip: ChipHandle, data: [u8], s: Sample, final: bool, mut held: Vec<Slide>) needs { std.sys.Clock, Chip } fails { Unreadable } {
-    let wanted = d.wants(r, s.us, final)
+priv fn collect(chip: ChipHandle, mut held: Vec<Slide>) needs { Chip } {
     let us: [i64; 1] = [0]
-    if Chip.feed(chip, data[s.at..s.at + s.len], s.us, if wanted { 1 } else { 0 }) != 0 { fail Unreadable {} }
     while true {
         let picture = Chip.take(chip, mut us)
-        if picture == 0 { break }
+        if picture == 0 { return }
         held.push(Slide { picture, us: us[0] })
     }
+}
+
+priv fn Deck.expose(d: Deck, r: Roll, chip: ChipHandle, data: [u8], s: Sample, final: bool, mut held: Vec<Slide>) needs { std.sys.Clock, Chip } fails { Unreadable } {
+    let wanted = d.wants(r, s.us, final)
+    if Chip.feed(chip, data[s.at..s.at + s.len], s.us, if wanted { 1 } else { 0 }) != 0 { fail Unreadable {} }
+    collect(chip, mut held)
 }
 
 priv fn Deck.roll_chip(d: Deck, r: Roll, chip: ChipHandle, cut: Cut, reel: Reel, last: bool, mut held: Vec<Slide>) needs { std.sys.Clock, Chip } fails { Unreadable } {
@@ -170,13 +174,22 @@ priv fn Deck.roll_chip(d: Deck, r: Roll, chip: ChipHandle, cut: Cut, reel: Reel,
 }
 
 priv fn Deck.play_chip(d: Deck, mut g: Rig, r: Roll, tape: std.sync.Shared<Tape>, reel: Reel, last: bool) -> bool needs { std.sys.Clock, Chip } {
-    if d.by_hand || g.is_tired() { return false }
+    g.meet(r.epoch)
+    d.find_chip()
+    if !d.has_chip() || g.is_tired() { return false }
     let room = d.window_height()
     let .Some(chip) = tape.with { t => g.seat(t, room) } else { return false }
     let held: Vec<Slide> = []
     let done = try d.roll_chip(r, chip, g.cut, reel, last, mut held)
+    // Some chips hold pictures back to put them in order, and would hand them out after the next seek.
+    let finished = Chip.finish(chip) == 0
+    collect(chip, mut held)
+    if finished && done is .Ok(_) {
+        d.pass_on(r, take_ready(mut held, std.i64.MAX), g.cut)
+        g.misses = 0
+        return true
+    }
     for s in held { Chip.drop_picture(s.picture) }
-    if done is .Ok(_) { return true }
     g.miss()
     false
 }
@@ -220,6 +233,7 @@ priv fn Deck.play_parcel(d: Deck, mut p: Parcel, mut g: Rig, most: u64) needs { 
 }
 
 fn run_decoder(d: Deck, most: u64) needs { std.sys.Clock, Chip, std.tasks.Tasks } {
+    d.find_chip()
     let g = Rig {}
     while (try d.parcels.recv()).ok() is .Some(p) {
         let len = p.data.len()

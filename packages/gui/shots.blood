@@ -447,6 +447,10 @@ fn scene(name: str, wide: f32, dir: str) -> State needs { std.sys.Fs } {
         "lyrics" => lyrics_scene(mut s, dir)
         "sung" => sung_scene(mut s, dir)
         "palette" => palette_scene(mut s)
+        "settings" => s.settings = .Some(.Playback)
+        "settings-look" => s.settings = .Some(.Look)
+        "settings-sound" => s.settings = .Some(.Sound)
+        "settings-general" => s.settings = .Some(.General)
         _ => drawer_scene(mut s, name, dir)
     }
     s

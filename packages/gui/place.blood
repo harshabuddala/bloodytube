@@ -1,0 +1,39 @@
+namespace gui
+
+/// Where the window was, in the pixels of the whole desktop.
+@repr(C)
+@derive(Copy, Eq, std.Json)
+pub struct Place {
+    pub left: i32 = 0
+    pub top: i32 = 0
+    pub right: i32 = 0
+    pub bottom: i32 = 0
+    pub full: u32 = 0
+}
+
+/// The size in the settings is kept too, so that a new size there counts once more.
+@derive(Eq, std.Json)
+pub struct KeptPlace {
+    pub place: Place = Place {}
+    pub asked_width: u32 = 0
+    pub asked_height: u32 = 0
+}
+
+pub fn last_place(dir: str, prefs: Prefs) -> Option<Place> needs { std.sys.Fs } {
+    if dir.is_empty() { return .None }
+    let text = (try std.sys.Fs.read_text("$dir/window.json")).ok() ?? ""
+    let .Some(k) = (try std.json.decode<KeptPlace>(text)).ok() else { return .None }
+    let fits = k.asked_width == prefs.window_width && k.asked_height == prefs.window_height
+    if fits && k.place.right > k.place.left && k.place.bottom > k.place.top { .Some(k.place) } else { .None }
+}
+
+pub fn keep_place(dir: str, prefs: Prefs, place: Place) needs { std.sys.Fs } {
+    if dir.is_empty() { return }
+    let kept = KeptPlace { place, asked_width: prefs.window_width, asked_height: prefs.window_height }
+    let _ = try std.sys.Fs.write_atomic("$dir/window.json", std.bytes.of_str(std.json.encode(kept)).view_of())
+}
+
+fn note_last_place(dir: str, prefs: Prefs) needs { Glass, std.sys.Fs } {
+    let place = Place {}
+    if Glass.place(mut place) != 0 { keep_place(dir, prefs, place) }
+}

@@ -124,5 +124,5 @@ fn draw_saves(mut v: ui.View<Msg>, look: Covers, s: State) {
             }
         }
     }
-    rolls(mut v) { dy => .Scroll(dy) }
+    scrolls(mut v, .Page)
 }

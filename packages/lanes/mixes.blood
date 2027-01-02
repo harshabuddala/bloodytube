@@ -76,7 +76,7 @@ pub fn MixDesk.open(mut d: MixDesk, id: str) -> Vec<core.Msg> needs { http.Clien
     }
     match try innertube.fetch_mix(d.account, id) {
         .Ok(page) => d.show(page.clone())
-        .Err(e) => [.MixLoaded { id: id.clone(), tracks: [] }, .NetworkError { detail: e.explain("This playlist would not open. Check your connection") }]
+        .Err(e) => [.MixLoaded { id: id.clone(), tracks: [] }, .MixFailed(id.clone()), .NetworkError { detail: e.explain("This playlist would not open. Check your connection") }]
     }
 }
 

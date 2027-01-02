@@ -87,7 +87,7 @@ pub fn cards(w: f32, least: f32) -> (u64, f32) {
 
 pub fn State.slim(s: State) -> bool { s.w < 860.0 }
 
-pub fn strip_h() -> f32 { if on_mac() { 34.0 } else { 6.0 } }
+pub fn strip_h() -> f32 { if on_mac() { 34.0 } else { 3.0 } }
 
 pub fn brand_h(open: f32) -> f32 { BRAND_H + BRAND_MORE * (1.0 - open) }
 
@@ -209,7 +209,7 @@ priv fn State.place_now(s: State) -> u64 {
     drawn.push(flag(s.films()) + flag(s.film.broad) * 2 + s.film_room() * 4)
     drawn.push(bits(s.flow.gap))
     drawn.push(s.tube_place())
-    drawn.push(flag(s.staged()) + flag(s.stage_list) * 2 + flag(s.panel() == .Hidden) * 4 + flag(s.core.palette is .None) * 8 + flag(s.aside) * 16)
+    drawn.push(flag(s.staged()) + flag(s.stage_list) * 2 + flag(s.panel() == .Hidden) * 4 + flag(s.core.palette is .None && s.settings is .None) * 8 + flag(s.aside) * 16)
     stamp(drawn)
 }
 

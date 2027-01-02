@@ -25,6 +25,7 @@ pub enum Order {
     SeekMs(u64),
     SetVolume { volume: u8, muted: bool },
     SetSpeed(u32),
+    SetFx(u64),
 }
 
 @derive(Eq)

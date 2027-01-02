@@ -223,6 +223,28 @@ test "a signed out answer or an unreadable next page is not an empty list of lik
     assert parse_likes(std.bytes.of_str(none).view_of()) is .Some(page) && page.tracks.is_empty()
 }
 
+priv const AS_GUEST: str = "{\"responseContext\":{\"serviceTrackingParams\":[{\"service\":\"G\",\"params\":[{\"key\":\"logged_in\",\"value\":\"0\"}]}]}}"
+
+test "a session has ended only when the whole account is refused as well" {
+    provide { std.sys.Host } {
+        let member = Account.from_cookie("SAPISID=k")
+        member.strict = true
+        for (status, body, over) in [(200u16, AS_GUEST, true), (401u16, "{}", true), (403u16, "{}", false), (500u16, "{}", false), (200u16, "{}", false)] {
+            provide { http.Client.Stub(.empty()) } {
+                http.ClientStubCtrl.on_post("/youtubei/v1/browse", 200, AS_GUEST)
+                http.ClientStubCtrl.on_post("/youtubei/v1/account/accounts_list", status, body)
+                let .Some(e) = (try fetch_home(member, "")).err() else { assert false; return }
+                assert !session_news(member, e).is_empty() == over
+                assert session_news(member, .Offline { detail: "" }).is_empty()
+                assert session_news(Account {}, e).is_empty()
+                member.strict = false
+                assert !((try fetch_home(member, "")).err() is .Some(.Account { .. }))
+                member.strict = true
+            }
+        }
+    }
+}
+
 test "a like goes to the account with its proof" {
     provide { std.sys.Host } {
         provide { http.Client.Stub(.empty()) } {
@@ -405,11 +427,12 @@ test "a refused song, a refused account, a slow answer and no connection are tol
 
 test "a helper that hangs is ended at its limit" {
     provide { std.sys.Host } {
-        let quick = std.sys.command("echo")
-        quick.args = ["hi"]
+        let windows = std.os.target() is .Windows
+        let quick = std.sys.command(if windows { "cmd.exe" } else { "echo" })
+        quick.args = if windows { ["/d", "/c", "echo", "hi"] } else { ["hi"] }
         assert run_within(quick, 5_000_000_000) == .Some("hi")
-        let stuck = std.sys.command("sleep")
-        stuck.args = ["30"]
+        let stuck = std.sys.command(if windows { "ping.exe" } else { "sleep" })
+        stuck.args = if windows { ["-n", "31", "127.0.0.1"] } else { ["30"] }
         let start = std.sys.Clock.now()
         assert run_within(stuck, 50_000_000) is .None
         assert std.sys.Clock.now() - start < 10_000_000_000

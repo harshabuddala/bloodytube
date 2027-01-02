@@ -91,6 +91,11 @@ int32_t bym_chip_feed(BymChip *c, const uint8_t *data, size_t len, int64_t us, i
     }
 }
 
+int32_t bym_chip_finish(BymChip *c) {
+    (void)c;
+    return 0;
+}
+
 uint64_t bym_chip_take(BymChip *c, int64_t *us) {
     if (c->count == 0) return 0;
     Slide first = c->slides[0];

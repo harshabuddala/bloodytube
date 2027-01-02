@@ -305,7 +305,7 @@ pub fn State.foot_h(s: State) -> f32 {
     if s.guide_small() { ENTRY_SMALL } else { FOOT_H }
 }
 
-pub fn State.guide_h(s: State) -> f32 { std.f32.max(s.h - s.guide_top() - s.foot_h(), 0.0) }
+pub fn State.guide_h(s: State) -> f32 { std.f32.max(s.h - s.guide_top() - s.update_h() - s.foot_h(), 0.0) }
 
 pub fn guide_page(rows: Vec<GuideRow>) -> Page { Page { racks: [r.height() for r in rows], end: 10.0 } }
 

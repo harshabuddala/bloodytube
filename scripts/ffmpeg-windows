@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+case "$(uname -s)" in
+  MINGW* | MSYS*) ;;
+  *) echo "ffmpeg-windows: run this in Git Bash on Windows" >&2; exit 1 ;;
+esac
+
+PREFIX=packages/audio/out/ffmpeg
+VIDEO=packages/video/out/ffmpeg
+
+scripts/ffmpeg
+mkdir -p out "$VIDEO"
+cp "$PREFIX"/bin/*.dll out/
+# A package may only build from files inside it, and the video package needs these too.
+cp -r "$PREFIX/include" "$PREFIX/lib" "$VIDEO/"

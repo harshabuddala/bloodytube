@@ -7,7 +7,6 @@ priv const SPECKS: [u32; 3] = [0x801022, 0xd0152f, 0xff6a72]
 priv const SPECK_INKS: [f32; 3] = [0.35, 0.6, 0.9]
 priv const GROOVES: u64 = 44
 priv const SHINE: u64 = 72
-const DISC_ROOM: f32 = 1.42
 
 priv fn drop_dot(mut dots: Vec<ui.engine.TriInst>, x: f32, y: f32, wide: f32, color: ui.Color) {
     let h = wide * 0.5
@@ -108,13 +107,13 @@ priv fn draw_arm_shape(mut c: ui.canvas.Ctx, a: Arm, flat: Option<ui.Color>) {
 
 priv fn draw_bolt(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, color: ui.Color) { c.line(at(x, y), at(x + 0.01, y), round_line(r * 2.0, color)) }
 
-priv fn draw_arm(mut v: ui.View<Msg>, s: State, r: f32) {
-    let room = r * DISC_ROOM
+priv fn draw_arm(mut v: ui.View<Msg>, s: State, r: f32, box: f32) {
+    let mid = box * 0.5
     let (px_, py_) = arm_pivot()
     let turn = s.record.arm_turn()
-    let arm = Arm { x: room + px_ * r, y: room + py_ * r, cos: std.f32.cos(turn), sin: std.f32.sin(turn), r }
+    let arm = Arm { x: mid + px_ * r, y: mid + py_ * r, cos: std.f32.cos(turn), sin: std.f32.sin(turn), r }
     let lift = r * (0.022 + 0.05 * (1.0 - s.record.arm))
-    v.canvas("arm", ui.Size { w: room * 2.0, h: room * 2.0 }) { mut c, _ =>
+    v.canvas("arm", ui.Size { w: box, h: box }) { mut c, _ =>
         draw_arm_shape(mut c, Arm { x: arm.x + lift * 0.6, y: arm.y + lift, ..arm }, .Some(ink_a(0x000000, 0.40)))
         draw_bolt(mut c, arm.x, arm.y, r * 0.140, white(0.14))
         draw_bolt(mut c, arm.x, arm.y, r * 0.130, ink(0x151112))
@@ -128,11 +127,11 @@ fn draw_disc(mut v: ui.View<Msg>, look: Covers, s: State, t: core.Track, box: f3
     let r = std.f32.round(box * 0.42)
     let tint = ink(look.tint(s.now_cover()) ?? DEFAULT_TINT)
     let big = r * (1.0 + s.record.sand.thump * 0.022)
-    let (near, far) = (box * 0.5 - big, box * 0.5 - r * DISC_ROOM)
+    let near = box * 0.5 - big
     v.stack("disc", ui.Box { w: px(box), h: px(box) }) { v =>
         if s.shows_sand() { draw_sand(mut v, s, tint, box * 0.5, r) }
         put(mut v, "r", near, near, big * 2.0, big * 2.0) { v => draw_record(mut v, look, s, t, big) }
-        put(mut v, "a", far, far, r * DISC_ROOM * 2.0, r * DISC_ROOM * 2.0) { v => draw_arm(mut v, s, r) }
+        draw_arm(mut v, s, r, box)
     }
 }
 

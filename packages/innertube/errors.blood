@@ -34,6 +34,9 @@ pub fn Error.warning(e: Error) -> Vec<core.Msg> {
     if e is .Changed { .. } { [.NetworkError { detail: e.message() }] } else { [] }
 }
 
+/// Not 403, which YouTube also uses for things a member may not see.
+fn Error.is_signed_out(e: Error) -> bool { e is .Account { detail } && (detail == "signed out" || detail == "status 401") }
+
 pub fn Error.is_change(e: Error) -> bool { e is .Changed { .. } }
 
 pub fn change_in(part: str) -> Error { .Changed { part: part.clone() } }

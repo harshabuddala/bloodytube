@@ -93,7 +93,7 @@ fn draw_float(mut v: ui.View<Msg>, look: Covers, s: State) {
     look.over_edge.set(false)
     v.stack("float", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(ink(0x000000)), radius: FLOAT_ROUND, clip_children: true }) }) { v =>
         draw_small_film(mut v, s, s.floating.w, s.floating.h)
-        if s.floating.over { v.rect("shade", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(ink_a(0x000000, 0.5)) }) }) }
+        if s.floating.over { v.rect("shade", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(ink_a(0x000000, 0.7)) }) }) }
         draw_hold(mut v, "hold", "Move the window", ui.Box { h: .Fill }, .Middle)
         if s.floating.over { v.col("over", ui.Box { h: .Fill, gap: 0.0 }) { v => draw_float_buttons(mut v, look, s) } }
         draw_corners(mut v, look)

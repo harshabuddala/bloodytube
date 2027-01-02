@@ -8,6 +8,7 @@ pub shareable extern service Chip {
     fn ready() -> i32 = "bym_chip_ready"
     fn open(codec: u32, w: u32, h: u32, out_w: u32, out_h: u32, config: [u8]) -> Option<ChipHandle> = "bym_chip_open"
     fn feed(c: ChipHandle, data: [u8], us: i64, wanted: i32) -> i32 = "bym_chip_feed"
+    fn finish(c: ChipHandle) -> i32 = "bym_chip_finish"
     fn take(c: ChipHandle, @ptr mut us: [i64]) -> u64 = "bym_chip_take"
     fn close(c: ChipHandle) = "bym_chip_close"
     fn drop_picture(picture: u64) = "bym_chip_drop"
@@ -28,6 +29,7 @@ struct Rig {
     cut: Cut = Cut {}
     config: Vec<u8> = []
     misses: u64 = 0
+    epoch: u64 = 0
 }
 
 fn fit_height(w: u64, h: u64, room: u64) -> (u64, u64) {
@@ -39,6 +41,12 @@ fn fit_height(w: u64, h: u64, room: u64) -> (u64, u64) {
 fn Rig.rest(mut g: Rig) needs { Chip } {
     if g.chip is .Some(chip) { Chip.close(chip) }
     g.chip = .None
+}
+
+// Another video or a seek gets a fresh try: what failed, such as a driver being replaced, may be over.
+fn Rig.meet(mut g: Rig, epoch: u64) {
+    if g.epoch != epoch { g.misses = 0 }
+    g.epoch = epoch
 }
 
 fn Rig.is_tired(g: Rig) -> bool { g.misses >= MISSES_MOST }
@@ -63,7 +71,7 @@ fn Rig.seat(mut g: Rig, t: Tape, room: u64) -> Option<ChipHandle> needs { Chip }
     g.chip = Chip.open(if cut.codec == .Vp9 { 1 } else { 0 }, cut.width.to_u32(), cut.height.to_u32(), cut.out_w.to_u32(), cut.out_h.to_u32(), config.view_of())
     g.cut = cut
     g.config = move config
-    if g.chip is .None { g.misses = MISSES_MOST }
+    if g.chip is .None { g.misses += 1 }
     g.chip
 }
 

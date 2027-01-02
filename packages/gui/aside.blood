@@ -14,7 +14,7 @@ pub fn State.fold_by_name(mut s: State, was: bool) {
     s.aside = true
 }
 
-priv fn is_leaving(m: Msg) -> bool {
+fn is_leaving(m: Msg) -> bool {
     m is .Go(_) | .Open(_) | .Home | .Back | .Ahead | .FocusAsk | .OpenPalette | .OpenChannels
 }
 

@@ -47,6 +47,16 @@ test "the drips run only while they can be seen and are wanted" {
     s.keep_dripping(mut cmds)
     assert !s.wet.ticking
     s.wet.seen = true
+    s.wet.used = false
+    s.keep_dripping(mut cmds)
+    assert !s.wet.ticking
+    s.wet.used = true
+    s.flow.ticking = true
+    s.keep_dripping(mut cmds)
+    assert !s.wet.ticking
+    s.now_ns = 6_000_000_000
+    s.next_frame()
+    assert s.wet.ms == 6000 && s.awaits_drip()
     s.prefs.blood_effects = false
     assert !s.drips()
     s.prefs.blood_effects = true
@@ -141,6 +151,7 @@ priv fn same(a: Spread, b: Spread) -> bool { a.switch_x == b.switch_x && a.tool_
 
 test "the header is the same on both sides and never overlaps" {
     for w in [560.0f32, 700.0, 780.0, 860.0, 900.0, 980.0, 1000.0, 1280.0, 1920.0] {
+        if w < least_w() { continue }
         for side_w in [240u32, 272, 400] {
             let s = State { w }
             s.core.side_w = side_w
@@ -150,7 +161,7 @@ test "the header is the same on both sides and never overlaps" {
             let at = s.spread()
             assert same(at, music) && s.switch_w() == wide && s.guide_w() == s.side_w()
             assert at.ask_x >= s.column_w() + 98.0 && at.ask_x + at.ask_w <= at.tool_x
-            assert at.switch_x + wide == w - 16.0
+            assert at.switch_x + wide == w - 16.0 - caption_w()
         }
     }
 }
@@ -255,4 +266,19 @@ test "words keep enough contrast over every page light and on every red button" 
     }
     assert reads(0xffffff, blend(BLOOD, BLOOD, 0.0)) && reads(0xffffff, blend(0xc90f29, 0xc90f29, 0.0))
     assert reads(PALE, blend(CHIP_OVER, CHIP_OVER, 0.0)) && reads(GREY, blend(CHIP, CHIP, 0.0)) && reads(DIM, blend(BACK, 0x000000, 0.42))
+}
+
+test "everything that takes clicks in the header is kept from dragging the window" {
+    for w in [700.0f32, 1000.0, 1280.0, 1920.0] {
+        let s = State { w }
+        let at = s.spread()
+        let (deep, patches) = s.title_bar()
+        assert deep == TOP_H
+        for (x, y) in [(ICON_MID, strip_h() + 25.0), (s.column_w() + 30.0, 28.0), (at.ask_x + 5.0, 28.0), (at.tool_x + 5.0, 28.0), (at.switch_x + 5.0, 28.0)] {
+            assert patches.any({ p => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h })
+        }
+        assert at.switch_x + s.switch_w() <= w - caption_w()
+        s.core.palette = .Some(core.Palette {})
+        assert s.title_bar().0 == 0.0
+    }
 }

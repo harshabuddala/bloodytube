@@ -43,7 +43,7 @@ priv fn Bench.click(mut b: Bench, x: f32, y: f32) {
 }
 
 priv fn Bench.chord(mut b: Bench, c: u8) {
-    let mods = if on_mac() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } }
+    let mods = chord_mods()
     b.send(.Key { key: .Char { ch: c.to_u32() }, mods })
 }
 
@@ -67,15 +67,15 @@ test "the wheel rolls the page over a row, the library and the queue, and stops 
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
-        b.send(.Wheel { x: 420.0, y: 500.0, dy: 90.0 })
+        b.send(.Wheel { x: 420.0, y: 500.0, dy: 90.0, precise: true })
         assert(b.state.off == 90.0)
-        b.send(.Wheel { x: 420.0, y: 440.0, dy: 30.0 })
+        b.send(.Wheel { x: 420.0, y: 440.0, dy: 30.0, precise: true })
         assert(b.state.off == 120.0)
-        b.send(.Wheel { x: 420.0, y: 500.0, dy: 99_999.0 })
+        b.send(.Wheel { x: 420.0, y: 500.0, dy: 99_999.0, precise: true })
         assert(b.state.off == b.state.main_most())
-        b.send(.Wheel { x: 120.0, y: 400.0, dy: 40.0 })
+        b.send(.Wheel { x: 120.0, y: 400.0, dy: 40.0, precise: true })
         assert(b.state.side_off == 40.0)
-        b.send(.Wheel { x: 120.0, y: 400.0, dy: -400.0 })
+        b.send(.Wheel { x: 120.0, y: 400.0, dy: -400.0, precise: true })
         assert(b.state.side_off == 0.0)
     }
 }
@@ -259,6 +259,15 @@ test "cover addresses ask for the size that is drawn and share one name" {
     assert(cover_key(url) == cover_key("https://lh3.googleusercontent.com/abc=w544-h544-l90-rj"))
 }
 
+test "every explore topic draws its own icon" {
+    let seen: Vec<Vec<u8>> = []
+    for t in topics() {
+        let art = raster_sign(t.sign, TEXT, 32)
+        assert art != raster_sign("no such sign", TEXT, 32) && !seen.contains(art)
+        seen.push(art.clone())
+    }
+}
+
 test "signs have smooth edges, a clear corner and a solid middle" {
     let px_ = raster_sign("play", TEXT, 32)
     assert(px_.len() == 32 * 32 * 4)
@@ -353,6 +362,34 @@ test "signing out asks first and can be called off" {
         b.knows(.Out)
         assert(b.state.core.toast.contains("guest now"))
     }
+}
+
+test "an expired session signs out once and the account section keeps saying so" {
+    let s = State {}
+    hear(mut s, .AccountChanged(.In))
+    hear(mut s, .SessionEnded("a"))
+    hear(mut s, .SessionEnded("a"))
+    assert([x.clone() for x in s.errands if x is .EndSession(_)] == [Errand.EndSession("a")] && s.core.account == .Waiting)
+    hear(mut s, .AccountChanged(.Out))
+    assert(s.core.toast.contains("session expired") && standing(s).note.contains("expired"))
+    s.door = .Entering
+    hear(mut s, .AccountChanged(.Out))
+    assert(standing(s).note.contains("expired"))
+    hear(mut s, .AccountChanged(.In))
+    assert(!s.expired)
+}
+
+test "a saved session that is too old is told at the start, and late news about an old one changes nothing" {
+    let s = State {}
+    greet(mut s)
+    hear(mut s, .SessionEnded(""))
+    hear(mut s, .AccountChanged(.Out))
+    assert(s.core.toast.contains("session expired") && standing(s).note.contains("expired"))
+    hear(mut s, .AccountChanged(.In))
+    s.core.toast = ""
+    hear(mut s, .SessionEnded("old"))
+    hear(mut s, .AccountChanged(.In))
+    assert(s.core.account == .In && !s.expired && s.core.toast.is_empty())
 }
 
 test "a member with several channels switches from the account section" {
@@ -494,7 +531,7 @@ test "a folded sidebar can be opened again with the mouse" {
 }
 
 test "songs to play and songs ahead go to their own lanes, and the rest to the library" {
-    provide { std.sys.Host, std.sys.ProcSys, std.os.Libc, std.tasks.PoolTasks, innertube.JscUnlock, innertube.SixLine.Canned(""), video.Chip } {
+    provide { std.sys.Host, Bell, std.tasks.PoolTasks, innertube.JscUnlock, innertube.SixLine.Canned(""), video.Chip } {
         provide { http.Client.Stub(.empty()) } {
             let format = "{\"url\":\"https://media.example.invalid/play?clen=5000\",\"mimeType\":\"audio/webm\",\"bitrate\":1000}"
             http.ClientStubCtrl.on_post("/youtubei/v1/visitor_id", 200, "{\"responseContext\":{\"visitorData\":\"g1\"}}")
@@ -524,16 +561,16 @@ test "the likes desk loads every page, sends hearts between pages and reports a 
             assert(desk.resting())
             let _ = desk.take(.Core(.LoadLikes { fresh: false }))
             assert(!desk.resting())
-            assert(desk.turn_page() is .LikesLoaded { start: true, done: false, .. })
+            assert(desk.turn_page()[0] is .LikesLoaded { start: true, done: false, .. })
             assert(desk.take(.Core(.Rate { video_id: "v1", liked: true })) == [core.Msg.LikeSaved { video_id: "v1", liked: true, ok: true }])
             assert(!desk.resting())
-            assert(desk.turn_page() is .LikesLoaded { start: false, .. })
+            assert(desk.turn_page()[0] is .LikesLoaded { start: false, .. })
         }
         provide { http.Client.Stub(.empty()) } {
             http.ClientStubCtrl.on_post("/youtubei/v1/browse", 401, "{}")
             let desk = LikesDesk {}
             let _ = desk.take(.Core(.LoadLikes { fresh: false }))
-            assert(desk.turn_page() is .LikesFailed)
+            assert(desk.turn_page()[0] is .LikesFailed)
             assert(desk.resting())
         }
     }
@@ -763,7 +800,7 @@ test "words with times still follow the song and roll by hand in the big view" {
         tick(mut b.state, 1_000, 11_000, mut cmds)
         b.redraw()
         assert(b.state.sings() && !b.state.reads() && b.state.words.verse == 3)
-        b.send(.Wheel { x: 1000.0, y: 400.0, dy: 60.0 })
+        b.send(.Wheel { x: 1000.0, y: 400.0, dy: 60.0, precise: true })
         assert(b.state.words.off == 60.0)
         tick(mut b.state, 5_500, 15_500, mut cmds)
         assert(b.state.words.verse > 3 && b.state.words_moving())
@@ -1098,7 +1135,7 @@ test "a search shows its first shelf over four whole songs, moves none of them, 
         let (_, shelf) = b.middle(on_page("titles").child("top").child("window"))
         let (_, song) = b.middle(on_page("song").index(0))
         assert(shelf < song)
-        b.send(.Wheel { x: 420.0, y: 500.0, dy: 99_999.0 })
+        b.send(.Wheel { x: 420.0, y: 500.0, dy: 99_999.0, precise: true })
         let (x, y) = b.middle(card_at(0, 0).child("t"))
         b.click(x, y)
         assert(b.state.core.lib.mix.card.id == "PL0")
@@ -1373,13 +1410,118 @@ test "the mouse opens downloads from the sidebar on both sides" {
     provide { std.sys.Host } {
         let b = Bench.open()
         defer b.close()
-        b.click(100.0, 196.0)
+        b.click(100.0, strip_h() + 162.0)
         assert(b.state.core.page == .Saved)
         b.state.tube.on = true
         b.redraw()
-        b.click(100.0, 322.0)
+        b.click(100.0, strip_h() + 288.0)
         assert(b.state.tube.here.spot.kind == .Saved)
-        b.click(100.0, 154.0)
+        b.click(100.0, strip_h() + 120.0)
         assert(b.state.tube.here.spot.kind == .Shorts)
+    }
+}
+
+test "the wheel scrolls a signed in member's youtube subscriptions" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.state.calm = true
+        b.state.tube.on = true
+        b.knows(.In)
+        b.state.tube.own.channels = [core.Video { id: "UC$i", kind: .Channel, title: "Channel $i" } for i in 0..71]
+        b.state.tube.own.lists = [core.Video { id: "PL$i", kind: .List, title: "List $i" } for i in 0..3]
+        b.redraw()
+        let list = guide_id().child("list")
+        assert b.shows(list.index(2))
+        assert b.state.fans().len() >= 71
+        let page = b.state.tube.here.off
+        b.send(.Wheel { x: 120.0, y: 200.0, dy: 100.0 })
+        assert b.state.tube.guide_off == 100.0
+        b.send(.Wheel { x: 120.0, y: 200.0, dy: 3.5, precise: true })
+        assert b.state.tube.guide_off == 103.5
+        b.send(.Wheel { x: 4.0, y: 200.0, dy: -103.5 })
+        assert b.state.tube.guide_off == 0.0
+        let (fx, fy) = b.middle(guide_id().child("foot"))
+        b.send(.Wheel { x: fx, y: fy, dy: 20.0 })
+        assert b.state.tube.guide_off == 20.0
+        b.state.unfold(.Channels)
+        b.redraw()
+        b.send(.Wheel { x: 120.0, y: 200.0, dy: 99_999.0 })
+        assert b.state.tube.guide_off > 1_000.0 && b.state.tube.guide_off == b.state.guide_deep()
+        assert !b.shows(list.index(2)) && b.shows(list.index(b.state.guide_rows().len() + 1))
+        b.send(.Wheel { x: 120.0, y: 200.0, dy: -99_999.0 })
+        assert b.state.tube.guide_off == 0.0 && b.shows(list.index(2))
+        assert b.state.tube.here.off == page && b.state.side_off == 0.0
+    }
+}
+
+test "the wheel scrolls the music library beside the account" {
+    provide { std.sys.Host } {
+        for account in [core.Account.Off, core.Account.Out, core.Account.In] {
+            let b = Bench.open()
+            defer b.close()
+            b.state.calm = true
+            b.knows(account)
+            assert !b.state.tube.on && b.state.side_most() > 40.0
+            let (x, y) = b.middle(side_id().child("lists"))
+            b.send(.Wheel { x, y, dy: 40.0 })
+            assert b.state.side_off == 40.0
+            b.send(.Wheel { x, y, dy: 3.5, precise: true })
+            assert b.state.side_off == 43.5
+            let (nx, ny) = b.middle(side_id().child("nav").child("liked"))
+            b.send(.Wheel { x: nx, y: ny, dy: 10.0 })
+            assert b.state.side_off == 53.5
+            if account != .Off {
+                let (ax, ay) = b.middle(account_id())
+                b.send(.Wheel { x: ax, y: ay, dy: 10.0 })
+                assert b.state.side_off == 63.5
+            }
+            b.send(.Wheel { x, y, dy: -400.0 })
+            assert b.state.side_off == 0.0 && b.state.off == 0.0
+        }
+    }
+}
+
+test "a playlist that would not load can be asked for again" {
+    let s = State {}
+    on(mut s, .Open(core.Card { id: "PL1", title: "Mine" }), mut ui.Cmds.new<Msg>())
+    hear(mut s, .MixLoaded { id: "PL1", tracks: [] })
+    hear(mut s, .MixFailed("PL1"))
+    assert s.core.lib.mix.failed && !s.core.lib.mix.loading
+    s.errands = []
+    on(mut s, .Reload, mut ui.Cmds.new<Msg>())
+    assert !s.core.lib.mix.failed && s.core.lib.mix.loading && s.errands.len() == 1
+}
+
+test "a notice that was there at the start goes away too" {
+    let s = State {}
+    s.core.toast = "settings.json could not be read"
+    settle_toast(mut s, s.core.toast.clone(), mut ui.Cmds.new<Msg>())
+    assert s.toast_rev == 1
+}
+
+test "a chord opens the settings, which fit the smallest window" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.chord(',')
+        assert b.state.settings == .Some(.Playback)
+        b.send(.Key { key: .Char { ch: 110u32 } })
+        assert b.state.settings == .Some(.Playback)
+    }
+    assert 112.0 + SETTINGS_BODY_H <= 530.0 - 32.0
+    for tab in [Tab.Playback, Tab.Look, Tab.General] { assert setting_rows(tab).len().to_f32() * 60.0 <= SETTINGS_BODY_H }
+}
+
+test "escape shuts the settings after a click in them" {
+    provide { std.sys.Host } {
+        let b = Bench.open()
+        defer b.close()
+        b.click(b.state.spread().switch_x - 25.0, TOP_H * 0.5)
+        assert b.state.settings == .Some(.Playback)
+        b.click(640.0, 355.0)
+        assert !b.state.prefs.use_video_chip
+        b.send(.Key { key: .Escape })
+        assert b.state.settings is .None
     }
 }
