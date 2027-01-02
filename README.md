@@ -118,7 +118,7 @@ The gear in the header, or `⌘,` (`Ctrl+,`), opens the settings. They are kept 
 - `skip_seconds`: how far the left and right arrow keys jump, on both sides.
 - `hover_previews`: `false` stops the short silent preview of the video under the pointer.
 - `low_memory`: keeps fewer pictures and turns the previews off.
-- `check_updates`: looks for a new version on GitHub. It works only in a build that includes the updater; the download here does not.
+- `check_updates`: looks for a new version on GitHub. It works only in a build that includes the updater; the download here does not. The Windows installer has its own tick box for this.
 
 ## Speed
 
@@ -182,7 +182,7 @@ The first line builds FFmpeg with only the codecs the app needs and puts its DLL
 
 The second line builds the optional sign-in helper with the .NET Framework compiler and tests it with synthetic data. It needs Google Chrome, Microsoft Edge or Brave. Keep `bloodytube-signin.exe` alongside the desktop app. Skip this step for a guest-only build.
 
-`VERSION=1.0.0 scripts/package-windows` makes `out/BloodyTube-Setup.exe`, an installer with everything the app needs. The first time it also downloads [Inno Setup](https://jrsoftware.org/isinfo.php) into `out`. The installer needs no administrator rights and installs for the current user only. Running a newer one updates the app. Removing the app in Windows' settings keeps your settings, history, downloads and saved session, so sign out first if you want the session gone. The installer is not signed, so Windows may warn about it when it was downloaded.
+`VERSION=1.0.0 scripts/package-windows` makes `out/BloodyTube-Setup.exe`, an installer with everything the app needs. The first time it also downloads [Inno Setup](https://jrsoftware.org/isinfo.php) into `out`. The installer needs no administrator rights and installs for the current user only. The installed app looks for new releases on GitHub unless you untick that while installing. Running a newer one updates the app. Removing the app in Windows' settings keeps your settings, history, downloads and saved session, so sign out first if you want the session gone. The installer is not signed, so Windows may warn about it when it was downloaded.
 
 Choose **Sign in** and sign in to Google in the browser window that opens. It uses a temporary profile, separate from your own browsing, and closes when YouTube Music appears. If it stays open after you have signed in, close it yourself. Closing it earlier cancels. The temporary profile is then deleted. The session is encrypted for the current Windows user and restored on startup for up to 30 days. YouTube can revoke it earlier. Either way the account section then says that the session expired. Signing out removes the saved session from this PC; to end it at Google as well, use **Your devices** in your Google account.
 
